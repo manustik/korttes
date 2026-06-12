@@ -1,0 +1,112 @@
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  time,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+
+/** One Supabase auth user owns exactly one salon (MVP). */
+export const salons = pgTable('salons', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  authUserId: uuid('auth_user_id').notNull().unique(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  address: text('address'),
+  phone: text('phone'),
+  timezone: text('timezone').notNull().default('Europe/Madrid'),
+  slotGranularityMinutes: integer('slot_granularity_minutes').notNull().default(15),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Stylists inherit the salon opening hours; isActive hides them (holidays). */
+export const stylists = pgTable(
+  'stylists',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('stylists_salon_idx').on(t.salonId)],
+);
+
+export const services = pgTable(
+  'services',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    durationMinutes: integer('duration_minutes').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('services_salon_idx').on(t.salonId)],
+);
+
+/** Weekday uses JS Date.getDay() convention: 0=Sunday … 6=Saturday. No row = closed. */
+export const openingHours = pgTable(
+  'opening_hours',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    weekday: smallint('weekday').notNull(),
+    opensAt: time('opens_at').notNull(),
+    closesAt: time('closes_at').notNull(),
+    breakStartsAt: time('break_starts_at'),
+    breakEndsAt: time('break_ends_at'),
+  },
+  (t) => [uniqueIndex('opening_hours_salon_weekday_idx').on(t.salonId, t.weekday)],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    stylistId: uuid('stylist_id')
+      .notNull()
+      .references(() => stylists.id),
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerEmail: text('customer_email'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: bookingStatus('status').notNull().default('confirmed'),
+    cancelToken: text('cancel_token').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('bookings_salon_starts_idx').on(t.salonId, t.startsAt),
+    index('bookings_stylist_starts_idx').on(t.stylistId, t.startsAt),
+  ],
+);
+
+export type Salon = typeof salons.$inferSelect;
+export type Stylist = typeof stylists.$inferSelect;
+export type Service = typeof services.$inferSelect;
+export type OpeningHour = typeof openingHours.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;

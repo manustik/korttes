@@ -1,0 +1,206 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { CalendarDays, Check, MapPin, Phone, Scissors } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { LangToggle } from '@/components/ui/lang-toggle';
+import { PageLoader } from '@/components/ui/spinner';
+import { publicApi } from '@/lib/api';
+import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import type { BookingDetail } from '@/lib/types';
+import { cn, formatPrice, formatTime } from '@/lib/utils';
+
+export const Route = createFileRoute('/b/$token')({
+  validateSearch: (search: Record<string, unknown>): { new?: boolean } => ({
+    ...(search.new === true || search.new === 'true' ? { new: true } : {}),
+  }),
+  component: ManageBookingPage,
+});
+
+function ManageBookingPage() {
+  const { token } = Route.useParams();
+  const { new: isNew } = Route.useSearch();
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+
+  const bookingQuery = useQuery({
+    queryKey: ['booking', token],
+    queryFn: () => publicApi<{ booking: BookingDetail }>(`/bookings/${token}`),
+    retry: false,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => publicApi(`/bookings/${token}/cancel`, { method: 'POST' }),
+    onSuccess: () => {
+      setConfirming(false);
+      queryClient.invalidateQueries({ queryKey: ['booking', token] });
+    },
+    onError: () => toast.error(tx('Hi ha hagut un error')),
+  });
+
+  if (bookingQuery.isLoading) return <PageLoader />;
+  if (bookingQuery.isError || !bookingQuery.data) {
+    return (
+      <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="font-display text-3xl">404</p>
+        <p className="text-ink-soft">{tx('No hem trobat aquesta reserva')}</p>
+      </main>
+    );
+  }
+
+  const { booking } = bookingQuery.data;
+  const cancelled = booking.status === 'cancelled';
+  const past = new Date(booking.startsAt).getTime() < Date.now();
+  const startDate = new Date(booking.startsAt);
+  const dateLabel = new Intl.DateTimeFormat(currentLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(booking.salon ? { timeZone: booking.salon.timezone } : {}),
+  }).format(startDate);
+
+  return (
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-5">
+      <header className="flex items-center justify-between py-5">
+        <span className="font-display text-2xl tracking-tight">kortte</span>
+        <LangToggle />
+      </header>
+
+      <section className="flex flex-1 flex-col justify-center pb-10">
+        {isNew && !cancelled ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            transition={{ duration: 0.5, type: 'spring' }}
+            className="mb-6 flex flex-col items-center gap-3 text-center"
+          >
+            <span className="flex size-16 items-center justify-center rounded-full bg-mint-soft text-mint">
+              <Check className="size-8" strokeWidth={2.5} />
+            </span>
+            <h1 className="font-display text-3xl tracking-tight">{t('Reserva confirmada!')}</h1>
+            <p className="max-w-xs text-sm text-ink-soft">
+              {t('Guarda aquest enllaç per veure o cancel·lar la teva cita')}
+            </p>
+          </motion.div>
+        ) : (
+          <h1 className="mb-6 text-center font-display text-3xl tracking-tight">
+            {cancelled ? t('Cita cancel·lada') : t('La teva cita')}
+          </h1>
+        )}
+
+        <motion.article
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+          className={cn(
+            'rounded-xl2 border border-line bg-white/70 p-5 shadow-card',
+            cancelled && 'opacity-60',
+          )}
+        >
+          {booking.salon ? (
+            <div className="border-b border-line pb-4">
+              <p className="font-display text-2xl tracking-tight">{booking.salon.name}</p>
+              {booking.salon.address ? (
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
+                  <MapPin className="size-3.5 shrink-0" />
+                  {booking.salon.address}
+                </p>
+              ) : null}
+              {booking.salon.phone ? (
+                <a
+                  href={`tel:${booking.salon.phone}`}
+                  className="mt-1 flex items-center gap-1.5 text-sm text-copper"
+                >
+                  <Phone className="size-3.5 shrink-0" />
+                  {booking.salon.phone}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          <dl className="flex flex-col gap-3 pt-4">
+            <div className="flex items-center gap-3">
+              <CalendarDays className="size-4.5 text-copper" />
+              <div>
+                <dt className="sr-only">date</dt>
+                <dd className="text-[15px] font-medium capitalize">{dateLabel}</dd>
+                <dd className="text-sm text-ink-soft tabular-nums">
+                  {formatTime(booking.startsAt, booking.salon?.timezone)} –{' '}
+                  {formatTime(booking.endsAt, booking.salon?.timezone)}
+                </dd>
+              </div>
+            </div>
+            {booking.service ? (
+              <div className="flex items-center gap-3">
+                <Scissors className="size-4.5 text-copper" />
+                <div>
+                  <dd className="text-[15px] font-medium">{booking.service.name}</dd>
+                  <dd className="text-sm text-ink-soft">
+                    {booking.stylist ? `${t('amb')} ${booking.stylist.name} · ` : ''}
+                    {formatPrice(booking.service.priceCents)}
+                  </dd>
+                </div>
+              </div>
+            ) : null}
+          </dl>
+
+          {cancelled ? (
+            <p className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-center text-sm font-semibold text-danger">
+              {t('Cancel·lada')}
+            </p>
+          ) : past ? (
+            <p className="mt-4 rounded-xl bg-paper-soft px-3 py-2 text-center text-sm text-ink-faint">
+              {t('Aquesta cita ja ha passat')}
+            </p>
+          ) : null}
+        </motion.article>
+
+        {!cancelled && !past ? (
+          <div className="mt-5">
+            {confirming ? (
+              <div className="flex flex-col gap-2.5 rounded-xl2 border border-danger/30 bg-danger-soft/50 p-4">
+                <p className="text-center text-[15px] font-medium">
+                  {t('Segur que vols cancel·lar la cita?')}
+                </p>
+                <div className="flex gap-2.5">
+                  <Button
+                    variant="outline"
+                    className="flex-1 bg-white/70"
+                    onClick={() => setConfirming(false)}
+                  >
+                    {t('No, torna')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="flex-1 bg-danger text-paper"
+                    disabled={cancelMutation.isPending}
+                    onClick={() => cancelMutation.mutate()}
+                  >
+                    {t('Sí, cancel·la')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="danger" className="w-full" onClick={() => setConfirming(true)}>
+                {t('Cancel·la la reserva')}
+              </Button>
+            )}
+          </div>
+        ) : null}
+
+        {cancelled && booking.salon ? (
+          <Link
+            to="/$slug"
+            params={{ slug: booking.salon.slug }}
+            className="mt-5 flex h-12 items-center justify-center rounded-full bg-copper font-medium text-paper hover:bg-copper-deep"
+          >
+            {t('Reserva una altra hora')}
+          </Link>
+        ) : null}
+      </section>
+    </main>
+  );
+}

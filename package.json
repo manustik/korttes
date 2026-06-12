@@ -1,0 +1,25 @@
+{
+  "name": "kortte",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "check": "biome check --write .",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "db:generate": "dotenv -o -e .env -- drizzle-kit generate --config packages/db/drizzle.config.ts",
+    "db:migrate": "dotenv -o -e .env -- drizzle-kit migrate --config packages/db/drizzle.config.ts",
+    "db:studio": "dotenv -o -e .env -- drizzle-kit studio --config packages/db/drizzle.config.ts",
+    "db:seed": "dotenv -o -e .env -- tsx packages/db/src/seed.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "dotenv-cli": "^7.4.0",
+    "drizzle-kit": "^0.31.10",
+    "tsx": "^4.19.0",
+    "turbo": "^2.9.14",
+    "typescript": "^5.7.0"
+  }
+}

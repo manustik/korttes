@@ -1,0 +1,53 @@
+import { getDb, type Salon, salons } from '@kortte/db';
+import { eq } from 'drizzle-orm';
+import { createMiddleware } from 'hono/factory';
+import { HTTPException } from 'hono/http-exception';
+import { getSupabaseAdmin } from '../lib/supabase.js';
+
+export type AuthVariables = {
+  authUserId: string;
+  /** null while the auth user has not completed onboarding yet. */
+  salon: Salon | null;
+};
+
+/**
+ * Validates the Authorization: Bearer <token> header against Supabase Auth.
+ * Unlike a strict tenant guard, a missing salon row is allowed (the
+ * onboarding flow runs authenticated but unprovisioned) — routes that need
+ * a salon stack `requireSalon` on top.
+ */
+export const requireAuth = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  const header = c.req.header('authorization');
+  if (!header?.startsWith('Bearer ')) {
+    throw new HTTPException(401, { message: 'Missing Bearer token' });
+  }
+  const token = header.slice('Bearer '.length).trim();
+  if (!token) {
+    throw new HTTPException(401, { message: 'Empty Bearer token' });
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) {
+    throw new HTTPException(401, { message: 'Invalid token' });
+  }
+
+  const db = getDb();
+  const salon = await db.query.salons.findFirst({
+    where: eq(salons.authUserId, data.user.id),
+  });
+
+  c.set('authUserId', data.user.id);
+  c.set('salon', salon ?? null);
+
+  await next();
+});
+
+export type SalonVariables = AuthVariables & { salon: Salon };
+
+export const requireSalon = createMiddleware<{ Variables: SalonVariables }>(async (c, next) => {
+  if (!c.get('salon')) {
+    throw new HTTPException(403, { message: 'Salon not provisioned' });
+  }
+  await next();
+});

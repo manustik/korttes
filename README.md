@@ -1,0 +1,55 @@
+# kortte
+
+Mobile-first booking SaaS for hair salons. Salons register, set up opening
+hours, stylists and services, and share a public link where clients book
+without an account. Clients get a unique link to view or cancel their booking.
+
+## Stack
+
+- **Web**: Vite + React 19 + TanStack Router (pure SPA, Capacitor-ready) + TanStack Query + Tailwind v4
+- **API**: Hono + @hono/node-server (`/api/v1`)
+- **DB**: Supabase Postgres via Drizzle ORM (auth via Supabase Auth)
+- **Monorepo**: pnpm workspaces + Turborepo, Biome for lint/format
+
+```
+apps/api        Hono API (port 4000)
+apps/web        SPA (port 5173)
+packages/db     Drizzle schema, migrations, seed
+packages/shared Zod schemas, env, availability algorithm
+```
+
+## Setup
+
+1. `pnpm install`
+2. Create a Supabase project and copy `.env.example` to `.env`:
+   - `DATABASE_URL` → **transaction pooler** url (port **6543**)
+   - `DIRECT_DATABASE_URL` → **session pooler** url (port **5432**, used by drizzle-kit)
+   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
+3. `pnpm db:migrate`
+4. `pnpm db:seed` → demo salon at `/demo`, login `demo@kortte.test` / `kortte-demo-1234`
+5. `pnpm dev` → web on :5173, api on :4000
+
+## Database rules
+
+- **Never run `drizzle-kit push`** — the no-overlap exclusion constraint and
+  the RLS statements live in hand-written migrations and `push` would drop
+  them. Use `pnpm db:generate` + `pnpm db:migrate` only.
+- Double-booking protection is the Postgres exclusion constraint
+  `bookings_no_overlap` (`stylist_id`, `tstzrange(starts_at, ends_at)` on
+  `status = 'confirmed'`); the API pre-checks only for friendly 409s.
+- RLS is enabled with **no policies** on every table: the browser only talks
+  to Supabase Auth, all data goes through the API (Drizzle over
+  `DATABASE_URL`).
+
+## Scripts
+
+```
+pnpm dev          # api + web
+pnpm build        # build everything
+pnpm typecheck    # tsc across packages
+pnpm test         # vitest (shared availability/time)
+pnpm check        # biome lint + format
+pnpm db:generate  # generate migrations from schema
+pnpm db:migrate   # apply migrations
+pnpm db:seed      # idempotent demo data
+```

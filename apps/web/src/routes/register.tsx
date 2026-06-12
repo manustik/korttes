@@ -1,0 +1,87 @@
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { type FormEvent, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { LangToggle } from '@/components/ui/lang-toggle';
+import { useI18n } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+
+export const Route = createFileRoute('/register')({
+  component: RegisterPage,
+});
+
+function RegisterPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    // With email confirmation disabled there is a session right away;
+    // otherwise tell the user to check their inbox.
+    if (data.session) {
+      navigate({ to: '/onboarding' });
+    } else {
+      toast.success(t('Revisa el teu correu'));
+    }
+  }
+
+  return (
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-6">
+      <header className="flex items-center justify-between py-5">
+        <Link to="/" className="font-display text-2xl tracking-tight">
+          kortte
+        </Link>
+        <LangToggle />
+      </header>
+
+      <section className="flex flex-1 flex-col justify-center pb-16">
+        <h1 className="font-display text-4xl tracking-tight">{t('Crea el teu compte')}</h1>
+        <p className="mt-2 text-[15px] text-ink-soft">
+          {t('Comença a rebre reserves en cinc minuts')}
+        </p>
+        <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
+          <Field
+            label={t('Correu electrònic')}
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Field
+            label={t('Contrasenya')}
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" size="lg" disabled={busy} className="mt-2">
+            {busy ? t('Creant…') : t('Crea el compte')}
+          </Button>
+        </form>
+        <p className="mt-6 text-center text-sm text-ink-soft">
+          {t('Ja tens compte?')}{' '}
+          <Link
+            to="/login"
+            className="font-semibold text-copper underline-offset-2 hover:underline"
+          >
+            {t('Entra')}
+          </Link>
+        </p>
+      </section>
+    </main>
+  );
+}

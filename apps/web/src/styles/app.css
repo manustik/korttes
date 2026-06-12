@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  /* Warm editorial palette: cream paper, ink, copper accent. */
+  --color-paper: #f6f3ec;
+  --color-paper-soft: #efeae0;
+  --color-ink: #1d1a16;
+  --color-ink-soft: #57514a;
+  --color-ink-faint: #8a8378;
+  --color-line: #e0d9cc;
+  --color-copper: #b4500f;
+  --color-copper-deep: #93400b;
+  --color-copper-soft: #f3e0d2;
+  --color-mint: #3a6b4f;
+  --color-mint-soft: #e2ece5;
+  --color-danger: #a3271f;
+  --color-danger-soft: #f6e0de;
+
+  --radius-xl2: 1.25rem;
+
+  --shadow-card: 0 1px 2px rgb(29 26 22 / 0.05), 0 8px 24px -12px rgb(29 26 22 / 0.18);
+  --shadow-float: 0 12px 32px -8px rgb(29 26 22 / 0.28);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+}
+
+/* Grain overlay for paper texture. */
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Hide scrollbars on horizontal strips (date picker, stylist chips). */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area helpers (notch / home indicator). */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}

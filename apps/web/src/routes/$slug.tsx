@@ -1,0 +1,389 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Check, ChevronLeft, MapPin } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { LangToggle } from '@/components/ui/lang-toggle';
+import { PageLoader, Spinner } from '@/components/ui/spinner';
+import { ApiError, publicApi } from '@/lib/api';
+import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
+import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
+
+export const Route = createFileRoute('/$slug')({
+  component: BookingWizardPage,
+});
+
+const STEP_TITLES = ['Tria un servei', 'Amb qui?', 'Tria dia i hora', 'Les teves dades'] as const;
+
+function BookingWizardPage() {
+  const { slug } = Route.useParams();
+  const { t } = useI18n();
+  const navigate = useNavigate();
+
+  const salonQuery = useQuery({
+    queryKey: ['public-salon', slug],
+    queryFn: () => publicApi<PublicSalonResponse>(`/salons/${slug}`),
+    retry: false,
+  });
+
+  const [step, setStep] = useState(0);
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [stylistId, setStylistId] = useState<string | null>(null);
+  const [date, setDate] = useState(todayDateString());
+  const [time, setTime] = useState<string | null>(null);
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+
+  const availabilityQuery = useQuery({
+    queryKey: ['availability', slug, serviceId, date, stylistId],
+    queryFn: () =>
+      publicApi<AvailabilityResponse>(
+        `/salons/${slug}/availability?serviceId=${serviceId}&date=${date}${
+          stylistId ? `&stylistId=${stylistId}` : ''
+        }`,
+      ),
+    enabled: Boolean(serviceId) && step === 2,
+  });
+
+  const bookMutation = useMutation({
+    mutationFn: () =>
+      publicApi<{ booking: { id: string }; cancelToken: string }>('/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          slug,
+          serviceId,
+          stylistId,
+          date,
+          time,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim() || null,
+        }),
+      }),
+    onSuccess: ({ cancelToken }) => {
+      navigate({ to: '/b/$token', params: { token: cancelToken }, search: { new: true } });
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        toast.error(tx('Aquesta hora ja no està disponible'));
+        setTime(null);
+        setStep(2);
+        availabilityQuery.refetch();
+      } else {
+        toast.error(tx('Hi ha hagut un error'));
+      }
+    },
+  });
+
+  if (salonQuery.isLoading) return <PageLoader />;
+  if (salonQuery.isError || !salonQuery.data) {
+    return (
+      <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="font-display text-3xl">404</p>
+        <p className="text-ink-soft">{tx('No hem trobat aquesta reserva')}</p>
+      </main>
+    );
+  }
+
+  const { salon, services, stylists, openingHours } = salonQuery.data;
+  const service = services.find((s) => s.id === serviceId) ?? null;
+  const openWeekdays = new Set(openingHours.map((h) => h.weekday));
+
+  const canContinue =
+    step === 0
+      ? Boolean(serviceId)
+      : step === 1
+        ? true
+        : step === 2
+          ? Boolean(time)
+          : customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
+
+  function next() {
+    if (step === 3) {
+      bookMutation.mutate();
+    } else {
+      setStep(step + 1);
+    }
+  }
+
+  return (
+    <main className="safe-top mx-auto flex min-h-svh max-w-md flex-col">
+      <header className="px-5 pt-5 pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl tracking-tight">{salon.name}</h1>
+            {salon.address ? (
+              <p className="mt-1 flex items-center gap-1 text-sm text-ink-soft">
+                <MapPin className="size-3.5" />
+                {salon.address}
+              </p>
+            ) : null}
+          </div>
+          <LangToggle />
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          {step > 0 ? (
+            <button
+              type="button"
+              aria-label={t('Enrere')}
+              onClick={() => setStep(step - 1)}
+              className="-ml-1 flex size-8 items-center justify-center rounded-full hover:bg-paper-soft"
+            >
+              <ChevronLeft className="size-4.5" />
+            </button>
+          ) : null}
+          <div className="flex flex-1 items-center gap-1.5">
+            {STEP_TITLES.map((title, i) => (
+              <span
+                key={title}
+                className={cn(
+                  'h-1 flex-1 rounded-full transition-colors duration-300',
+                  i <= step ? 'bg-copper' : 'bg-line',
+                )}
+              />
+            ))}
+          </div>
+        </div>
+        <h2 className="mt-3 font-display text-xl text-ink-soft">{t(STEP_TITLES[step] ?? '')}</h2>
+      </header>
+
+      <AnimatePresence mode="wait">
+        <motion.section
+          key={step}
+          initial={{ opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.22 }}
+          className="flex-1 px-5 pb-36"
+        >
+          {step === 0 ? (
+            <ul className="flex flex-col gap-2.5">
+              {services.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setServiceId(s.id);
+                      setTime(null);
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-xl2 border p-4 text-left transition-all',
+                      serviceId === s.id
+                        ? 'border-copper bg-copper-soft/60 shadow-card'
+                        : 'border-line bg-white/60 hover:border-ink-faint',
+                    )}
+                  >
+                    <span>
+                      <span className="block text-[15px] font-medium">{s.name}</span>
+                      <span className="text-sm text-ink-soft">
+                        {s.durationMinutes} {t('min')}
+                      </span>
+                    </span>
+                    <span className="font-display text-xl">{formatPrice(s.priceCents)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : step === 1 ? (
+            <ul className="flex flex-col gap-2.5">
+              <li>
+                <StylistOption
+                  selected={stylistId === null}
+                  name={t('Qualsevol')}
+                  initial="✦"
+                  onClick={() => {
+                    setStylistId(null);
+                    setTime(null);
+                  }}
+                />
+              </li>
+              {stylists.map((s) => (
+                <li key={s.id}>
+                  <StylistOption
+                    selected={stylistId === s.id}
+                    name={s.name}
+                    initial={s.name.charAt(0).toUpperCase()}
+                    onClick={() => {
+                      setStylistId(s.id);
+                      setTime(null);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : step === 2 ? (
+            <div className="flex flex-col gap-5">
+              <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+                {Array.from({ length: 14 }, (_, i) => addDays(todayDateString(), i)).map((d) => {
+                  const dayDate = new Date(`${d}T12:00:00`);
+                  const closed = !openWeekdays.has(dayDate.getDay());
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={closed}
+                      onClick={() => {
+                        setDate(d);
+                        setTime(null);
+                      }}
+                      className={cn(
+                        'flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-2xl border py-2.5 transition-colors',
+                        date === d
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-line bg-white/60 text-ink hover:border-ink-faint',
+                        closed && 'opacity-35',
+                      )}
+                    >
+                      <span className="text-[11px] uppercase tracking-wide opacity-70">
+                        {new Intl.DateTimeFormat(currentLocale(), { weekday: 'short' }).format(
+                          dayDate,
+                        )}
+                      </span>
+                      <span className="font-display text-xl">{dayDate.getDate()}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {availabilityQuery.isLoading ? (
+                <div className="flex justify-center py-10">
+                  <Spinner />
+                </div>
+              ) : (availabilityQuery.data?.slots.length ?? 0) === 0 ? (
+                <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+                  {t('No hi ha hores disponibles')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-4 gap-2">
+                  {availabilityQuery.data?.slots.map((slot) => (
+                    <button
+                      key={slot.time}
+                      type="button"
+                      onClick={() => setTime(slot.time)}
+                      className={cn(
+                        'min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors',
+                        time === slot.time
+                          ? 'border-copper bg-copper text-paper shadow-card'
+                          : 'border-line bg-white/60 hover:border-copper/60',
+                      )}
+                    >
+                      {slot.time}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <Field
+                label={t('Nom')}
+                required
+                autoComplete="name"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+              <Field
+                label={t('Telèfon')}
+                type="tel"
+                required
+                autoComplete="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+              />
+              <Field
+                label={t('Correu (opcional)')}
+                type="email"
+                autoComplete="email"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+              />
+            </div>
+          )}
+        </motion.section>
+      </AnimatePresence>
+
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur">
+        <div className="mx-auto max-w-md px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+          {service ? (
+            <p className="mb-2 truncate text-sm text-ink-soft">
+              {service.name}
+              {time ? (
+                <>
+                  {' · '}
+                  <span className="font-medium text-ink tabular-nums">
+                    {new Intl.DateTimeFormat(currentLocale(), {
+                      day: 'numeric',
+                      month: 'short',
+                    }).format(new Date(`${date}T12:00:00`))}
+                    , {time}
+                  </span>
+                </>
+              ) : null}
+              {' · '}
+              {formatPrice(service.priceCents)}
+            </p>
+          ) : null}
+          <Button
+            size="lg"
+            disabled={!canContinue || bookMutation.isPending}
+            onClick={next}
+            className="w-full"
+          >
+            {step === 3 ? (
+              bookMutation.isPending ? (
+                t('Reservant…')
+              ) : (
+                <>
+                  <Check className="size-5" />
+                  {t('Confirma la reserva')}
+                </>
+              )
+            ) : (
+              t('Següent')
+            )}
+          </Button>
+        </div>
+      </footer>
+    </main>
+  );
+}
+
+function StylistOption({
+  selected,
+  name,
+  initial,
+  onClick,
+}: {
+  selected: boolean;
+  name: string;
+  initial: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl2 border p-4 text-left transition-all',
+        selected
+          ? 'border-copper bg-copper-soft/60 shadow-card'
+          : 'border-line bg-white/60 hover:border-ink-faint',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-11 items-center justify-center rounded-full font-display text-xl',
+          selected ? 'bg-copper text-paper' : 'bg-paper-soft text-ink-soft',
+        )}
+      >
+        {initial}
+      </span>
+      <span className="text-[15px] font-medium">{name}</span>
+    </button>
+  );
+}

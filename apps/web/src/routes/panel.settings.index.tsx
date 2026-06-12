@@ -1,0 +1,60 @@
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { ChevronRight, Clock, LogOut, Scissors, Store, Users } from 'lucide-react';
+import { LangToggle } from '@/components/ui/lang-toggle';
+import { useI18n } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+
+export const Route = createFileRoute('/panel/settings/')({
+  component: SettingsIndexPage,
+});
+
+const ITEMS = [
+  { to: '/panel/settings/profile', label: 'Perfil', icon: Store },
+  { to: '/panel/settings/hours', label: 'Horari', icon: Clock },
+  { to: '/panel/settings/stylists', label: 'Equip', icon: Users },
+  { to: '/panel/settings/services', label: 'Serveis', icon: Scissors },
+] as const;
+
+function SettingsIndexPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    navigate({ to: '/login' });
+  }
+
+  return (
+    <main className="safe-top px-5">
+      <header className="flex items-center justify-between py-4">
+        <h1 className="font-display text-3xl tracking-tight">{t('Ajustos')}</h1>
+        <LangToggle />
+      </header>
+
+      <nav className="flex flex-col divide-y divide-line overflow-hidden rounded-xl2 border border-line bg-white/60">
+        {ITEMS.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-paper-soft"
+          >
+            <span className="flex size-9 items-center justify-center rounded-xl bg-copper-soft text-copper">
+              <Icon className="size-4.5" />
+            </span>
+            <span className="flex-1 text-[15px] font-medium">{t(label)}</span>
+            <ChevronRight className="size-4 text-ink-faint" />
+          </Link>
+        ))}
+      </nav>
+
+      <button
+        type="button"
+        onClick={signOut}
+        className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line py-3 text-[15px] font-medium text-ink-soft transition-colors hover:bg-paper-soft"
+      >
+        <LogOut className="size-4" />
+        {t('Tanca la sessió')}
+      </button>
+    </main>
+  );
+}

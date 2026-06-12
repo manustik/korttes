@@ -1,0 +1,178 @@
+import { zValidator } from '@hono/zod-validator';
+import { bookings, getDb, openingHours, salons, services, stylists } from '@kortte/db';
+import {
+  availabilityQuerySchema,
+  BOOKING_MAX_DAYS_AHEAD,
+  createBookingSchema,
+  utcToLocalDateString,
+} from '@kortte/shared';
+import { and, asc, eq } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
+
+async function getSalonBySlug(slug: string) {
+  const db = getDb();
+  const salon = await db.query.salons.findFirst({ where: eq(salons.slug, slug) });
+  if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
+  return salon;
+}
+
+function assertBookableDate(dateStr: string, timezone: string) {
+  const today = utcToLocalDateString(new Date(), timezone);
+  const max = new Date();
+  max.setDate(max.getDate() + BOOKING_MAX_DAYS_AHEAD);
+  const maxStr = utcToLocalDateString(max, timezone);
+  if (dateStr < today || dateStr > maxStr) {
+    throw new HTTPException(400, { message: 'Date out of bookable range' });
+  }
+}
+
+export const publicRoutes = new Hono()
+  .get('/salons/:slug', async (c) => {
+    const db = getDb();
+    const salon = await getSalonBySlug(c.req.param('slug'));
+    const [salonServices, salonStylists, hours] = await Promise.all([
+      db.query.services.findMany({
+        where: and(eq(services.salonId, salon.id), eq(services.isActive, true)),
+        orderBy: [asc(services.sortOrder)],
+      }),
+      db.query.stylists.findMany({
+        where: and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
+        orderBy: [asc(stylists.sortOrder)],
+      }),
+      db.query.openingHours.findMany({
+        where: eq(openingHours.salonId, salon.id),
+        orderBy: [asc(openingHours.weekday)],
+      }),
+    ]);
+    return c.json({
+      salon: {
+        name: salon.name,
+        slug: salon.slug,
+        address: salon.address,
+        phone: salon.phone,
+        timezone: salon.timezone,
+      },
+      services: salonServices.map((s) => ({
+        id: s.id,
+        name: s.name,
+        durationMinutes: s.durationMinutes,
+        priceCents: s.priceCents,
+      })),
+      stylists: salonStylists.map((s) => ({ id: s.id, name: s.name })),
+      openingHours: hours.map((h) => ({
+        weekday: h.weekday,
+        opensAt: h.opensAt,
+        closesAt: h.closesAt,
+        breakStartsAt: h.breakStartsAt,
+        breakEndsAt: h.breakEndsAt,
+      })),
+    });
+  })
+  .get('/salons/:slug/availability', zValidator('query', availabilityQuerySchema), async (c) => {
+    const db = getDb();
+    const salon = await getSalonBySlug(c.req.param('slug'));
+    const { serviceId, date, stylistId } = c.req.valid('query');
+    assertBookableDate(date, salon.timezone);
+
+    const service = await db.query.services.findFirst({
+      where: and(eq(services.id, serviceId), eq(services.salonId, salon.id)),
+    });
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+
+    const slots = await getDayAvailability(salon, service, date, stylistId);
+    return c.json({ date, slots });
+  })
+  .post('/bookings', zValidator('json', createBookingSchema), async (c) => {
+    const db = getDb();
+    const body = c.req.valid('json');
+    const salon = await getSalonBySlug(body.slug);
+    assertBookableDate(body.date, salon.timezone);
+
+    const service = await db.query.services.findFirst({
+      where: and(eq(services.id, body.serviceId), eq(services.salonId, salon.id)),
+    });
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+
+    try {
+      const booking = await createBooking({
+        salon,
+        service,
+        dateStr: body.date,
+        time: body.time,
+        stylistId: body.stylistId ?? null,
+        customerName: body.customerName,
+        customerPhone: body.customerPhone,
+        customerEmail: body.customerEmail ?? null,
+      });
+      return c.json(
+        {
+          booking: {
+            id: booking.id,
+            startsAt: booking.startsAt,
+            endsAt: booking.endsAt,
+            status: booking.status,
+          },
+          cancelToken: booking.cancelToken,
+        },
+        201,
+      );
+    } catch (err) {
+      if (err instanceof SlotTakenError) {
+        throw new HTTPException(409, { message: 'slot_taken' });
+      }
+      throw err;
+    }
+  })
+  .get('/bookings/:token', async (c) => {
+    const db = getDb();
+    const row = await db.query.bookings.findFirst({
+      where: eq(bookings.cancelToken, c.req.param('token')),
+    });
+    if (!row) throw new HTTPException(404, { message: 'Booking not found' });
+    const [salon, service, stylist] = await Promise.all([
+      db.query.salons.findFirst({ where: eq(salons.id, row.salonId) }),
+      db.query.services.findFirst({ where: eq(services.id, row.serviceId) }),
+      db.query.stylists.findFirst({ where: eq(stylists.id, row.stylistId) }),
+    ]);
+    return c.json({
+      booking: {
+        id: row.id,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        status: row.status,
+        customerName: row.customerName,
+        salon: salon
+          ? {
+              name: salon.name,
+              slug: salon.slug,
+              address: salon.address,
+              phone: salon.phone,
+              timezone: salon.timezone,
+            }
+          : null,
+        service: service
+          ? {
+              name: service.name,
+              durationMinutes: service.durationMinutes,
+              priceCents: service.priceCents,
+            }
+          : null,
+        stylist: stylist ? { name: stylist.name } : null,
+      },
+    });
+  })
+  .post('/bookings/:token/cancel', async (c) => {
+    const db = getDb();
+    const row = await db.query.bookings.findFirst({
+      where: eq(bookings.cancelToken, c.req.param('token')),
+    });
+    if (!row) throw new HTTPException(404, { message: 'Booking not found' });
+    if (row.status === 'cancelled') return c.json({ status: 'cancelled' });
+    if (row.startsAt.getTime() < Date.now()) {
+      throw new HTTPException(400, { message: 'Booking already started' });
+    }
+    await db.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, row.id));
+    return c.json({ status: 'cancelled' });
+  });

@@ -1,0 +1,91 @@
+/** API response shapes (kept in sync with apps/api routes). */
+
+export interface PublicSalon {
+  name: string;
+  slug: string;
+  address: string | null;
+  phone: string | null;
+  timezone: string;
+}
+
+export interface PublicService {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  priceCents: number;
+}
+
+export interface PublicStylist {
+  id: string;
+  name: string;
+}
+
+export interface DayHoursDto {
+  weekday: number;
+  opensAt: string;
+  closesAt: string;
+  breakStartsAt: string | null;
+  breakEndsAt: string | null;
+}
+
+export interface PublicSalonResponse {
+  salon: PublicSalon;
+  services: PublicService[];
+  stylists: PublicStylist[];
+  openingHours: DayHoursDto[];
+}
+
+export interface AvailabilityResponse {
+  date: string;
+  slots: { time: string; stylistIds: string[] }[];
+}
+
+export interface BookingDetail {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'confirmed' | 'cancelled';
+  customerName: string;
+  salon: PublicSalon | null;
+  service: { name: string; durationMinutes: number; priceCents: number } | null;
+  stylist: { name: string } | null;
+}
+
+export interface Salon {
+  id: string;
+  name: string;
+  slug: string;
+  address: string | null;
+  phone: string | null;
+  timezone: string;
+  slotGranularityMinutes: number;
+}
+
+export interface Stylist {
+  id: string;
+  name: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  priceCents: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface AgendaBooking {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'confirmed' | 'cancelled';
+  customerName: string;
+  customerPhone: string;
+  stylistId: string;
+  stylistName: string;
+  serviceName: string;
+  priceCents: number;
+}

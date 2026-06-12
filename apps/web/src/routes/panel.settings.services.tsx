@@ -1,0 +1,174 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute } from '@tanstack/react-router';
+import { Plus, Trash2 } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { toast } from 'sonner';
+import { SettingsHeader } from '@/components/panel/settings-header';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { PageLoader } from '@/components/ui/spinner';
+import { adminApi } from '@/lib/api';
+import { tx, useI18n } from '@/lib/i18n';
+import type { Service } from '@/lib/types';
+import { cn, formatPrice } from '@/lib/utils';
+
+export const Route = createFileRoute('/panel/settings/services')({
+  component: ServicesPage,
+});
+
+function ServicesPage() {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState('');
+  const [duration, setDuration] = useState(30);
+  const [price, setPrice] = useState('');
+
+  const servicesQuery = useQuery({
+    queryKey: ['services'],
+    queryFn: () => adminApi<{ services: Service[] }>('/services'),
+  });
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['services'] });
+  const onError = () => toast.error(tx('No s’ha pogut desar'));
+
+  const addMutation = useMutation({
+    mutationFn: () =>
+      adminApi('/services', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: name.trim(),
+          durationMinutes: duration,
+          priceCents: Math.round(Number(price.replace(',', '.')) * 100),
+        }),
+      }),
+    onSuccess: () => {
+      setName('');
+      setPrice('');
+      invalidate();
+    },
+    onError,
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: (s: Service) =>
+      adminApi(`/services/${s.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: !s.isActive }),
+      }),
+    onSuccess: invalidate,
+    onError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminApi(`/services/${id}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+    onError,
+  });
+
+  function onAdd(e: FormEvent) {
+    e.preventDefault();
+    const priceNumber = Number(price.replace(',', '.'));
+    if (name.trim().length >= 2 && !Number.isNaN(priceNumber)) addMutation.mutate();
+  }
+
+  const services = servicesQuery.data?.services ?? [];
+
+  return (
+    <main className="safe-top px-5 pb-8">
+      <SettingsHeader title={t('Serveis')} />
+
+      <form
+        onSubmit={onAdd}
+        className="mb-5 flex flex-col gap-3 rounded-xl2 border border-line bg-white/50 p-4"
+      >
+        <Field label={t('Nom')} placeholder="Tall de cabell">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Tall de cabell"
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('Durada (min)')}>
+            <select
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+              className="h-12 w-full rounded-xl border border-line bg-white/70 px-3 text-[15px] outline-none focus:border-copper"
+            >
+              {[15, 30, 45, 60, 75, 90, 120, 150, 180].map((m) => (
+                <option key={m} value={m}>
+                  {m} {t('min')}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('Preu (€)')}>
+            <Input
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="18"
+            />
+          </Field>
+        </div>
+        <Button
+          type="submit"
+          disabled={name.trim().length < 2 || !price.trim() || addMutation.isPending}
+        >
+          <Plus className="size-4" />
+          {t('Afegeix')}
+        </Button>
+      </form>
+
+      {servicesQuery.isLoading ? (
+        <PageLoader />
+      ) : services.length === 0 ? (
+        <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+          {t('Encara no tens cap servei')}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl2 border border-line bg-white/60">
+          {services.map((s) => (
+            <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="flex-1">
+                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-ink-faint')}>
+                  {s.name}
+                </p>
+                <p className="text-xs text-ink-faint">
+                  {s.durationMinutes} {t('min')} · {formatPrice(s.priceCents)}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={s.isActive}
+                onClick={() => toggleMutation.mutate(s)}
+                className={cn(
+                  'relative h-7 w-12 rounded-full transition-colors',
+                  s.isActive ? 'bg-mint' : 'bg-line',
+                )}
+              >
+                <span
+                  className={cn(
+                    'absolute top-1 size-5 rounded-full bg-white shadow transition-all',
+                    s.isActive ? 'left-6' : 'left-1',
+                  )}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label={t('Elimina')}
+                onClick={() => {
+                  if (window.confirm(`${t('Elimina')}: ${s.name}?`)) deleteMutation.mutate(s.id);
+                }}
+                className="flex size-10 items-center justify-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

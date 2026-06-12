@@ -1,0 +1,209 @@
+import { randomBytes } from 'node:crypto';
+import {
+  type Booking,
+  bookings,
+  getDb,
+  openingHours,
+  type Salon,
+  type Service,
+  type Stylist,
+  stylists,
+} from '@kortte/db';
+import {
+  BOOKING_LEAD_TIME_MINUTES,
+  type BusyInterval,
+  computeAvailableStartTimes,
+  localToUtcIso,
+  localWeekday,
+  MINUTES_IN_DAY,
+  minutesToTimeString,
+  timeStringToMinutes,
+  utcToLocalDateString,
+  utcToLocalMinutes,
+} from '@kortte/shared';
+import { and, eq, gte, inArray, lt } from 'drizzle-orm';
+
+export interface Slot {
+  /** "HH:mm" local salon time. */
+  time: string;
+  stylistIds: string[];
+}
+
+function dayUtcRange(dateStr: string, timezone: string): { from: Date; to: Date } {
+  return {
+    from: new Date(localToUtcIso(dateStr, 0, timezone)),
+    to: new Date(localToUtcIso(dateStr, MINUTES_IN_DAY, timezone)),
+  };
+}
+
+async function loadDayContext(salon: Salon, dateStr: string, stylistId?: string) {
+  const db = getDb();
+  const weekday = localWeekday(dateStr);
+
+  const hoursRow = await db.query.openingHours.findFirst({
+    where: and(eq(openingHours.salonId, salon.id), eq(openingHours.weekday, weekday)),
+  });
+
+  const candidates = await db.query.stylists.findMany({
+    where: stylistId
+      ? and(eq(stylists.salonId, salon.id), eq(stylists.id, stylistId))
+      : and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
+    orderBy: (s, { asc }) => [asc(s.sortOrder)],
+  });
+
+  const { from, to } = dayUtcRange(dateStr, salon.timezone);
+  const dayBookings = candidates.length
+    ? await db.query.bookings.findMany({
+        where: and(
+          eq(bookings.salonId, salon.id),
+          eq(bookings.status, 'confirmed'),
+          inArray(
+            bookings.stylistId,
+            candidates.map((s) => s.id),
+          ),
+          gte(bookings.startsAt, from),
+          lt(bookings.startsAt, to),
+        ),
+      })
+    : [];
+
+  return { hoursRow, candidates, dayBookings };
+}
+
+function busyFor(stylistId: string, dayBookings: Booking[], timezone: string): BusyInterval[] {
+  return dayBookings
+    .filter((b) => b.stylistId === stylistId)
+    .map((b) => ({
+      startMin: utcToLocalMinutes(b.startsAt, timezone),
+      endMin: utcToLocalMinutes(b.endsAt, timezone),
+    }));
+}
+
+function minStartForToday(salon: Salon, dateStr: string): number | undefined {
+  const now = new Date();
+  if (utcToLocalDateString(now, salon.timezone) !== dateStr) return undefined;
+  return utcToLocalMinutes(now, salon.timezone) + BOOKING_LEAD_TIME_MINUTES;
+}
+
+/**
+ * Computes the bookable slots for a salon/service/date. With `stylistId` the
+ * result covers only that stylist; otherwise it is the per-time union of all
+ * active stylists, so the booking step can resolve "any stylist".
+ */
+export async function getDayAvailability(
+  salon: Salon,
+  service: Service,
+  dateStr: string,
+  stylistId?: string,
+): Promise<Slot[]> {
+  const { hoursRow, candidates, dayBookings } = await loadDayContext(salon, dateStr, stylistId);
+  if (!hoursRow || candidates.length === 0) return [];
+
+  const hours = {
+    opensAt: hoursRow.opensAt,
+    closesAt: hoursRow.closesAt,
+    breakStartsAt: hoursRow.breakStartsAt,
+    breakEndsAt: hoursRow.breakEndsAt,
+  };
+  const minStartMin = minStartForToday(salon, dateStr);
+
+  const byTime = new Map<number, string[]>();
+  for (const stylist of candidates) {
+    const starts = computeAvailableStartTimes({
+      hours,
+      durationMinutes: service.durationMinutes,
+      busy: busyFor(stylist.id, dayBookings, salon.timezone),
+      granularityMinutes: salon.slotGranularityMinutes,
+      minStartMin,
+    });
+    for (const start of starts) {
+      const ids = byTime.get(start) ?? [];
+      ids.push(stylist.id);
+      byTime.set(start, ids);
+    }
+  }
+
+  return [...byTime.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([min, stylistIds]) => ({ time: minutesToTimeString(min), stylistIds }));
+}
+
+export class SlotTakenError extends Error {
+  constructor() {
+    super('slot_taken');
+  }
+}
+
+function isExclusionViolation(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23P01';
+}
+
+export interface CreateBookingArgs {
+  salon: Salon;
+  service: Service;
+  dateStr: string;
+  time: string;
+  stylistId: string | null;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+}
+
+/**
+ * Race-safe booking creation. The slot is re-validated for a friendly 409,
+ * but the authoritative guard is the Postgres exclusion constraint on
+ * (stylist_id, tstzrange) — on conflict we retry with the next free stylist
+ * ("any" mode) or surface SlotTakenError.
+ */
+export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
+  const db = getDb();
+  const { salon, service, dateStr, time, stylistId } = args;
+
+  const slots = await getDayAvailability(salon, service, dateStr, stylistId ?? undefined);
+  const slot = slots.find((s) => s.time === time);
+  if (!slot) throw new SlotTakenError();
+
+  const startMin = timeStringToMinutes(time);
+  const startsAt = new Date(localToUtcIso(dateStr, startMin, salon.timezone));
+  const endsAt = new Date(
+    localToUtcIso(dateStr, startMin + service.durationMinutes, salon.timezone),
+  );
+
+  // "Any stylist": spread load by booking count that day, ascending.
+  let candidateIds = slot.stylistIds;
+  if (!stylistId && candidateIds.length > 1) {
+    const { dayBookings } = await loadDayContext(salon, dateStr);
+    const counts = new Map<string, number>();
+    for (const b of dayBookings) counts.set(b.stylistId, (counts.get(b.stylistId) ?? 0) + 1);
+    candidateIds = [...candidateIds].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0));
+  }
+
+  for (const candidateId of candidateIds) {
+    try {
+      const [created] = await db
+        .insert(bookings)
+        .values({
+          salonId: salon.id,
+          stylistId: candidateId,
+          serviceId: service.id,
+          customerName: args.customerName,
+          customerPhone: args.customerPhone,
+          customerEmail: args.customerEmail,
+          startsAt,
+          endsAt,
+          cancelToken: randomBytes(24).toString('base64url'),
+        })
+        .returning();
+      if (created) return created;
+    } catch (err) {
+      if (isExclusionViolation(err)) continue;
+      throw err;
+    }
+  }
+  throw new SlotTakenError();
+}
+
+/** Hide the salon-internal stylist ids; pick what public consumers may see. */
+export function toPublicStylist(s: Stylist) {
+  return { id: s.id, name: s.name };
+}

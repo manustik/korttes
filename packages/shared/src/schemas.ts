@@ -10,6 +10,8 @@ export const RESERVED_SLUGS = [
   'api',
   'admin',
   'assets',
+  'auth',
+  'my',
 ] as const;
 
 export const slugSchema = z

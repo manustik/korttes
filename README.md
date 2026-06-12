@@ -29,6 +29,21 @@ packages/shared Zod schemas, env, availability algorithm
 4. `pnpm db:seed` → demo salon at `/demo`, login `demo@kortte.test` / `kortte-demo-1234`
 5. `pnpm dev` → web on :5173, api on :4000
 
+## Client accounts (optional)
+
+Guests book without an account. After booking, the manage page offers
+"Continue with Google" (Supabase OAuth); a logged-in client auto-claims the
+booking via its cancelToken (possession = ownership) and sees everything at
+`/my`. Salon owners and clients are told apart by row existence (`salons` vs
+`customers` keyed by `auth_user_id`) — `GET /admin/me` returns `isCustomer`
+so the router sends each role to its home.
+
+To enable Google sign-in: create an OAuth client in Google Cloud Console
+(redirect URI `https://<project>.supabase.co/auth/v1/callback`), then paste
+the client ID/secret in Supabase → Authentication → Providers → Google, and
+add the app origin under Authentication → URL Configuration → Redirect URLs
+(e.g. `http://localhost:5174/**`).
+
 ## Database rules
 
 - **Never run `drizzle-kit push`** — the no-overlap exclusion constraint and

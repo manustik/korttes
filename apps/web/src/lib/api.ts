@@ -41,10 +41,19 @@ export function publicApi<T>(path: string, init?: RequestInit): Promise<T> {
   return request<T>(`/public${path}`, init);
 }
 
-/** Admin endpoints — injects the Supabase session token. */
-export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
+async function authedRequest<T>(base: string, path: string, init?: RequestInit): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new ApiError(401, 'No session');
-  return request<T>(`/admin${path}`, init, token);
+  return request<T>(`${base}${path}`, init, token);
+}
+
+/** Salon admin endpoints — injects the Supabase session token. */
+export function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/admin', path, init);
+}
+
+/** End-client endpoints — injects the Supabase session token. */
+export function customerApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/customer', path, init);
 }

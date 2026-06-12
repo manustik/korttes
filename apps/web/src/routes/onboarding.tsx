@@ -19,8 +19,11 @@ export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
-    const { salon } = await adminApi<{ salon: Salon | null }>('/me');
+    const { salon, isCustomer } = await adminApi<{ salon: Salon | null; isCustomer: boolean }>(
+      '/me',
+    );
     if (salon) throw redirect({ to: '/panel' });
+    if (isCustomer) throw redirect({ to: '/my' });
   },
   component: OnboardingPage,
 });

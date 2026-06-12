@@ -104,6 +104,15 @@ const ES: Record<string, string> = {
   'Cita cancel·lada': 'Cita cancelada',
   'No hem trobat aquesta reserva': 'No hemos encontrado esta reserva',
   'Reserva una altra hora': 'Reserva otra hora',
+  // customer accounts
+  'Les meves cites': 'Mis citas',
+  'Encara no tens cap cita': 'Aún no tienes ninguna cita',
+  Properes: 'Próximas',
+  Anteriors: 'Anteriores',
+  'Guarda les teves cites': 'Guarda tus citas',
+  'Amb un compte veuràs i gestionaràs totes les teves reserves':
+    'Con una cuenta verás y gestionarás todas tus reservas',
+  'Continua amb Google': 'Continuar con Google',
   // misc
   'Carregant…': 'Cargando…',
   'Hi ha hagut un error': 'Ha habido un error',

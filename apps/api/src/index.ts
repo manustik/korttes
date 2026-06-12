@@ -6,6 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { startReminderLoop } from './lib/reminders.js';
 import { adminRoutes } from './routes/admin.js';
+import { customerRoutes } from './routes/customer.js';
 import { healthRoutes } from './routes/health.js';
 import { publicRoutes } from './routes/public.js';
 
@@ -31,6 +32,7 @@ app.onError((err, c) => {
 app.route('/health', healthRoutes);
 app.route('/public', publicRoutes);
 app.route('/admin', adminRoutes);
+app.route('/customer', customerRoutes);
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
 

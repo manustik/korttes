@@ -60,6 +60,16 @@ export const services = pgTable(
   (t) => [index('services_salon_idx').on(t.salonId)],
 );
 
+/** End clients with an account (optional — guests book without one). */
+export const customers = pgTable('customers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  authUserId: uuid('auth_user_id').notNull().unique(),
+  name: text('name'),
+  email: text('email'),
+  phone: text('phone'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Weekday uses JS Date.getDay() convention: 0=Sunday … 6=Saturday. No row = closed. */
 export const openingHours = pgTable(
   'opening_hours',
@@ -97,6 +107,8 @@ export const bookings = pgTable(
     customerLang: text('customer_lang').notNull().default('ca'),
     /** Set when the 24h reminder SMS has been sent (idempotency guard). */
     reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
+    /** Optional account link; guests keep it null. Claimed via cancelToken. */
+    customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     status: bookingStatus('status').notNull().default('confirmed'),
@@ -110,6 +122,7 @@ export const bookings = pgTable(
 );
 
 export type Salon = typeof salons.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
 export type Stylist = typeof stylists.$inferSelect;
 export type Service = typeof services.$inferSelect;
 export type OpeningHour = typeof openingHours.$inferSelect;

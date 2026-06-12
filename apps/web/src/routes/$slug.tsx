@@ -2,14 +2,15 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Check, ChevronLeft, MapPin } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader, Spinner } from '@/components/ui/spinner';
-import { ApiError, publicApi } from '@/lib/api';
+import { ApiError, customerApi, publicApi } from '@/lib/api';
 import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
 import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
 
@@ -38,6 +39,28 @@ function BookingWizardPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+
+  // Logged-in clients get their contact details prefilled.
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session || cancelled) return;
+      try {
+        const { customer } = await customerApi<{
+          customer: { name: string | null; email: string | null; phone: string | null };
+        }>('/me');
+        if (cancelled) return;
+        setCustomerName((v) => v || customer.name || '');
+        setCustomerEmail((v) => v || customer.email || '');
+        setCustomerPhone((v) => v || customer.phone || '');
+      } catch {
+        // Prefill is best-effort only.
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Union availability ("any stylist"): each slot carries the ids of the
   // stylists free at that time, which drives the stylist step afterwards.

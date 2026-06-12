@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { CalendarDays, Check, MapPin, Phone, Scissors } from 'lucide-react';
+import { CalendarDays, Check, MapPin, Phone, Scissors, UserRound } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
-import { publicApi } from '@/lib/api';
+import { customerApi, publicApi } from '@/lib/api';
 import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import type { BookingDetail } from '@/lib/types';
 import { cn, formatPrice, formatTime } from '@/lib/utils';
 
@@ -25,6 +26,41 @@ function ManageBookingPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const [claimed, setClaimed] = useState(false);
+
+  // With a session, silently link this booking to the account (possession of
+  // the token proves it is theirs). Without one, offer Google sign-in below.
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return;
+      setHasSession(Boolean(data.session));
+      if (data.session) {
+        try {
+          await customerApi('/claim', {
+            method: 'POST',
+            body: JSON.stringify({ cancelToken: token }),
+          });
+          if (!cancelled) setClaimed(true);
+        } catch {
+          // Linked to another account or transient error — not blocking.
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  function signInWithGoogle() {
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/b/${token}`)}`,
+      },
+    });
+  }
 
   const bookingQuery = useQuery({
     queryKey: ['booking', token],
@@ -200,7 +236,65 @@ function ManageBookingPage() {
             {t('Reserva una altra hora')}
           </Link>
         ) : null}
+
+        {hasSession === false && !cancelled ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.3 }}
+            className="mt-5 flex flex-col gap-3 rounded-xl2 border border-line bg-paper-soft/70 p-4"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-full bg-copper-soft text-copper">
+                <UserRound className="size-4.5" />
+              </span>
+              <div>
+                <p className="text-[15px] font-medium">{t('Guarda les teves cites')}</p>
+                <p className="text-xs text-ink-soft">
+                  {t('Amb un compte veuràs i gestionaràs totes les teves reserves')}
+                </p>
+              </div>
+            </div>
+            <Button variant="outline" className="w-full bg-white/80" onClick={signInWithGoogle}>
+              <GoogleIcon />
+              {t('Continua amb Google')}
+            </Button>
+          </motion.div>
+        ) : null}
+
+        {claimed ? (
+          <Link
+            to="/my"
+            className="mt-5 flex h-12 items-center justify-center gap-2 rounded-full border border-line font-medium text-ink hover:bg-paper-soft"
+          >
+            <CalendarDays className="size-4" />
+            {t('Les meves cites')}
+          </Link>
+        ) : null}
       </section>
     </main>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4.5" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.86c2.26-2.09 3.58-5.17 3.58-8.81Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.86-3c-1.07.72-2.45 1.15-4.08 1.15-3.13 0-5.78-2.12-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28V6.63H1.29a12 12 0 0 0 0 10.74l3.98-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.77c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.29 6.63l3.98 3.09C6.22 6.88 8.87 4.77 12 4.77Z"
+      />
+    </svg>
   );
 }

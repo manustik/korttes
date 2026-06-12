@@ -10,8 +10,14 @@ export const Route = createFileRoute('/panel')({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
-    const { salon } = await adminApi<{ salon: Salon | null }>('/me');
-    if (!salon) throw redirect({ to: '/onboarding' });
+    const { salon, isCustomer } = await adminApi<{ salon: Salon | null; isCustomer: boolean }>(
+      '/me',
+    );
+    if (!salon) {
+      // Client accounts have no salon — send them to their bookings instead
+      // of the salon onboarding.
+      throw redirect({ to: isCustomer ? '/my' : '/onboarding' });
+    }
     return { salon };
   },
   component: PanelLayout,

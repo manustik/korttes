@@ -8,12 +8,18 @@ import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export const Route = createFileRoute('/login')({
+  validateSearch: (search: Record<string, unknown>): { next?: string } => ({
+    ...(typeof search.next === 'string' && search.next.startsWith('/')
+      ? { next: search.next }
+      : {}),
+  }),
   component: LoginPage,
 });
 
 function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,7 +33,7 @@ function LoginPage() {
       toast.error(error.message);
       return;
     }
-    navigate({ to: '/panel' });
+    navigate({ to: next ?? '/panel' });
   }
 
   return (

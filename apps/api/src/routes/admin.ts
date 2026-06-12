@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, getDb, openingHours, salons, services, stylists } from '@kortte/db';
+import { bookings, customers, getDb, openingHours, salons, services, stylists } from '@kortte/db';
 import {
   dateSchema,
   localToUtcIso,
@@ -25,8 +25,14 @@ const app = new Hono<{ Variables: SalonVariables }>();
 
 app.use('*', requireAuth);
 
-app.get('/me', (c) => {
-  return c.json({ salon: c.get('salon') });
+app.get('/me', async (c) => {
+  // isCustomer lets the web router send client accounts to /my instead of
+  // dropping them into the salon onboarding.
+  const db = getDb();
+  const customer = await db.query.customers.findFirst({
+    where: eq(customers.authUserId, c.get('authUserId')),
+  });
+  return c.json({ salon: c.get('salon'), isCustomer: Boolean(customer) });
 });
 
 app.post('/salon', zValidator('json', salonSchema), async (c) => {

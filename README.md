@@ -41,6 +41,21 @@ packages/shared Zod schemas, env, availability algorithm
   to Supabase Auth, all data goes through the API (Drizzle over
   `DATABASE_URL`).
 
+## SMS notifications (Twilio)
+
+Optional — without `TWILIO_*` env vars the messages are logged to the console
+instead of sent. Uses an **alphanumeric sender ID** (`SMS_SENDER_ID`, default
+`KORTTE`), so no phone number is purchased.
+
+- Confirmation SMS on booking creation (language follows the customer's CA/ES
+  choice in the wizard, stored in `bookings.customer_lang`).
+- Reminder SMS ~24h before the appointment, sent by an in-process loop in the
+  API (every 10 min; `bookings.reminder_sent_at` is claimed atomically so
+  concurrent instances never double-send). Last-minute bookings (<2h old)
+  skip the reminder.
+- Compliance: Andorra needs no sender registration; **Spain requires the alias
+  to be registered with the CNMC** (via the Twilio console) since 2026-06-07.
+
 ## Scripts
 
 ```

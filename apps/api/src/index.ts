@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
+import { startReminderLoop } from './lib/reminders.js';
 import { adminRoutes } from './routes/admin.js';
 import { healthRoutes } from './routes/health.js';
 import { publicRoutes } from './routes/public.js';
@@ -37,6 +38,7 @@ const entry = process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[
 if (entry) {
   serve({ fetch: app.fetch, port, hostname: '0.0.0.0' });
   console.log(`[kortte-api] listening on :${port}/api/v1`);
+  startReminderLoop();
 }
 
 export { app };

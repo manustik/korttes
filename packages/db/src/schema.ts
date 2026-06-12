@@ -93,6 +93,10 @@ export const bookings = pgTable(
     customerName: text('customer_name').notNull(),
     customerPhone: text('customer_phone').notNull(),
     customerEmail: text('customer_email'),
+    /** Language the customer used while booking; drives SMS copy. */
+    customerLang: text('customer_lang').notNull().default('ca'),
+    /** Set when the 24h reminder SMS has been sent (idempotency guard). */
+    reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     status: bookingStatus('status').notNull().default('confirmed'),

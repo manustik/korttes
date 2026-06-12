@@ -10,6 +10,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
+import { confirmationSms, sendSms } from '../lib/sms.js';
 
 async function getSalonBySlug(slug: string) {
   const db = getDb();
@@ -105,7 +106,12 @@ export const publicRoutes = new Hono()
         customerName: body.customerName,
         customerPhone: body.customerPhone,
         customerEmail: body.customerEmail ?? null,
+        customerLang: body.lang ?? 'ca',
       });
+      // Fire-and-forget: the booking is already persisted, SMS failures only log.
+      sendSms(booking.customerPhone, confirmationSms(booking, salon, service)).catch((err) =>
+        console.error('[sms] confirmation failed', err),
+      );
       return c.json(
         {
           booking: {

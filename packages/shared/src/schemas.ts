@@ -94,6 +94,7 @@ export const createBookingSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
   customerPhone: z.string().trim().min(6).max(32),
   customerEmail: z.string().trim().email().max(120).optional().nullable(),
+  lang: z.enum(['ca', 'es']).optional(),
 });
 
 export type SalonInput = z.infer<typeof salonSchema>;

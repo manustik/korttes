@@ -158,6 +158,7 @@ export interface CreateBookingArgs {
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
+  customerLang: 'ca' | 'es';
 }
 
 /**
@@ -200,6 +201,7 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
           customerName: args.customerName,
           customerPhone: args.customerPhone,
           customerEmail: args.customerEmail,
+          customerLang: args.customerLang,
           startsAt,
           endsAt,
           cancelToken: randomBytes(24).toString('base64url'),

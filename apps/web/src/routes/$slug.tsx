@@ -17,11 +17,11 @@ export const Route = createFileRoute('/$slug')({
   component: BookingWizardPage,
 });
 
-const STEP_TITLES = ['Tria un servei', 'Amb qui?', 'Tria dia i hora', 'Les teves dades'] as const;
+const STEP_TITLES = ['Tria un servei', 'Tria dia i hora', 'Amb qui?', 'Les teves dades'] as const;
 
 function BookingWizardPage() {
   const { slug } = Route.useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
 
   const salonQuery = useQuery({
@@ -39,15 +39,15 @@ function BookingWizardPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
 
+  // Union availability ("any stylist"): each slot carries the ids of the
+  // stylists free at that time, which drives the stylist step afterwards.
   const availabilityQuery = useQuery({
-    queryKey: ['availability', slug, serviceId, date, stylistId],
+    queryKey: ['availability', slug, serviceId, date],
     queryFn: () =>
       publicApi<AvailabilityResponse>(
-        `/salons/${slug}/availability?serviceId=${serviceId}&date=${date}${
-          stylistId ? `&stylistId=${stylistId}` : ''
-        }`,
+        `/salons/${slug}/availability?serviceId=${serviceId}&date=${date}`,
       ),
-    enabled: Boolean(serviceId) && step === 2,
+    enabled: Boolean(serviceId) && step >= 1,
   });
 
   const bookMutation = useMutation({
@@ -63,6 +63,7 @@ function BookingWizardPage() {
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           customerEmail: customerEmail.trim() || null,
+          lang,
         }),
       }),
     onSuccess: ({ cancelToken }) => {
@@ -72,7 +73,8 @@ function BookingWizardPage() {
       if (err instanceof ApiError && err.status === 409) {
         toast.error(tx('Aquesta hora ja no està disponible'));
         setTime(null);
-        setStep(2);
+        setStylistId(null);
+        setStep(1);
         availabilityQuery.refetch();
       } else {
         toast.error(tx('Hi ha hagut un error'));
@@ -93,14 +95,18 @@ function BookingWizardPage() {
   const { salon, services, stylists, openingHours } = salonQuery.data;
   const service = services.find((s) => s.id === serviceId) ?? null;
   const openWeekdays = new Set(openingHours.map((h) => h.weekday));
+  const selectedSlot = availabilityQuery.data?.slots.find((s) => s.time === time) ?? null;
+  const availableStylists = selectedSlot
+    ? stylists.filter((s) => selectedSlot.stylistIds.includes(s.id))
+    : [];
 
   const canContinue =
     step === 0
       ? Boolean(serviceId)
       : step === 1
-        ? true
+        ? Boolean(time)
         : step === 2
-          ? Boolean(time)
+          ? true
           : customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
 
   function next() {
@@ -190,33 +196,6 @@ function BookingWizardPage() {
               ))}
             </ul>
           ) : step === 1 ? (
-            <ul className="flex flex-col gap-2.5">
-              <li>
-                <StylistOption
-                  selected={stylistId === null}
-                  name={t('Qualsevol')}
-                  initial="✦"
-                  onClick={() => {
-                    setStylistId(null);
-                    setTime(null);
-                  }}
-                />
-              </li>
-              {stylists.map((s) => (
-                <li key={s.id}>
-                  <StylistOption
-                    selected={stylistId === s.id}
-                    name={s.name}
-                    initial={s.name.charAt(0).toUpperCase()}
-                    onClick={() => {
-                      setStylistId(s.id);
-                      setTime(null);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : step === 2 ? (
             <div className="flex flex-col gap-5">
               <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
                 {Array.from({ length: 14 }, (_, i) => addDays(todayDateString(), i)).map((d) => {
@@ -230,6 +209,7 @@ function BookingWizardPage() {
                       onClick={() => {
                         setDate(d);
                         setTime(null);
+                        setStylistId(null);
                       }}
                       className={cn(
                         'flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-2xl border py-2.5 transition-colors',
@@ -264,7 +244,10 @@ function BookingWizardPage() {
                     <button
                       key={slot.time}
                       type="button"
-                      onClick={() => setTime(slot.time)}
+                      onClick={() => {
+                        setTime(slot.time);
+                        setStylistId(null);
+                      }}
                       className={cn(
                         'min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors',
                         time === slot.time
@@ -278,6 +261,29 @@ function BookingWizardPage() {
                 </div>
               )}
             </div>
+          ) : step === 2 ? (
+            <ul className="flex flex-col gap-2.5">
+              {availableStylists.length > 1 ? (
+                <li>
+                  <StylistOption
+                    selected={stylistId === null}
+                    name={t('Qualsevol')}
+                    initial="✦"
+                    onClick={() => setStylistId(null)}
+                  />
+                </li>
+              ) : null}
+              {availableStylists.map((s) => (
+                <li key={s.id}>
+                  <StylistOption
+                    selected={stylistId === s.id || availableStylists.length === 1}
+                    name={s.name}
+                    initial={s.name.charAt(0).toUpperCase()}
+                    onClick={() => setStylistId(s.id)}
+                  />
+                </li>
+              ))}
+            </ul>
           ) : (
             <div className="flex flex-col gap-4">
               <Field
@@ -322,6 +328,7 @@ function BookingWizardPage() {
                     }).format(new Date(`${date}T12:00:00`))}
                     , {time}
                   </span>
+                  {stylistId ? ` · ${stylists.find((s) => s.id === stylistId)?.name ?? ''}` : ''}
                 </>
               ) : null}
               {' · '}

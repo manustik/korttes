@@ -134,8 +134,19 @@ export class SlotTakenError extends Error {
   }
 }
 
+/** Drizzle wraps driver errors in DrizzleQueryError; the PG code lives in the cause chain. */
+export function pgErrorCode(err: unknown): string | undefined {
+  let current = err;
+  while (typeof current === 'object' && current !== null) {
+    const { code, cause } = current as { code?: string; cause?: unknown };
+    if (code) return code;
+    current = cause;
+  }
+  return undefined;
+}
+
 function isExclusionViolation(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23P01';
+  return pgErrorCode(err) === '23P01';
 }
 
 export interface CreateBookingArgs {

@@ -14,10 +14,11 @@ import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { pgErrorCode } from '../lib/booking.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
 
 function isUniqueViolation(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
+  return pgErrorCode(err) === '23505';
 }
 
 const app = new Hono<{ Variables: SalonVariables }>();

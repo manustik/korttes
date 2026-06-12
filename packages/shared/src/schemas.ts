@@ -93,7 +93,8 @@ export const createBookingSchema = z.object({
   time: timeSchema,
   customerName: z.string().trim().min(2).max(80),
   customerPhone: z.string().trim().min(6).max(32),
-  customerEmail: z.string().trim().email().max(120).optional().nullable(),
+  // Required: confirmation + reminder are delivered by email.
+  customerEmail: z.string().trim().email().max(120),
   lang: z.enum(['ca', 'es']).optional(),
 });
 

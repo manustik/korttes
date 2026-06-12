@@ -1,6 +1,6 @@
-import { bookings, getDb, salons, services } from '@kortte/db';
-import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
-import { reminderSms, sendSms } from './sms.js';
+import { bookings, getDb, salons, services, stylists } from '@kortte/db';
+import { and, eq, gt, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { sendBookingReminderEmail } from './email.js';
 
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const REMINDER_WINDOW_HOURS = 24;
@@ -14,13 +14,15 @@ async function processDueReminders(): Promise<void> {
   const maxCreatedAt = new Date(now.getTime() - MIN_AGE_HOURS * 60 * 60 * 1000);
 
   const due = await db
-    .select({ booking: bookings, salon: salons, service: services })
+    .select({ booking: bookings, salon: salons, service: services, stylist: stylists })
     .from(bookings)
     .innerJoin(salons, eq(bookings.salonId, salons.id))
     .innerJoin(services, eq(bookings.serviceId, services.id))
+    .innerJoin(stylists, eq(bookings.stylistId, stylists.id))
     .where(
       and(
         eq(bookings.status, 'confirmed'),
+        isNotNull(bookings.customerEmail),
         isNull(bookings.reminderSentAt),
         gt(bookings.startsAt, now),
         lte(bookings.startsAt, windowEnd),
@@ -29,7 +31,7 @@ async function processDueReminders(): Promise<void> {
     )
     .limit(100);
 
-  for (const { booking, salon, service } of due) {
+  for (const { booking, salon, service, stylist } of due) {
     // Claim first (conditional update) so concurrent ticks never double-send.
     const claimed = await db
       .update(bookings)
@@ -39,7 +41,7 @@ async function processDueReminders(): Promise<void> {
     if (claimed.length === 0) continue;
 
     try {
-      await sendSms(booking.customerPhone, reminderSms(booking, salon, service));
+      await sendBookingReminderEmail({ booking, salon, service, stylist });
       console.log(`[reminders] sent for booking ${booking.id}`);
     } catch (err) {
       // Release the claim so the next tick retries.

@@ -84,6 +84,7 @@ const ES: Record<string, string> = {
   'Tria dia i hora': 'Elige día y hora',
   'Les teves dades': 'Tus datos',
   'Correu (opcional)': 'Correo (opcional)',
+  'Hi enviarem la confirmació i un recordatori': 'Te enviaremos la confirmación y un recordatorio',
   'Confirma la reserva': 'Confirmar la reserva',
   'Reservant…': 'Reservando…',
   'No hi ha hores disponibles': 'No hay horas disponibles',

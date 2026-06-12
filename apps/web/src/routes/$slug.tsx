@@ -62,7 +62,7 @@ function BookingWizardPage() {
           time,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
-          customerEmail: customerEmail.trim() || null,
+          customerEmail: customerEmail.trim(),
           lang,
         }),
       }),
@@ -107,7 +107,9 @@ function BookingWizardPage() {
         ? Boolean(time)
         : step === 2
           ? true
-          : customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
+          : customerName.trim().length >= 2 &&
+            customerPhone.trim().length >= 6 &&
+            /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customerEmail.trim());
 
   function next() {
     if (step === 3) {
@@ -302,9 +304,11 @@ function BookingWizardPage() {
                 onChange={(e) => setCustomerPhone(e.target.value)}
               />
               <Field
-                label={t('Correu (opcional)')}
+                label={t('Correu electrònic')}
                 type="email"
+                required
                 autoComplete="email"
+                hint={t('Hi enviarem la confirmació i un recordatori')}
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
               />

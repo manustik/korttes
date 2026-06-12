@@ -17,6 +17,9 @@ export const env = createEnv({
     TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
     // Alphanumeric sender ID (max 11 chars; must be CNMC-registered for Spain).
     SMS_SENDER_ID: z.string().min(1).max(11).default('KORTTE'),
+    // Resend email (optional: when unset, emails are disabled and only logged).
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(3).default('Kortte <onboarding@resend.dev>'),
   },
   clientPrefix: 'VITE_',
   client: {
@@ -32,6 +35,8 @@ export const env = createEnv({
     TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
     SMS_SENDER_ID: process.env.SMS_SENDER_ID,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
     VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:
       process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY,

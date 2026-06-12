@@ -4,7 +4,7 @@ import { env } from '@kortte/shared/env';
 /**
  * SMS via Twilio's REST API using an alphanumeric sender ID (no phone number
  * involved). When TWILIO_* env vars are missing, sending is disabled and the
- * message is logged instead — dev keeps working without an account.
+ * message is logged instead - dev keeps working without an account.
  */
 
 export function isSmsEnabled(): boolean {
@@ -71,14 +71,14 @@ export function confirmationSms(booking: Booking, salon: Salon, service: Service
   const lang = (booking.customerLang === 'es' ? 'es' : 'ca') as SmsLang;
   const when = formatLocal(booking, salon, lang);
   return lang === 'es'
-    ? `${salon.name}: cita confirmada ${when} — ${service.name}. Ver o cancelar: ${manageUrl(booking)}`
-    : `${salon.name}: cita confirmada ${when} — ${service.name}. Veure o cancel·lar: ${manageUrl(booking)}`;
+    ? `${salon.name}: cita confirmada ${when} - ${service.name}. Ver o cancelar: ${manageUrl(booking)}`
+    : `${salon.name}: cita confirmada ${when} - ${service.name}. Veure o cancel·lar: ${manageUrl(booking)}`;
 }
 
 export function reminderSms(booking: Booking, salon: Salon, service: Service): string {
   const lang = (booking.customerLang === 'es' ? 'es' : 'ca') as SmsLang;
   const when = formatLocal(booking, salon, lang);
   return lang === 'es'
-    ? `Recordatorio ${salon.name}: ${when} — ${service.name}. Gestionar cita: ${manageUrl(booking)}`
-    : `Recordatori ${salon.name}: ${when} — ${service.name}. Gestionar la cita: ${manageUrl(booking)}`;
+    ? `Recordatorio ${salon.name}: ${when} - ${service.name}. Gestionar cita: ${manageUrl(booking)}`
+    : `Recordatori ${salon.name}: ${when} - ${service.name}. Gestionar la cita: ${manageUrl(booking)}`;
 }

@@ -24,10 +24,40 @@ export function normalizePhone(raw: string): string {
   return `+${cleaned}`;
 }
 
+/**
+ * Transliterates characters outside the GSM-7 charset so messages stay at
+ * 160 chars/segment instead of dropping to 70 (UCS-2). GSM-7 already covers
+ * à è é ì ò ù ü ñ ç, so only the common Spanish/Catalan offenders are mapped;
+ * anything else exotic is left as-is (worst case: a more expensive segment).
+ */
+export function gsmSanitize(text: string): string {
+  const map: Record<string, string> = {
+    á: 'a',
+    í: 'i',
+    ó: 'o',
+    ú: 'u',
+    Á: 'A',
+    Í: 'I',
+    Ó: 'O',
+    Ú: 'U',
+    ï: 'i',
+    '·': '.',
+    '–': '-',
+    '—': '-',
+    '’': "'",
+    '‘': "'",
+    '“': '"',
+    '”': '"',
+    '…': '...',
+  };
+  return text.replace(/[áíóúÁÍÓÚï·–—’‘“”…]/g, (ch) => map[ch] ?? ch);
+}
+
 export async function sendSms(to: string, body: string): Promise<void> {
   const phone = normalizePhone(to);
+  const safeBody = gsmSanitize(body);
   if (!isSmsEnabled()) {
-    console.log(`[sms:disabled] to=${phone} body="${body}"`);
+    console.log(`[sms:disabled] to=${phone} body="${safeBody}"`);
     return;
   }
   const res = await fetch(
@@ -40,7 +70,7 @@ export async function sendSms(to: string, body: string): Promise<void> {
         ).toString('base64')}`,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: new URLSearchParams({ To: phone, From: env.SMS_SENDER_ID, Body: body }),
+      body: new URLSearchParams({ To: phone, From: env.SMS_SENDER_ID, Body: safeBody }),
     },
   );
   if (!res.ok) {

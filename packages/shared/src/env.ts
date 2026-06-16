@@ -20,6 +20,13 @@ export const env = createEnv({
     // Resend email (optional: when unset, emails are disabled and only logged).
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).default('Kortte <onboarding@resend.dev>'),
+    // Redsys subscription billing (optional: unset → billing disabled).
+    REDSYS_MERCHANT_CODE: z.string().min(1).optional(),
+    REDSYS_TERMINAL: z.string().min(1).default('1'),
+    REDSYS_SECRET_KEY: z.string().min(1).optional(),
+    REDSYS_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+    /** Monthly subscription price in cents (founding price 9,99€ by default). */
+    SUBSCRIPTION_PRICE_CENTS: z.coerce.number().int().positive().default(999),
   },
   clientPrefix: 'VITE_',
   client: {
@@ -37,6 +44,11 @@ export const env = createEnv({
     SMS_SENDER_ID: process.env.SMS_SENDER_ID,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    REDSYS_MERCHANT_CODE: process.env.REDSYS_MERCHANT_CODE,
+    REDSYS_TERMINAL: process.env.REDSYS_TERMINAL,
+    REDSYS_SECRET_KEY: process.env.REDSYS_SECRET_KEY,
+    REDSYS_ENV: process.env.REDSYS_ENV,
+    SUBSCRIPTION_PRICE_CENTS: process.env.SUBSCRIPTION_PRICE_CENTS,
     VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:
       process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY,

@@ -57,3 +57,8 @@ export function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
 export function customerApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/customer', path, init);
 }
+
+/** Subscription/billing endpoints — injects the Supabase session token. */
+export function billingApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/billing', path, init);
+}

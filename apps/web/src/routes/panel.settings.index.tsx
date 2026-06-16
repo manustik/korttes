@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ChevronRight, Clock, LogOut, Scissors, Store, Users } from 'lucide-react';
+import { ChevronRight, Clock, CreditCard, LogOut, Scissors, Store, Users } from 'lucide-react';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -13,6 +13,7 @@ const ITEMS = [
   { to: '/panel/settings/hours', label: 'Horari', icon: Clock },
   { to: '/panel/settings/stylists', label: 'Equip', icon: Users },
   { to: '/panel/settings/services', label: 'Serveis', icon: Scissors },
+  { to: '/panel/settings/billing', label: 'Subscripció', icon: CreditCard },
 ] as const;
 
 function SettingsIndexPage() {

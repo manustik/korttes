@@ -13,6 +13,14 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+export const subscriptionStatus = pgEnum('subscription_status', [
+  'none',
+  'active',
+  'past_due',
+  'canceled',
+]);
+export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed']);
+export const paymentKind = pgEnum('payment_kind', ['initial', 'recurring']);
 
 /** One Supabase auth user owns exactly one salon (MVP). */
 export const salons = pgTable('salons', {
@@ -24,8 +32,41 @@ export const salons = pgTable('salons', {
   phone: text('phone'),
   timezone: text('timezone').notNull().default('Europe/Madrid'),
   slotGranularityMinutes: integer('slot_granularity_minutes').notNull().default(15),
+  // ── Billing (Redsys subscription) ──────────────────────────────────────────
+  subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
+  /** Redsys stored-card reference (DS_MERCHANT_IDENTIFIER) for recurring charges. */
+  cardToken: text('card_token'),
+  /** Initial COF transaction id, chained on every recurring charge. */
+  cardCofTxnid: text('card_cof_txnid'),
+  cardBrand: text('card_brand'),
+  cardLast4: text('card_last4'),
+  /** Paid-through date; the recurring loop charges when this passes. */
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  canceledAt: timestamp('canceled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Audit trail of every Redsys charge attempt. */
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    /** Redsys order id (4 numeric + up to 8 alphanumeric), unique per charge. */
+    order: text('order').notNull().unique(),
+    amountCents: integer('amount_cents').notNull(),
+    currency: text('currency').notNull().default('EUR'),
+    status: paymentStatus('status').notNull().default('pending'),
+    kind: paymentKind('kind').notNull(),
+    /** Redsys Ds_Response code (0-99 = authorized). */
+    responseCode: text('response_code'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+  },
+  (t) => [index('payments_salon_idx').on(t.salonId)],
+);
 
 /** Stylists inherit the salon opening hours; isActive hides them (holidays). */
 export const stylists = pgTable(
@@ -123,6 +164,7 @@ export const bookings = pgTable(
 
 export type Salon = typeof salons.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
 export type Stylist = typeof stylists.$inferSelect;
 export type Service = typeof services.$inferSelect;
 export type OpeningHour = typeof openingHours.$inferSelect;

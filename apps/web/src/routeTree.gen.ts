@@ -25,6 +25,7 @@ import { Route as PanelSettingsStylistsRouteImport } from './routes/panel.settin
 import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settings.services'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
 import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.hours'
+import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
 
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
@@ -106,6 +107,11 @@ const PanelSettingsHoursRoute = PanelSettingsHoursRouteImport.update({
   path: '/hours',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsBillingRoute = PanelSettingsBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/': typeof PanelIndexRoute
+  '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
   '/panel': typeof PanelIndexRoute
+  '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/': typeof PanelIndexRoute
+  '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/b/$token'
     | '/panel/settings'
     | '/panel/'
+    | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/services'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/b/$token'
     | '/panel'
+    | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/services'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/b/$token'
     | '/panel/settings'
     | '/panel/'
+    | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/services'
@@ -341,10 +353,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsHoursRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/billing': {
+      id: '/panel/settings/billing'
+      path: '/billing'
+      fullPath: '/panel/settings/billing'
+      preLoaderRoute: typeof PanelSettingsBillingRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
   }
 }
 
 interface PanelSettingsRouteChildren {
+  PanelSettingsBillingRoute: typeof PanelSettingsBillingRoute
   PanelSettingsHoursRoute: typeof PanelSettingsHoursRoute
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsServicesRoute: typeof PanelSettingsServicesRoute
@@ -353,6 +373,7 @@ interface PanelSettingsRouteChildren {
 }
 
 const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
+  PanelSettingsBillingRoute: PanelSettingsBillingRoute,
   PanelSettingsHoursRoute: PanelSettingsHoursRoute,
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsServicesRoute: PanelSettingsServicesRoute,

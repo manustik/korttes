@@ -44,6 +44,23 @@ the client ID/secret in Supabase → Authentication → Providers → Google, an
 add the app origin under Authentication → URL Configuration → Redirect URLs
 (e.g. `http://localhost:5174/**`).
 
+## Subscriptions (Redsys)
+
+Salons pay a monthly subscription via **Redsys** (Stripe is unavailable in
+Andorra), billed through the nodecodex Andorran company. Without
+`REDSYS_MERCHANT_CODE`/`REDSYS_SECRET_KEY` billing is disabled (endpoints
+return 503); `.env.example` ships the public Redsys **sandbox** credentials.
+
+- First payment runs on the Redsys hosted page with **COF tokenization**; the
+  card token is stored on success (server-to-server notification at
+  `POST /api/v1/redsys/notification`, signature-verified).
+- Monthly recurring charges are merchant-initiated with the stored token by an
+  in-process loop (`apps/api/src/lib/billing.ts`), claimed atomically to avoid
+  double charges.
+- Code: `apps/api/src/lib/redsys.ts`, `lib/billing.ts`, `routes/billing.ts`.
+  Subscription state lives on `salons`; charge history in `payments`.
+- See [docs/payments.md](./docs/payments.md) for the full flow and go-live steps.
+
 ## Database rules
 
 - **Never run `drizzle-kit push`** — the no-overlap exclusion constraint and

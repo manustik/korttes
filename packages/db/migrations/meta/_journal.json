@@ -36,6 +36,20 @@
       "when": 1781300965729,
       "tag": "0004_customers_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1781622534053,
+      "tag": "0005_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1781622534667,
+      "tag": "0006_payments_rls",
+      "breakpoints": true
     }
   ]
 }

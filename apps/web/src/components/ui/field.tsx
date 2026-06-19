@@ -6,9 +6,9 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'h-12 w-full rounded-xl border border-line bg-white/70 px-4 text-[15px] text-ink',
-        'placeholder:text-ink-faint outline-none transition-shadow',
-        'focus:border-copper focus:ring-2 focus:ring-copper/25',
+        'h-12 w-full rounded-chip border border-hairline bg-surface px-4 text-[15px] text-ink',
+        'placeholder:text-muted outline-none transition-colors',
+        'focus:border-ink focus:ring-2 focus:ring-ink/10',
         className,
       )}
       {...props}
@@ -30,11 +30,11 @@ export function Field({
   const id = useId();
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-[13px] font-medium tracking-wide text-ink-soft">
+      <label htmlFor={id} className="text-[13px] font-semibold tracking-wide text-ink">
         {label}
       </label>
       {children ?? <Input id={id} {...inputProps} />}
-      {hint ? <p className="text-xs text-ink-faint">{hint}</p> : null}
+      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

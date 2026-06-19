@@ -1,23 +1,19 @@
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
+/** Borderless CA/ES toggle that works on both light and dark backgrounds. */
 export function LangToggle({ className }: { className?: string }) {
   const { lang, setLang } = useI18n();
   return (
-    <div
-      className={cn(
-        'inline-flex items-center rounded-full border border-line bg-white/60 p-0.5 text-xs font-semibold',
-        className,
-      )}
-    >
+    <div className={cn('inline-flex items-center gap-1', className)}>
       {(['ca', 'es'] as const).map((l) => (
         <button
           key={l}
           type="button"
           onClick={() => setLang(l)}
           className={cn(
-            'rounded-full px-2.5 py-1 uppercase tracking-wide transition-colors',
-            lang === l ? 'bg-ink text-paper' : 'text-ink-faint hover:text-ink',
+            'rounded-chip px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wide transition-colors',
+            lang === l ? 'bg-lime text-on-lime' : 'text-muted hover:opacity-80',
           )}
         >
           {l}

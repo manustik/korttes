@@ -9,10 +9,12 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 export type Lang = 'ca' | 'es';
 
 const ES: Record<string, string> = {
-  // splash
-  'La teva agenda, sempre plena': 'Tu agenda, siempre llena',
-  'Reserves online per a perruqueries. Senzill, ràpid i fet per al mòbil.':
-    'Reservas online para peluquerías. Sencillo, rápido y hecho para el móvil.',
+  // splash (bold & modern hero)
+  RESERVA: 'RESERVA',
+  EN: 'EN',
+  SEGONS: 'SEGUNDOS',
+  'La teva propera cita al barber, sense trucades ni esperes.':
+    'Tu próxima cita en la barbería, sin llamadas ni esperas.',
   Entra: 'Entrar',
   'Crea el teu compte': 'Crea tu cuenta',
   // auth

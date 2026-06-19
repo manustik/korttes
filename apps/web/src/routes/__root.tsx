@@ -12,7 +12,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   return (
-    <div className="grain min-h-svh">
+    <div className="min-h-svh">
       <Outlet />
       <Toaster position="top-center" richColors />
     </div>

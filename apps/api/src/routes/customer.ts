@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, type Customer, customers, getDb, salons, services, stylists } from '@kortte/db';
+import { bookings, type Customer, customers, getDb, salons, services, stylists } from '@korttes/db';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';

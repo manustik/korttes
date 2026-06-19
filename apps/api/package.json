@@ -1,5 +1,5 @@
 {
-  "name": "@kortte/api",
+  "name": "@korttes/api",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
   "dependencies": {
     "@hono/node-server": "^1.13.0",
     "@hono/zod-validator": "^0.4.0",
-    "@kortte/db": "workspace:*",
-    "@kortte/shared": "workspace:*",
+    "@korttes/db": "workspace:*",
+    "@korttes/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.0",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.12.25",

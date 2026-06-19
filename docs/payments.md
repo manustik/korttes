@@ -1,4 +1,4 @@
-# Pagos / suscripciones — kortte
+# Pagos / suscripciones — korttes
 
 _Junio 2026._
 

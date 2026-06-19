@@ -1,4 +1,4 @@
-# kortte
+# korttes
 
 Mobile-first booking SaaS for hair salons. Salons register, set up opening
 hours, stylists and services, and share a public link where clients book
@@ -26,7 +26,7 @@ packages/shared Zod schemas, env, availability algorithm
    - `DIRECT_DATABASE_URL` → **session pooler** url (port **5432**, used by drizzle-kit)
    - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
 3. `pnpm db:migrate`
-4. `pnpm db:seed` → demo salon at `/demo`, login `demo@kortte.test` / `kortte-demo-1234`
+4. `pnpm db:seed` → demo salon at `/demo`, login `demo@korttes.test` / `korttes-demo-1234`
 5. `pnpm dev` → web on :5173, api on :4000
 
 ## Client accounts (optional)

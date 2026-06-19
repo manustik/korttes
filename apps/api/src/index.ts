@@ -43,7 +43,7 @@ const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
 const entry = process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[1] : false;
 if (entry) {
   serve({ fetch: app.fetch, port, hostname: '0.0.0.0' });
-  console.log(`[kortte-api] listening on :${port}/api/v1`);
+  console.log(`[korttes-api] listening on :${port}/api/v1`);
   startReminderLoop();
   startBillingLoop();
 }

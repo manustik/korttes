@@ -21,7 +21,7 @@ bloquear el lanzamiento optimizando el canal antes de tener clientes.
 | **WhatsApp Cloud API** (oficial, utility) | 0,0166€ | ~4€/mes | 5× más barato que SMS, mejor apertura en ES, permite botón |
 | **WhatsApp Evolution** (self-hosted, no oficial) | ~0€ | ~0€ | Riesgo de baneo del número del salón; no apto para vender |
 | **SMS proveedor español** (LabsMobile, 402T...) | ~0,045€ | ~11€/mes | Rutas directas |
-| **SMS Twilio** | ~0,081€ | ~20€/mes | Premium; alias alfanumérico "KORTTE" (sin número) |
+| **SMS Twilio** | ~0,081€ | ~20€/mes | Premium; alias alfanumérico "KORTTES" (sin número) |
 | **Push nativo** (Capacitor) | 0€ | 0€ | Endgame; sólo clientes con app instalada + cuenta |
 
 ## El coste es un problema de pricing, no de canal
@@ -49,7 +49,7 @@ plan, para repercutir el coste y no comerlo en la cuota plana.
 ## Notas de implementación (ya en el código, para el futuro)
 
 - **SMS** (`apps/api/src/lib/sms.ts`): módulo Twilio con alias alfanumérico
-  "KORTTE" (sin comprar número). Listo pero **sin usar**. Detalles:
+  "KORTTES" (sin comprar número). Listo pero **sin usar**. Detalles:
   - Andorra no exige registro del alias; **España exige registrar el alias en
     la CNMC** (vía consola Twilio) desde 2026-06-07.
   - Sanitizador GSM-7 (`gsmSanitize`): caracteres como `á í ó ú ·` fuerzan

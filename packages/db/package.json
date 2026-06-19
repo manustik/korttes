@@ -1,5 +1,5 @@
 {
-  "name": "@kortte/db",
+  "name": "@korttes/db",
   "version": "0.1.0",
   "type": "module",
   "main": "./src/index.ts",
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kortte/shared": "workspace:*",
+    "@korttes/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.0",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.5",

@@ -1,5 +1,5 @@
-import { getDb, payments, salons } from '@kortte/db';
-import { env } from '@kortte/shared/env';
+import { getDb, payments, salons } from '@korttes/db';
+import { env } from '@korttes/shared/env';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -51,7 +51,7 @@ app.post('/checkout', async (c) => {
   const redirect = createSubscriptionRedirect({
     order,
     amountCents: env.SUBSCRIPTION_PRICE_CENTS,
-    description: 'kortte subscripcio',
+    description: 'korttes subscripcio',
     notificationUrl: `${env.VITE_API_URL}/api/v1/redsys/notification`,
     okUrl: `${env.VITE_APP_URL}/panel/settings/billing?paid=1`,
     koUrl: `${env.VITE_APP_URL}/panel/settings/billing?paid=0`,

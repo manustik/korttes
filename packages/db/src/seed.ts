@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { localToUtcIso, utcToLocalDateString } from '@kortte/shared';
+import { localToUtcIso, utcToLocalDateString } from '@korttes/shared';
 import { createClient } from '@supabase/supabase-js';
 import { eq } from 'drizzle-orm';
 import { getDb } from './index';
 import { bookings, openingHours, salons, services, stylists } from './schema';
 
 /**
- * Idempotent demo seed: auth user demo@kortte.test / kortte-demo-1234,
+ * Idempotent demo seed: auth user demo@korttes.test / korttes-demo-1234,
  * salon "demo" with Mon–Sat 09:00–19:00 (break 13–15), 2 stylists,
  * 3 services and a couple of bookings today.
  */
@@ -21,8 +21,8 @@ async function main() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const email = 'demo@kortte.test';
-  const password = 'kortte-demo-1234';
+  const email = 'demo@korttes.test';
+  const password = 'korttes-demo-1234';
 
   let authUserId: string;
   const created = await supabase.auth.admin.createUser({

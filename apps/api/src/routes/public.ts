@@ -1,11 +1,11 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, getDb, openingHours, salons, services, stylists } from '@kortte/db';
+import { bookings, getDb, openingHours, salons, services, stylists } from '@korttes/db';
 import {
   availabilityQuerySchema,
   BOOKING_MAX_DAYS_AHEAD,
   createBookingSchema,
   utcToLocalDateString,
-} from '@kortte/shared';
+} from '@korttes/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';

@@ -1,10 +1,10 @@
-import { getDb, payments, type Salon, salons } from '@kortte/db';
-import { env } from '@kortte/shared/env';
+import { getDb, payments, type Salon, salons } from '@korttes/db';
+import { env } from '@korttes/shared/env';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { chargeRecurring, isBillingEnabled, newOrderId } from './redsys.js';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000; // hourly
-const PRODUCT_DESCRIPTION = 'kortte subscripcio mensual';
+const PRODUCT_DESCRIPTION = 'korttes subscripcio mensual';
 
 /** Adds one month to a date, clamping day overflow (e.g. Jan 31 → Feb 28). */
 export function addMonth(from: Date): Date {

@@ -16,10 +16,10 @@ export const env = createEnv({
     TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
     TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
     // Alphanumeric sender ID (max 11 chars; must be CNMC-registered for Spain).
-    SMS_SENDER_ID: z.string().min(1).max(11).default('KORTTE'),
+    SMS_SENDER_ID: z.string().min(1).max(11).default('KORTTES'),
     // Resend email (optional: when unset, emails are disabled and only logged).
     RESEND_API_KEY: z.string().min(1).optional(),
-    EMAIL_FROM: z.string().min(3).default('Kortte <onboarding@resend.dev>'),
+    EMAIL_FROM: z.string().min(3).default('Korttes <onboarding@resend.dev>'),
     // Redsys subscription billing (optional: unset → billing disabled).
     REDSYS_MERCHANT_CODE: z.string().min(1).optional(),
     REDSYS_TERMINAL: z.string().min(1).default('1'),

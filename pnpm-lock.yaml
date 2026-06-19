@@ -38,10 +38,10 @@ importers:
       '@hono/zod-validator':
         specifier: ^0.4.0
         version: 0.4.3(hono@4.12.25)(zod@3.25.76)
-      '@kortte/db':
+      '@korttes/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@kortte/shared':
+      '@korttes/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@supabase/supabase-js':
@@ -75,7 +75,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@kortte/shared':
+      '@korttes/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@supabase/supabase-js':
@@ -139,7 +139,7 @@ importers:
 
   packages/db:
     dependencies:
-      '@kortte/shared':
+      '@korttes/shared':
         specifier: workspace:*
         version: link:../shared
       '@supabase/supabase-js':

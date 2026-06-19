@@ -108,7 +108,7 @@ function OnboardingPage() {
   return (
     <main className="safe-top mx-auto flex min-h-svh max-w-md flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <span className="font-display text-2xl tracking-tight">kortte</span>
+        <span className="font-display text-2xl tracking-tight">korttes</span>
         <div className="flex items-center gap-1.5">
           {Array.from({ length: STEPS }, (_, i) => (
             <span

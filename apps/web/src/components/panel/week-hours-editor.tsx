@@ -1,4 +1,4 @@
-import type { DayHoursInput } from '@kortte/shared';
+import type { DayHoursInput } from '@korttes/shared';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 

@@ -54,7 +54,7 @@ function MyBookingsPage() {
     <main className="safe-top safe-bottom mx-auto min-h-svh max-w-md px-5 pb-10">
       <header className="flex items-center justify-between py-5">
         <Link to="/" className="font-display text-2xl tracking-tight">
-          kortte
+          korttes
         </Link>
         <div className="flex items-center gap-2">
           <LangToggle />

@@ -1,5 +1,5 @@
-import type { Booking, Salon, Service } from '@kortte/db';
-import { env } from '@kortte/shared/env';
+import type { Booking, Salon, Service } from '@korttes/db';
+import { env } from '@korttes/shared/env';
 
 /**
  * SMS via Twilio's REST API using an alphanumeric sender ID (no phone number

@@ -1,4 +1,4 @@
-import { env } from '@kortte/shared/env';
+import { env } from '@korttes/shared/env';
 import { createRedsysAPI, PRODUCTION_URLS, randomTransactionId, SANDBOX_URLS } from 'redsys-easy';
 
 /**

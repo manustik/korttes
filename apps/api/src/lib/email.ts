@@ -1,5 +1,5 @@
-import type { Booking, Salon, Service, Stylist } from '@kortte/db';
-import { env } from '@kortte/shared/env';
+import type { Booking, Salon, Service, Stylist } from '@korttes/db';
+import { env } from '@korttes/shared/env';
 
 /**
  * Transactional email via Resend's REST API. When RESEND_API_KEY is missing,
@@ -84,7 +84,7 @@ function bookingEmailHtml(ctx: BookingEmailCtx, kind: 'confirmed' | 'reminder'):
 <html lang="${lang}">
 <body style="margin:0;padding:24px;background:#f6f3ec;font-family:Helvetica,Arial,sans-serif;color:#1d1a16;">
   <div style="max-width:480px;margin:0 auto;">
-    <p style="font-size:22px;font-weight:bold;margin:0 0 16px;">kortte</p>
+    <p style="font-size:22px;font-weight:bold;margin:0 0 16px;">korttes</p>
     <div style="background:#ffffff;border:1px solid #e0d9cc;border-radius:16px;padding:24px;">
       <h1 style="font-size:22px;margin:0 0 16px;">${title}</h1>
       <p style="font-size:18px;margin:0 0 4px;font-weight:bold;">${salon.name}</p>

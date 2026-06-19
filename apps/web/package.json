@@ -1,5 +1,5 @@
 {
-  "name": "@kortte/web",
+  "name": "@korttes/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kortte/shared": "workspace:*",
+    "@korttes/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.0",
     "@tanstack/react-query": "^5.101.0",
     "@tanstack/react-router": "^1.170.15",

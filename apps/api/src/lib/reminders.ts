@@ -1,4 +1,4 @@
-import { bookings, getDb, salons, services, stylists } from '@kortte/db';
+import { bookings, getDb, salons, services, stylists } from '@korttes/db';
 import { and, eq, gt, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { sendBookingReminderEmail } from './email.js';
 

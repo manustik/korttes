@@ -1,6 +1,6 @@
-# kortte — documentación de negocio
+# korttes — documentación de negocio
 
-Estrategia, mercado y decisiones de producto de kortte (SaaS de reservas para
+Estrategia, mercado y decisiones de producto de korttes (SaaS de reservas para
 peluquerías en Andorra/España).
 
 > Para la documentación técnica (stack, setup, BD) ver el [README raíz](../README.md).

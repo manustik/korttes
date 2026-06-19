@@ -40,7 +40,7 @@ function RegisterPage() {
     <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-6">
       <header className="flex items-center justify-between py-5">
         <Link to="/" className="font-display text-2xl tracking-tight">
-          kortte
+          korttes
         </Link>
         <LangToggle />
       </header>

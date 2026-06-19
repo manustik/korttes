@@ -141,7 +141,7 @@ const ES: Record<string, string> = {
 };
 
 const DICTS: Record<Lang, Record<string, string>> = { ca: {}, es: ES };
-const STORAGE_KEY = 'kortte.lang';
+const STORAGE_KEY = 'korttes.lang';
 
 let currentLang: Lang = 'ca';
 

@@ -101,7 +101,7 @@ function ManageBookingPage() {
   return (
     <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-5">
       <header className="flex items-center justify-between py-5">
-        <span className="font-display text-2xl tracking-tight">kortte</span>
+        <span className="font-display text-2xl tracking-tight">korttes</span>
         <LangToggle />
       </header>
 

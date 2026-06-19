@@ -1,4 +1,4 @@
-import { getDb, type Salon, salons } from '@kortte/db';
+import { getDb, type Salon, salons } from '@korttes/db';
 import { eq } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';

@@ -8,7 +8,7 @@ import {
   type Service,
   type Stylist,
   stylists,
-} from '@kortte/db';
+} from '@korttes/db';
 import {
   BOOKING_LEAD_TIME_MINUTES,
   type BusyInterval,
@@ -20,7 +20,7 @@ import {
   timeStringToMinutes,
   utcToLocalDateString,
   utcToLocalMinutes,
-} from '@kortte/shared';
+} from '@korttes/shared';
 import { and, eq, gte, inArray, lt } from 'drizzle-orm';
 
 export interface Slot {

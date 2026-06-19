@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
+import { AuthDivider } from '@/components/ui/auth-divider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { GoogleSignInButton } from '@/components/ui/google-signin';
 import { LangToggle } from '@/components/ui/lang-toggle';
-import { clearMeCache, getMe } from '@/lib/api';
+import { clearMeCache, destinationAfterAuth } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -39,13 +41,8 @@ function LoginPage() {
       navigate({ to: next });
       return;
     }
-    // Only professionals have accounts: no salon → onboarding; salon but not
-    // active → activate (pay); active → panel.
     try {
-      const { salon } = await getMe();
-      if (!salon) navigate({ to: '/onboarding' });
-      else if (salon.subscriptionStatus !== 'active') navigate({ to: '/activate' });
-      else navigate({ to: '/panel' });
+      navigate({ to: await destinationAfterAuth() });
     } catch {
       navigate({ to: '/panel' });
     } finally {
@@ -87,6 +84,8 @@ function LoginPage() {
             {busy ? t('Entrant…') : t('Entra')}
           </Button>
         </form>
+        <AuthDivider />
+        <GoogleSignInButton />
         <p className="mt-6 text-center text-sm text-muted">
           {t('Encara no tens compte?')}{' '}
           <Link to="/register" className="font-bold text-ink underline underline-offset-2">

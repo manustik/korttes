@@ -108,6 +108,7 @@ const ES: Record<string, string> = {
   'Cita cancel·lada': 'Cita cancelada',
   'No hem trobat aquesta reserva': 'No hemos encontrado esta reserva',
   'Reserva una altra hora': 'Reserva otra hora',
+  o: 'o',
   // activate / paywall
   'Activa el teu compte': 'Activa tu cuenta',
   'Reactiva la subscripció': 'Reactiva la suscripción',

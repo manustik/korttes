@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
+import { AuthDivider } from '@/components/ui/auth-divider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { GoogleSignInButton } from '@/components/ui/google-signin';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { clearMeCache } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -78,6 +80,8 @@ function RegisterPage() {
             {busy ? t('Creant…') : t('Crea el compte')}
           </Button>
         </form>
+        <AuthDivider />
+        <GoogleSignInButton />
         <p className="mt-6 text-center text-sm text-muted">
           {t('Ja tens compte?')}{' '}
           <Link to="/login" className="font-bold text-ink underline underline-offset-2">

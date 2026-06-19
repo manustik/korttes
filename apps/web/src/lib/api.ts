@@ -90,3 +90,11 @@ export function clearMeCache(): void {
   meCache = null;
   meInflight = null;
 }
+
+/** Where a professional should land right after authenticating. */
+export async function destinationAfterAuth(): Promise<'/panel' | '/activate' | '/onboarding'> {
+  const { salon } = await getMe();
+  if (!salon) return '/onboarding';
+  if (salon.subscriptionStatus !== 'active') return '/activate';
+  return '/panel';
+}

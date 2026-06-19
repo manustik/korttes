@@ -96,3 +96,34 @@ export function clearMeCache(): void {
   meCache = null;
   meInflight = null;
 }
+
+// Distinguishes the two sign-up intents: a salon owner (goes through the
+// 3-step salon onboarding) vs a client (no onboarding — straight to /my).
+// Set during salon registration, cleared once the salon exists or on any
+// client destination, so an ambiguous "no salon yet" user is never dropped
+// into the salon onboarding by mistake.
+const SALON_INTENT_KEY = 'korttes.salonSignup';
+
+export function markSalonSignup(): void {
+  try {
+    localStorage.setItem(SALON_INTENT_KEY, '1');
+  } catch {
+    // ignore (private mode)
+  }
+}
+
+export function clearSalonSignup(): void {
+  try {
+    localStorage.removeItem(SALON_INTENT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function isSalonSignup(): boolean {
+  try {
+    return localStorage.getItem(SALON_INTENT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}

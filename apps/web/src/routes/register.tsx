@@ -4,9 +4,12 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
+import { clearMeCache, markSalonSignup } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
+// This is the SALON owner registration. Clients never come here — they get an
+// account via Google on the booking-confirmation screen and land on /my.
 export const Route = createFileRoute('/register')({
   component: RegisterPage,
 });
@@ -27,6 +30,10 @@ function RegisterPage() {
       toast.error(error.message);
       return;
     }
+    // Mark salon-owner intent so onboarding is reachable (also after an
+    // email-confirmation login).
+    markSalonSignup();
+    clearMeCache();
     // With email confirmation disabled there is a session right away;
     // otherwise tell the user to check their inbox.
     if (data.session) {

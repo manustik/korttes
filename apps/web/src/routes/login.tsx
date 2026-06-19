@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
-import { clearMeCache, getMe } from '@/lib/api';
+import { clearMeCache, clearSalonSignup, getMe, isSalonSignup } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -39,12 +39,20 @@ function LoginPage() {
       navigate({ to: next });
       return;
     }
-    // Route by account type: salon → panel, client → my bookings, else onboard.
+    // Route by account type. Only salon sign-ups (marked intent) go to the
+    // salon onboarding; everyone else with no salon is a client → /my.
     try {
-      const { salon, isCustomer } = await getMe();
-      navigate({ to: salon ? '/panel' : isCustomer ? '/my' : '/onboarding' });
+      const { salon } = await getMe();
+      if (salon) {
+        navigate({ to: '/panel' });
+      } else if (isSalonSignup()) {
+        navigate({ to: '/onboarding' });
+      } else {
+        clearSalonSignup();
+        navigate({ to: '/my' });
+      }
     } catch {
-      navigate({ to: '/panel' });
+      navigate({ to: '/my' });
     } finally {
       setBusy(false);
     }

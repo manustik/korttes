@@ -9,7 +9,14 @@ import {
 } from '@/components/panel/week-hours-editor';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { ApiError, adminApi, clearMeCache, getMe } from '@/lib/api';
+import {
+  ApiError,
+  adminApi,
+  clearMeCache,
+  clearSalonSignup,
+  getMe,
+  isSalonSignup,
+} from '@/lib/api';
 import { currentLocale, useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -18,9 +25,10 @@ export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
-    const { salon, isCustomer } = await getMe();
+    const { salon } = await getMe();
     if (salon) throw redirect({ to: '/panel' });
-    if (isCustomer) throw redirect({ to: '/my' });
+    // Salon onboarding is for salon sign-ups only — clients go to /my.
+    if (!isSalonSignup()) throw redirect({ to: '/my' });
   },
   component: OnboardingPage,
 });
@@ -90,6 +98,7 @@ function OnboardingPage() {
         }),
       });
       clearMeCache(); // salon now exists — invalidate the cached /me
+      clearSalonSignup(); // onboarding done
       navigate({ to: '/panel' });
     } catch (err) {
       if (err instanceof ApiError && err.message === 'slug_taken') {

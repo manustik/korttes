@@ -18,14 +18,11 @@ function SplashPage() {
   const { t } = useI18n();
   return (
     <main className="safe-top safe-bottom relative mx-auto flex min-h-svh max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
-      {/* Oversized scissors motif + coral spark */}
+      {/* Oversized scissors motif — muted background mark */}
       <Scissors
-        className="pointer-events-none absolute -right-14 top-20 size-[20rem] -rotate-[18deg] text-lime/[0.14]"
+        className="pointer-events-none absolute -right-14 top-20 size-[20rem] -rotate-[18deg] text-lime/[0.07]"
         strokeWidth={1.5}
       />
-      <span className="pointer-events-none absolute right-8 top-28 font-display text-6xl text-coral">
-        ✦
-      </span>
 
       <header className="relative flex items-center justify-between py-5">
         <span className="font-display text-[23px] font-bold tracking-tight">korttes</span>

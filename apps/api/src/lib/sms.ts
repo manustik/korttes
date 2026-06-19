@@ -2,13 +2,20 @@ import type { Booking, Salon, Service } from '@korttes/db';
 import { env } from '@korttes/shared/env';
 
 /**
- * SMS via Twilio's REST API using an alphanumeric sender ID (no phone number
- * involved). When TWILIO_* env vars are missing, sending is disabled and the
- * message is logged instead - dev keeps working without an account.
+ * SMS via Afilnet's HTTP API using an alphanumeric sender ID (no phone number
+ * involved). Afilnet is the cheapest provider covering both Spain (~0,04€) and
+ * Andorra (~0,065€) and confirms alphanumeric sender support for Andorra.
+ * When AFILNET_* env vars are missing, sending is disabled and the message is
+ * logged instead — dev works without an account.
+ *
+ * Spain requires the alias (SMS_SENDER_ID, e.g. "KORTTES") to be registered
+ * with the CNMC; Andorra does not.
  */
 
+const AFILNET_ENDPOINT = 'https://www.afilnet.com/api/http/';
+
 export function isSmsEnabled(): boolean {
-  return Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
+  return Boolean(env.AFILNET_USER && env.AFILNET_PASSWORD);
 }
 
 /**
@@ -60,22 +67,28 @@ export async function sendSms(to: string, body: string): Promise<void> {
     console.log(`[sms:disabled] to=${phone} body="${safeBody}"`);
     return;
   }
-  const res = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${Buffer.from(
-          `${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`,
-        ).toString('base64')}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({ To: phone, From: env.SMS_SENDER_ID, Body: safeBody }),
-    },
-  );
+  // Afilnet expects the destination with country code but WITHOUT the '+'.
+  const res = await fetch(AFILNET_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      class: 'sms',
+      method: 'sendsms',
+      user: env.AFILNET_USER ?? '',
+      password: env.AFILNET_PASSWORD ?? '',
+      from: env.SMS_SENDER_ID,
+      to: phone.replace(/^\+/, ''),
+      sms: safeBody,
+      output: 'json',
+    }),
+  });
   if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    throw new Error(`Twilio ${res.status}: ${detail.slice(0, 300)}`);
+    throw new Error(`Afilnet HTTP ${res.status}`);
+  }
+  // Afilnet returns { status: "SUCCESS" | "ERROR", ... } even on HTTP 200.
+  const data = (await res.json().catch(() => null)) as { status?: string; error?: unknown } | null;
+  if (data?.status !== 'SUCCESS') {
+    throw new Error(`Afilnet error: ${JSON.stringify(data?.error ?? data)}`.slice(0, 300));
   }
 }
 

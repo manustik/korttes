@@ -95,8 +95,9 @@ export const createBookingSchema = z.object({
   time: timeSchema,
   customerName: z.string().trim().min(2).max(80),
   customerPhone: z.string().trim().min(6).max(32),
-  // Required: confirmation + reminder are delivered by email.
-  customerEmail: z.string().trim().email().max(120),
+  // Clients don't register: the booking only needs name + phone. The cancel
+  // link is delivered by SMS. Email is optional (kept for future use).
+  customerEmail: z.string().trim().email().max(120).optional().nullable(),
   lang: z.enum(['ca', 'es']).optional(),
 });
 

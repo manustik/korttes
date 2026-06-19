@@ -5,10 +5,8 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { startBillingLoop } from './lib/billing.js';
-import { startReminderLoop } from './lib/reminders.js';
 import { adminRoutes } from './routes/admin.js';
 import { billingRoutes, redsysNotificationRoutes } from './routes/billing.js';
-import { customerRoutes } from './routes/customer.js';
 import { healthRoutes } from './routes/health.js';
 import { publicRoutes } from './routes/public.js';
 
@@ -34,7 +32,6 @@ app.onError((err, c) => {
 app.route('/health', healthRoutes);
 app.route('/public', publicRoutes);
 app.route('/admin', adminRoutes);
-app.route('/customer', customerRoutes);
 app.route('/billing', billingRoutes);
 app.route('/redsys', redsysNotificationRoutes);
 
@@ -44,7 +41,6 @@ const entry = process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[
 if (entry) {
   serve({ fetch: app.fetch, port, hostname: '0.0.0.0' });
   console.log(`[korttes-api] listening on :${port}/api/v1`);
-  startReminderLoop();
   startBillingLoop();
 }
 

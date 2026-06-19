@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { CalendarDays, Settings } from 'lucide-react';
-import { getMe, isSalonSignup } from '@/lib/api';
+import { getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -11,10 +11,7 @@ export const Route = createFileRoute('/panel')({
     if (!data.session) throw redirect({ to: '/login' });
     // getMe() is cached/deduped so preloads don't flood /admin/me.
     const { salon } = await getMe();
-    if (!salon) {
-      // No salon: only salon sign-ups go to onboarding; clients → /my.
-      throw redirect({ to: isSalonSignup() ? '/onboarding' : '/my' });
-    }
+    if (!salon) throw redirect({ to: '/onboarding' });
   },
   component: PanelLayout,
 });

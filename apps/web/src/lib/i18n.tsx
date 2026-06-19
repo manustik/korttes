@@ -87,6 +87,8 @@ const ES: Record<string, string> = {
   'Les teves dades': 'Tus datos',
   'Correu (opcional)': 'Correo (opcional)',
   'Hi enviarem la confirmació i un recordatori': 'Te enviaremos la confirmación y un recordatorio',
+  'Hi enviarem un SMS amb l’enllaç per gestionar la cita':
+    'Te enviaremos un SMS con el enlace para gestionar la cita',
   'Confirma la reserva': 'Confirmar la reserva',
   'Reservant…': 'Reservando…',
   'No hi ha hores disponibles': 'No hay horas disponibles',

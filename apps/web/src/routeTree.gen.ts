@@ -12,14 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
-import { Route as MyRouteImport } from './routes/my'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
 import { Route as PanelSettingsRouteImport } from './routes/panel.settings'
 import { Route as BTokenRouteImport } from './routes/b.$token'
-import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as PanelSettingsIndexRouteImport } from './routes/panel.settings.index'
 import { Route as PanelSettingsStylistsRouteImport } from './routes/panel.settings.stylists'
 import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settings.services'
@@ -40,11 +38,6 @@ const PanelRoute = PanelRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MyRoute = MyRouteImport.update({
-  id: '/my',
-  path: '/my',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -75,11 +68,6 @@ const PanelSettingsRoute = PanelSettingsRouteImport.update({
 const BTokenRoute = BTokenRouteImport.update({
   id: '/b/$token',
   path: '/b/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/auth/callback',
-  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelSettingsIndexRoute = PanelSettingsIndexRouteImport.update({
@@ -117,11 +105,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/login': typeof LoginRoute
-  '/my': typeof MyRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/': typeof PanelIndexRoute
@@ -136,10 +122,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/login': typeof LoginRoute
-  '/my': typeof MyRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
   '/panel': typeof PanelIndexRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
@@ -154,11 +138,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/login': typeof LoginRoute
-  '/my': typeof MyRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/': typeof PanelIndexRoute
@@ -175,11 +157,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/login'
-    | '/my'
     | '/onboarding'
     | '/panel'
     | '/register'
-    | '/auth/callback'
     | '/b/$token'
     | '/panel/settings'
     | '/panel/'
@@ -194,10 +174,8 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/login'
-    | '/my'
     | '/onboarding'
     | '/register'
-    | '/auth/callback'
     | '/b/$token'
     | '/panel'
     | '/panel/settings/billing'
@@ -211,11 +189,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/login'
-    | '/my'
     | '/onboarding'
     | '/panel'
     | '/register'
-    | '/auth/callback'
     | '/b/$token'
     | '/panel/settings'
     | '/panel/'
@@ -231,11 +207,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   LoginRoute: typeof LoginRoute
-  MyRoute: typeof MyRoute
   OnboardingRoute: typeof OnboardingRoute
   PanelRoute: typeof PanelRouteWithChildren
   RegisterRoute: typeof RegisterRoute
-  AuthCallbackRoute: typeof AuthCallbackRoute
   BTokenRoute: typeof BTokenRoute
 }
 
@@ -260,13 +234,6 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/my': {
-      id: '/my'
-      path: '/my'
-      fullPath: '/my'
-      preLoaderRoute: typeof MyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -309,13 +276,6 @@ declare module '@tanstack/react-router' {
       path: '/b/$token'
       fullPath: '/b/$token'
       preLoaderRoute: typeof BTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/auth/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/panel/settings/': {
@@ -401,11 +361,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   LoginRoute: LoginRoute,
-  MyRoute: MyRoute,
   OnboardingRoute: OnboardingRoute,
   PanelRoute: PanelRouteWithChildren,
   RegisterRoute: RegisterRoute,
-  AuthCallbackRoute: AuthCallbackRoute,
   BTokenRoute: BTokenRoute,
 }
 export const routeTree = rootRouteImport

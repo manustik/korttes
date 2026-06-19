@@ -20,8 +20,8 @@ function SplashPage() {
     <main className="safe-top safe-bottom relative mx-auto flex min-h-svh max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
       {/* Oversized scissors motif + coral spark */}
       <Scissors
-        className="pointer-events-none absolute -right-16 top-24 size-[22rem] rotate-[18deg] text-white/[0.04]"
-        strokeWidth={1}
+        className="pointer-events-none absolute -right-14 top-20 size-[20rem] -rotate-[18deg] text-lime/[0.14]"
+        strokeWidth={1.5}
       />
       <span className="pointer-events-none absolute right-8 top-28 font-display text-6xl text-coral">
         ✦

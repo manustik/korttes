@@ -6,7 +6,7 @@ import { getDb } from './index';
 import { bookings, openingHours, salons, services, stylists } from './schema';
 
 /**
- * Idempotent demo seed: auth user demo@korttes.test / korttes-demo-1234,
+ * Idempotent demo seed: auth user demo@korttes.local / REDACTED_DEMO_PASSWORD,
  * salon "demo" with Mon–Sat 09:00–19:00 (break 13–15), 2 stylists,
  * 3 services and a couple of bookings today.
  */
@@ -21,8 +21,8 @@ async function main() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const email = 'demo@korttes.test';
-  const password = 'korttes-demo-1234';
+  const email = 'demo@korttes.local';
+  const password = 'REDACTED_DEMO_PASSWORD';
 
   let authUserId: string;
   const created = await supabase.auth.admin.createUser({

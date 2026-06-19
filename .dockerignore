@@ -1,0 +1,15 @@
+# Build context is the monorepo root. Keep it lean and never ship secrets.
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+design
+docs
+README.md

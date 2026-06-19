@@ -12,11 +12,22 @@ import { publicRoutes } from './routes/public.js';
 
 const app = new Hono().basePath('/api/v1');
 
+// Allowed browser origins in production (comma-separated). When unset (local
+// dev) we reflect whatever origin calls us; in production set CORS_ORIGINS to
+// the web domain(s) so only the real frontend can call the API with cookies.
+const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use('*', logger());
 app.use(
   '*',
   cors({
-    origin: (origin) => origin ?? '*',
+    origin: (origin) => {
+      if (corsOrigins.length === 0) return origin ?? '*';
+      return origin && corsOrigins.includes(origin) ? origin : corsOrigins[0];
+    },
     credentials: true,
   }),
 );

@@ -117,7 +117,7 @@ function BookingWizardPage() {
   }
 
   return (
-    <main className="safe-top mx-auto flex min-h-svh max-w-md flex-col">
+    <main className="safe-top mx-auto flex min-h-svh w-full md:max-w-md flex-col">
       <header className="px-5 pt-5 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -313,7 +313,7 @@ function BookingWizardPage() {
       </AnimatePresence>
 
       <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-paper/95 backdrop-blur">
-        <div className="mx-auto max-w-md px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <div className="mx-auto w-full md:max-w-md px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
           {service ? (
             <p className="mb-2 truncate text-sm text-muted">
               {service.name}

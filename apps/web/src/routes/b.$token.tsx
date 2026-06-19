@@ -73,7 +73,7 @@ function ManageBookingPage() {
   return (
     <main
       className={cn(
-        'safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-5',
+        'safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col px-5',
         dark && 'bg-ink text-surface',
       )}
     >

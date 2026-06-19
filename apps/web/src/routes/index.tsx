@@ -17,7 +17,7 @@ const rise = {
 function SplashPage() {
   const { t } = useI18n();
   return (
-    <main className="safe-top safe-bottom relative mx-auto flex min-h-svh max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
+    <main className="safe-top safe-bottom relative mx-auto flex min-h-svh w-full md:max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
       {/* Oversized scissors motif — solid lime, per the Pencil design
           (440px, -18°, anchored off the right edge, upper area). */}
       <Scissors

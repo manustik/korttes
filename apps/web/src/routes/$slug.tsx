@@ -109,8 +109,8 @@ function BookingWizardPage() {
   if (salonQuery.isError || !salonQuery.data) {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="font-display text-3xl">404</p>
-        <p className="text-ink-soft">{tx('No hem trobat aquesta reserva')}</p>
+        <p className="font-display text-5xl font-bold">404</p>
+        <p className="text-muted">{tx('No hem trobat aquesta reserva')}</p>
       </main>
     );
   }
@@ -147,9 +147,11 @@ function BookingWizardPage() {
       <header className="px-5 pt-5 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-display text-3xl tracking-tight">{salon.name}</h1>
+            <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
+              {salon.name}
+            </h1>
             {salon.address ? (
-              <p className="mt-1 flex items-center gap-1 text-sm text-ink-soft">
+              <p className="mt-1 flex items-center gap-1 text-sm text-muted">
                 <MapPin className="size-3.5" />
                 {salon.address}
               </p>
@@ -174,13 +176,15 @@ function BookingWizardPage() {
                 key={title}
                 className={cn(
                   'h-1 flex-1 rounded-full transition-colors duration-300',
-                  i <= step ? 'bg-copper' : 'bg-line',
+                  i <= step ? 'bg-lime' : 'bg-hairline',
                 )}
               />
             ))}
           </div>
         </div>
-        <h2 className="mt-3 font-display text-xl text-ink-soft">{t(STEP_TITLES[step] ?? '')}</h2>
+        <h2 className="mt-3 font-display text-xl font-bold tracking-tight">
+          {t(STEP_TITLES[step] ?? '')}
+        </h2>
       </header>
 
       <AnimatePresence mode="wait">
@@ -203,19 +207,21 @@ function BookingWizardPage() {
                       setTime(null);
                     }}
                     className={cn(
-                      'flex w-full items-center justify-between rounded-xl2 border p-4 text-left transition-all',
+                      'flex w-full items-center justify-between rounded-card border p-4 text-left transition-all',
                       serviceId === s.id
-                        ? 'border-copper bg-copper-soft/60 shadow-card'
-                        : 'border-line bg-white/60 hover:border-ink-faint',
+                        ? 'border-lime bg-lime/10'
+                        : 'border-hairline bg-surface hover:border-ink',
                     )}
                   >
                     <span>
                       <span className="block text-[15px] font-medium">{s.name}</span>
-                      <span className="text-sm text-ink-soft">
+                      <span className="text-sm text-muted">
                         {s.durationMinutes} {t('min')}
                       </span>
                     </span>
-                    <span className="font-display text-xl">{formatPrice(s.priceCents)}</span>
+                    <span className="font-display text-xl font-bold tabular-nums">
+                      {formatPrice(s.priceCents)}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -239,8 +245,8 @@ function BookingWizardPage() {
                       className={cn(
                         'flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-2xl border py-2.5 transition-colors',
                         date === d
-                          ? 'border-ink bg-ink text-paper'
-                          : 'border-line bg-white/60 text-ink hover:border-ink-faint',
+                          ? 'border-ink bg-ink text-surface'
+                          : 'border-hairline bg-surface text-ink hover:border-ink',
                         closed && 'opacity-35',
                       )}
                     >
@@ -249,7 +255,7 @@ function BookingWizardPage() {
                           dayDate,
                         )}
                       </span>
-                      <span className="font-display text-xl">{dayDate.getDate()}</span>
+                      <span className="font-display text-xl font-bold">{dayDate.getDate()}</span>
                     </button>
                   );
                 })}
@@ -260,7 +266,7 @@ function BookingWizardPage() {
                   <Spinner />
                 </div>
               ) : (availabilityQuery.data?.slots.length ?? 0) === 0 ? (
-                <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+                <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
                   {t('No hi ha hores disponibles')}
                 </p>
               ) : (
@@ -274,10 +280,10 @@ function BookingWizardPage() {
                         setStylistId(null);
                       }}
                       className={cn(
-                        'min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors',
+                        'min-h-11 rounded-full border text-sm font-bold tabular-nums transition-colors',
                         time === slot.time
-                          ? 'border-copper bg-copper text-paper shadow-card'
-                          : 'border-line bg-white/60 hover:border-copper/60',
+                          ? 'border-lime bg-lime text-on-lime'
+                          : 'border-hairline bg-surface hover:border-ink',
                       )}
                     >
                       {slot.time}
@@ -340,10 +346,10 @@ function BookingWizardPage() {
         </motion.section>
       </AnimatePresence>
 
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-paper/95 backdrop-blur">
         <div className="mx-auto max-w-md px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
           {service ? (
-            <p className="mb-2 truncate text-sm text-ink-soft">
+            <p className="mb-2 truncate text-sm text-muted">
               {service.name}
               {time ? (
                 <>
@@ -403,16 +409,14 @@ function StylistOption({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-3 rounded-xl2 border p-4 text-left transition-all',
-        selected
-          ? 'border-copper bg-copper-soft/60 shadow-card'
-          : 'border-line bg-white/60 hover:border-ink-faint',
+        'flex w-full items-center gap-3 rounded-card border p-4 text-left transition-all',
+        selected ? 'border-lime bg-lime/10' : 'border-hairline bg-surface hover:border-ink',
       )}
     >
       <span
         className={cn(
-          'flex size-11 items-center justify-center rounded-full font-display text-xl',
-          selected ? 'bg-copper text-paper' : 'bg-paper-soft text-ink-soft',
+          'flex size-11 items-center justify-center rounded-full font-display text-xl font-bold',
+          selected ? 'bg-lime text-on-lime' : 'bg-paper-soft text-muted',
         )}
       >
         {initial}

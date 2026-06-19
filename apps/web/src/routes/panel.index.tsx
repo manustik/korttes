@@ -57,17 +57,17 @@ function AgendaPage() {
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-4">
-        <h1 className="font-display text-3xl tracking-tight">{t('Agenda')}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Agenda')}</h1>
         <button
           type="button"
           onClick={() => setDate(todayDateString())}
-          className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-paper-soft"
+          className="rounded-full border border-hairline px-3 py-1.5 text-xs font-semibold text-muted hover:bg-paper-soft"
         >
           {t('Avui')}
         </button>
       </header>
 
-      <div className="flex items-center justify-between rounded-xl2 border border-line bg-white/50 px-2 py-2">
+      <div className="flex items-center justify-between rounded-card border border-hairline bg-surface px-2 py-2">
         <button
           type="button"
           aria-label="previous day"
@@ -110,7 +110,7 @@ function AgendaPage() {
         {bookingsQuery.isLoading ? (
           <PageLoader />
         ) : bookings.length === 0 ? (
-          <div className="rounded-xl2 border border-dashed border-line py-14 text-center text-[15px] text-ink-faint">
+          <div className="rounded-card border border-dashed border-hairline py-14 text-center text-[15px] text-muted">
             {t('Sense cites aquest dia')}
           </div>
         ) : (
@@ -118,7 +118,7 @@ function AgendaPage() {
             <article
               key={b.id}
               className={cn(
-                'rounded-xl2 border border-line bg-white/70 p-4 shadow-card',
+                'rounded-card border border-hairline bg-surface p-4 shadow-card',
                 b.status === 'cancelled' && 'opacity-50',
               )}
             >
@@ -128,7 +128,7 @@ function AgendaPage() {
                     {formatTime(b.startsAt)} – {formatTime(b.endsAt)}
                   </p>
                   <p className="mt-1 text-[15px] font-medium">{b.customerName}</p>
-                  <p className="text-sm text-ink-soft">
+                  <p className="text-sm text-muted">
                     {b.serviceName} · {b.stylistName}
                   </p>
                 </div>
@@ -140,7 +140,7 @@ function AgendaPage() {
                   ) : (
                     <a
                       href={`tel:${b.customerPhone}`}
-                      className="flex size-10 items-center justify-center rounded-full bg-mint-soft text-mint"
+                      className="flex size-10 items-center justify-center rounded-full bg-lime text-on-lime"
                       aria-label={b.customerPhone}
                     >
                       <Phone className="size-4" />
@@ -187,7 +187,7 @@ function Chip({
         'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
         active
           ? 'border-ink bg-ink text-paper'
-          : 'border-line bg-white/60 text-ink-soft hover:bg-paper-soft',
+          : 'border-hairline bg-surface text-muted hover:bg-paper-soft',
       )}
     >
       {children}

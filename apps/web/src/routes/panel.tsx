@@ -30,7 +30,7 @@ function PanelLayout() {
       <div className="flex-1 pb-24">
         <Outlet />
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-md items-stretch pb-[env(safe-area-inset-bottom)]">
           <TabLink
             to="/panel"
@@ -64,8 +64,8 @@ function TabLink({
     <Link
       to={to}
       activeOptions={{ exact }}
-      className="flex flex-1 flex-col items-center gap-1 py-2.5 text-ink-faint"
-      activeProps={{ className: cn('text-copper') }}
+      className="flex flex-1 flex-col items-center gap-1 py-2.5 text-muted"
+      activeProps={{ className: cn('text-ink') }}
     >
       {icon}
       <span className="text-[11px] font-semibold tracking-wide">{label}</span>

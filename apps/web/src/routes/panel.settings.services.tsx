@@ -79,7 +79,7 @@ function ServicesPage() {
 
       <form
         onSubmit={onAdd}
-        className="mb-5 flex flex-col gap-3 rounded-xl2 border border-line bg-white/50 p-4"
+        className="mb-5 flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4"
       >
         <Field label={t('Nom')} placeholder="Tall de cabell">
           <Input
@@ -93,7 +93,7 @@ function ServicesPage() {
             <select
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
-              className="h-12 w-full rounded-xl border border-line bg-white/70 px-3 text-[15px] outline-none focus:border-copper"
+              className="h-12 w-full rounded-xl border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
             >
               {[15, 30, 45, 60, 75, 90, 120, 150, 180].map((m) => (
                 <option key={m} value={m}>
@@ -123,18 +123,18 @@ function ServicesPage() {
       {servicesQuery.isLoading ? (
         <PageLoader />
       ) : services.length === 0 ? (
-        <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+        <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
           {t('Encara no tens cap servei')}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl2 border border-line bg-white/60">
+        <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
           {services.map((s) => (
             <li key={s.id} className="flex items-center gap-3 px-4 py-3">
               <div className="flex-1">
-                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-ink-faint')}>
+                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-muted')}>
                   {s.name}
                 </p>
-                <p className="text-xs text-ink-faint">
+                <p className="text-xs text-muted">
                   {s.durationMinutes} {t('min')} · {formatPrice(s.priceCents)}
                 </p>
               </div>
@@ -145,13 +145,13 @@ function ServicesPage() {
                 onClick={() => toggleMutation.mutate(s)}
                 className={cn(
                   'relative h-7 w-12 rounded-full transition-colors',
-                  s.isActive ? 'bg-mint' : 'bg-line',
+                  s.isActive ? 'bg-lime' : 'bg-line',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-1 size-5 rounded-full bg-white shadow transition-all',
-                    s.isActive ? 'left-6' : 'left-1',
+                    'absolute top-1 size-5 rounded-full shadow transition-all',
+                    s.isActive ? 'left-6 bg-ink' : 'left-1 bg-white',
                   )}
                 />
               </button>
@@ -161,7 +161,7 @@ function ServicesPage() {
                 onClick={() => {
                   if (window.confirm(`${t('Elimina')}: ${s.name}?`)) deleteMutation.mutate(s.id);
                 }}
-                className="flex size-10 items-center justify-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger"
+                className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
               >
                 <Trash2 className="size-4" />
               </button>

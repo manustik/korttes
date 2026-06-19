@@ -21,22 +21,11 @@
   --radius-card: 1rem; /* 16px */
   --radius-chip: 0.75rem; /* 12px */
 
-  /* Legacy tokens — kept so not-yet-converted screens keep building.
-     Remapped to the new neutral/bold palette; removed once every screen
-     is migrated. */
+  /* Neutral surface + danger (coral) semantics still in use across screens. */
   --color-paper-soft: #edede7;
-  --color-line: #e4e4dd;
-  --color-ink-faint: #6e6e67;
-  --color-copper: #111110;
-  --color-copper-deep: #000000;
-  --color-copper-soft: #edede7;
-  --color-mint: #2a2a28;
-  --color-mint-soft: #edede7;
   --color-danger: #ff5a3c;
   --color-danger-soft: #ffe7e1;
-  --radius-xl2: 1rem;
   --shadow-card: 0 1px 2px rgb(17 17 16 / 0.04);
-  --shadow-float: 0 12px 32px -8px rgb(17 17 16 / 0.22);
 }
 
 html {

@@ -84,8 +84,8 @@ function TimeInput({
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        'h-10 rounded-lg border border-line bg-white/70 px-2 text-sm tabular-nums text-ink',
-        'outline-none focus:border-copper focus:ring-2 focus:ring-copper/25',
+        'h-10 rounded-lg border border-hairline bg-surface px-2 text-sm tabular-nums text-ink',
+        'outline-none focus:border-ink focus:ring-2 focus:ring-ink/10',
         'disabled:opacity-40',
       )}
     />
@@ -110,7 +110,7 @@ export function WeekHoursEditor({
   }
 
   return (
-    <div className="flex flex-col divide-y divide-line rounded-xl2 border border-line bg-white/50">
+    <div className="flex flex-col divide-y divide-hairline rounded-card border border-hairline bg-surface">
       {WEEK_ORDER.map((weekday) => {
         const day = value[weekday];
         if (!day) return null;
@@ -127,20 +127,20 @@ export function WeekHoursEditor({
                 onClick={() => patch(weekday, { enabled: !day.enabled })}
                 className={cn(
                   'relative h-7 w-12 rounded-full transition-colors',
-                  day.enabled ? 'bg-mint' : 'bg-line',
+                  day.enabled ? 'bg-lime' : 'bg-hairline',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-1 size-5 rounded-full bg-white shadow transition-all',
-                    day.enabled ? 'left-6' : 'left-1',
+                    'absolute top-1 size-5 rounded-full transition-all',
+                    day.enabled ? 'left-6 bg-ink' : 'left-1 bg-white',
                   )}
                 />
               </button>
             </div>
             {day.enabled ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-sm text-ink-soft">
+                <div className="flex items-center gap-2 text-sm text-muted">
                   <TimeInput value={day.opensAt} onChange={(v) => patch(weekday, { opensAt: v })} />
                   <span>–</span>
                   <TimeInput
@@ -148,13 +148,13 @@ export function WeekHoursEditor({
                     onChange={(v) => patch(weekday, { closesAt: v })}
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
                   <label className="flex min-h-10 items-center gap-2">
                     <input
                       type="checkbox"
                       checked={day.hasBreak}
                       onChange={(e) => patch(weekday, { hasBreak: e.target.checked })}
-                      className="size-4 accent-copper"
+                      className="size-4 accent-lime"
                     />
                     {t('Descans')}
                   </label>
@@ -174,7 +174,7 @@ export function WeekHoursEditor({
                 </div>
               </div>
             ) : (
-              <span className="text-sm text-ink-faint">{t('Tancat')}</span>
+              <span className="text-sm text-muted">{t('Tancat')}</span>
             )}
           </div>
         );

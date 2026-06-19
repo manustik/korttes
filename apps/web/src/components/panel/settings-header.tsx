@@ -11,7 +11,7 @@ export function SettingsHeader({ title }: { title: string }) {
       >
         <ChevronLeft className="size-5" />
       </Link>
-      <h1 className="font-display text-2xl tracking-tight">{title}</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
     </header>
   );
 }

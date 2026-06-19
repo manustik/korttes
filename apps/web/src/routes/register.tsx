@@ -39,15 +39,17 @@ function RegisterPage() {
   return (
     <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <Link to="/" className="font-display text-2xl tracking-tight">
+        <Link to="/" className="font-display text-2xl font-bold tracking-tight">
           korttes
         </Link>
         <LangToggle />
       </header>
 
       <section className="flex flex-1 flex-col justify-center pb-16">
-        <h1 className="font-display text-4xl tracking-tight">{t('Crea el teu compte')}</h1>
-        <p className="mt-2 text-[15px] text-ink-soft">
+        <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
+          {t('Crea el teu compte')}
+        </h1>
+        <p className="mt-3 text-[15px] text-muted">
           {t('Comença a rebre reserves en cinc minuts')}
         </p>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
@@ -72,12 +74,9 @@ function RegisterPage() {
             {busy ? t('Creant…') : t('Crea el compte')}
           </Button>
         </form>
-        <p className="mt-6 text-center text-sm text-ink-soft">
+        <p className="mt-6 text-center text-sm text-muted">
           {t('Ja tens compte?')}{' '}
-          <Link
-            to="/login"
-            className="font-semibold text-copper underline-offset-2 hover:underline"
-          >
+          <Link to="/login" className="font-bold text-ink underline underline-offset-2">
             {t('Entra')}
           </Link>
         </p>

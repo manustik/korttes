@@ -29,8 +29,6 @@ function ManageBookingPage() {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [claimed, setClaimed] = useState(false);
 
-  // With a session, silently link this booking to the account (possession of
-  // the token proves it is theirs). Without one, offer Google sign-in below.
   useEffect(() => {
     let cancelled = false;
     supabase.auth.getSession().then(async ({ data }) => {
@@ -81,8 +79,8 @@ function ManageBookingPage() {
   if (bookingQuery.isError || !bookingQuery.data) {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="font-display text-3xl">404</p>
-        <p className="text-ink-soft">{tx('No hem trobat aquesta reserva')}</p>
+        <p className="font-display text-5xl font-bold">404</p>
+        <p className="text-muted">{tx('No hem trobat aquesta reserva')}</p>
       </main>
     );
   }
@@ -98,31 +96,41 @@ function ManageBookingPage() {
     ...(booking.salon ? { timeZone: booking.salon.timezone } : {}),
   }).format(startDate);
 
+  // Just-confirmed → dark statement moment. Manage view → light.
+  const dark = Boolean(isNew) && !cancelled && !past;
+
   return (
-    <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-5">
+    <main
+      className={cn(
+        'safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-5',
+        dark && 'bg-ink text-surface',
+      )}
+    >
       <header className="flex items-center justify-between py-5">
-        <span className="font-display text-2xl tracking-tight">korttes</span>
+        <span className="font-display text-2xl font-bold tracking-tight">korttes</span>
         <LangToggle />
       </header>
 
       <section className="flex flex-1 flex-col justify-center pb-10">
-        {isNew && !cancelled ? (
+        {dark ? (
           <motion.div
             initial={{ opacity: 0, scale: 0.8, filter: 'blur(6px)' }}
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             transition={{ duration: 0.5, type: 'spring' }}
             className="mb-6 flex flex-col items-center gap-3 text-center"
           >
-            <span className="flex size-16 items-center justify-center rounded-full bg-mint-soft text-mint">
-              <Check className="size-8" strokeWidth={2.5} />
+            <span className="flex size-16 items-center justify-center rounded-full bg-lime text-on-lime">
+              <Check className="size-8" strokeWidth={3} />
             </span>
-            <h1 className="font-display text-3xl tracking-tight">{t('Reserva confirmada!')}</h1>
-            <p className="max-w-xs text-sm text-ink-soft">
+            <h1 className="font-display text-4xl font-bold uppercase tracking-tight">
+              {t('Reserva confirmada!')}
+            </h1>
+            <p className="max-w-xs text-sm text-muted">
               {t('Guarda aquest enllaç per veure o cancel·lar la teva cita')}
             </p>
           </motion.div>
         ) : (
-          <h1 className="mb-6 text-center font-display text-3xl tracking-tight">
+          <h1 className="mb-6 text-center font-display text-3xl font-bold uppercase tracking-tight">
             {cancelled ? t('Cita cancel·lada') : t('La teva cita')}
           </h1>
         )}
@@ -132,15 +140,16 @@ function ManageBookingPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
           className={cn(
-            'rounded-xl2 border border-line bg-white/70 p-5 shadow-card',
+            'rounded-card border p-5',
+            dark ? 'border-hairline-dark bg-ink-soft' : 'border-hairline bg-surface',
             cancelled && 'opacity-60',
           )}
         >
           {booking.salon ? (
-            <div className="border-b border-line pb-4">
-              <p className="font-display text-2xl tracking-tight">{booking.salon.name}</p>
+            <div className={cn('border-b pb-4', dark ? 'border-hairline-dark' : 'border-hairline')}>
+              <p className="font-display text-2xl font-bold tracking-tight">{booking.salon.name}</p>
               {booking.salon.address ? (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                   <MapPin className="size-3.5 shrink-0" />
                   {booking.salon.address}
                 </p>
@@ -148,7 +157,10 @@ function ManageBookingPage() {
               {booking.salon.phone ? (
                 <a
                   href={`tel:${booking.salon.phone}`}
-                  className="mt-1 flex items-center gap-1.5 text-sm text-copper"
+                  className={cn(
+                    'mt-1 flex items-center gap-1.5 text-sm font-medium',
+                    dark ? 'text-lime' : 'text-ink',
+                  )}
                 >
                   <Phone className="size-3.5 shrink-0" />
                   {booking.salon.phone}
@@ -159,11 +171,11 @@ function ManageBookingPage() {
 
           <dl className="flex flex-col gap-3 pt-4">
             <div className="flex items-center gap-3">
-              <CalendarDays className="size-4.5 text-copper" />
+              <CalendarDays className={cn('size-4.5', dark ? 'text-lime' : 'text-ink')} />
               <div>
                 <dt className="sr-only">date</dt>
                 <dd className="text-[15px] font-medium capitalize">{dateLabel}</dd>
-                <dd className="text-sm text-ink-soft tabular-nums">
+                <dd className="text-sm text-muted tabular-nums">
                   {formatTime(booking.startsAt, booking.salon?.timezone)} –{' '}
                   {formatTime(booking.endsAt, booking.salon?.timezone)}
                 </dd>
@@ -171,10 +183,10 @@ function ManageBookingPage() {
             </div>
             {booking.service ? (
               <div className="flex items-center gap-3">
-                <Scissors className="size-4.5 text-copper" />
+                <Scissors className={cn('size-4.5', dark ? 'text-lime' : 'text-ink')} />
                 <div>
                   <dd className="text-[15px] font-medium">{booking.service.name}</dd>
-                  <dd className="text-sm text-ink-soft">
+                  <dd className="text-sm text-muted">
                     {booking.stylist ? `${t('amb')} ${booking.stylist.name} · ` : ''}
                     {formatPrice(booking.service.priceCents)}
                   </dd>
@@ -184,11 +196,11 @@ function ManageBookingPage() {
           </dl>
 
           {cancelled ? (
-            <p className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-center text-sm font-semibold text-danger">
+            <p className="mt-4 rounded-chip bg-coral-soft px-3 py-2 text-center text-sm font-bold text-coral">
               {t('Cancel·lada')}
             </p>
           ) : past ? (
-            <p className="mt-4 rounded-xl bg-paper-soft px-3 py-2 text-center text-sm text-ink-faint">
+            <p className="mt-4 rounded-chip bg-paper-soft px-3 py-2 text-center text-sm text-muted">
               {t('Aquesta cita ja ha passat')}
             </p>
           ) : null}
@@ -197,21 +209,29 @@ function ManageBookingPage() {
         {!cancelled && !past ? (
           <div className="mt-5">
             {confirming ? (
-              <div className="flex flex-col gap-2.5 rounded-xl2 border border-danger/30 bg-danger-soft/50 p-4">
+              <div
+                className={cn(
+                  'flex flex-col gap-2.5 rounded-card border p-4',
+                  dark ? 'border-coral/40 bg-coral/10' : 'border-coral/30 bg-coral-soft/60',
+                )}
+              >
                 <p className="text-center text-[15px] font-medium">
                   {t('Segur que vols cancel·lar la cita?')}
                 </p>
                 <div className="flex gap-2.5">
                   <Button
                     variant="outline"
-                    className="flex-1 bg-white/70"
+                    className={cn(
+                      'flex-1',
+                      dark && 'border-white/25 text-surface hover:bg-white/5',
+                    )}
                     onClick={() => setConfirming(false)}
                   >
                     {t('No, torna')}
                   </Button>
                   <Button
                     variant="danger"
-                    className="flex-1 bg-danger text-paper"
+                    className="flex-1"
                     disabled={cancelMutation.isPending}
                     onClick={() => cancelMutation.mutate()}
                   >
@@ -231,7 +251,7 @@ function ManageBookingPage() {
           <Link
             to="/$slug"
             params={{ slug: booking.salon.slug }}
-            className="mt-5 flex h-12 items-center justify-center rounded-full bg-copper font-medium text-paper hover:bg-copper-deep"
+            className="mt-5 flex h-12 items-center justify-center rounded-full bg-lime font-display font-bold tracking-tight text-on-lime hover:brightness-95"
           >
             {t('Reserva una altra hora')}
           </Link>
@@ -242,20 +262,30 @@ function ManageBookingPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.3 }}
-            className="mt-5 flex flex-col gap-3 rounded-xl2 border border-line bg-paper-soft/70 p-4"
+            className={cn(
+              'mt-5 flex flex-col gap-3 rounded-card border p-4',
+              dark ? 'border-hairline-dark bg-ink-soft' : 'border-hairline bg-paper-soft',
+            )}
           >
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-full bg-copper-soft text-copper">
+              <span className="flex size-9 items-center justify-center rounded-full bg-lime text-on-lime">
                 <UserRound className="size-4.5" />
               </span>
               <div>
                 <p className="text-[15px] font-medium">{t('Guarda les teves cites')}</p>
-                <p className="text-xs text-ink-soft">
+                <p className="text-xs text-muted">
                   {t('Amb un compte veuràs i gestionaràs totes les teves reserves')}
                 </p>
               </div>
             </div>
-            <Button variant="outline" className="w-full bg-white/80" onClick={signInWithGoogle}>
+            <Button
+              variant="outline"
+              className={cn(
+                'w-full',
+                dark ? 'border-white/25 text-surface hover:bg-white/5' : 'bg-surface',
+              )}
+              onClick={signInWithGoogle}
+            >
               <GoogleIcon />
               {t('Continua amb Google')}
             </Button>
@@ -265,7 +295,12 @@ function ManageBookingPage() {
         {claimed ? (
           <Link
             to="/my"
-            className="mt-5 flex h-12 items-center justify-center gap-2 rounded-full border border-line font-medium text-ink hover:bg-paper-soft"
+            className={cn(
+              'mt-5 flex h-12 items-center justify-center gap-2 rounded-full border font-display font-bold tracking-tight',
+              dark
+                ? 'border-white/25 text-surface hover:bg-white/5'
+                : 'border-hairline text-ink hover:bg-paper-soft',
+            )}
           >
             <CalendarDays className="size-4" />
             {t('Les meves cites')}

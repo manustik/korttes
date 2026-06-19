@@ -28,22 +28,22 @@ function SettingsIndexPage() {
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-4">
-        <h1 className="font-display text-3xl tracking-tight">{t('Ajustos')}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Ajustos')}</h1>
         <LangToggle />
       </header>
 
-      <nav className="flex flex-col divide-y divide-line overflow-hidden rounded-xl2 border border-line bg-white/60">
+      <nav className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
         {ITEMS.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
             className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-paper-soft"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-copper-soft text-copper">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-ink">
               <Icon className="size-4.5" />
             </span>
             <span className="flex-1 text-[15px] font-medium">{t(label)}</span>
-            <ChevronRight className="size-4 text-ink-faint" />
+            <ChevronRight className="size-4 text-muted" />
           </Link>
         ))}
       </nav>
@@ -51,7 +51,7 @@ function SettingsIndexPage() {
       <button
         type="button"
         onClick={signOut}
-        className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line py-3 text-[15px] font-medium text-ink-soft transition-colors hover:bg-paper-soft"
+        className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-hairline py-3 text-[15px] font-medium text-muted transition-colors hover:bg-paper-soft"
       >
         <LogOut className="size-4" />
         {t('Tanca la sessió')}

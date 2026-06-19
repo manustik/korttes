@@ -81,21 +81,21 @@ function ProfilePage() {
     <main className="safe-top px-5">
       <SettingsHeader title={t('Perfil')} />
 
-      <div className="mb-5 rounded-xl2 border border-copper/30 bg-copper-soft/60 p-4">
-        <p className="text-xs font-semibold tracking-wide text-copper-deep uppercase">
+      <div className="mb-5 rounded-card border border-lime/50 bg-lime/10 p-4">
+        <p className="text-xs font-semibold tracking-wide text-ink uppercase">
           {t('Enllaç públic')}
         </p>
-        <p className="mt-1 text-xs text-ink-soft">
+        <p className="mt-1 text-xs text-muted">
           {t('Comparteix aquest enllaç amb els teus clients')}
         </p>
         <div className="mt-2.5 flex items-center gap-2">
-          <code className="flex-1 truncate rounded-lg bg-white/70 px-3 py-2 text-sm">
+          <code className="flex-1 truncate rounded-lg bg-surface px-3 py-2 text-sm">
             {publicUrl}
           </code>
           <Button
             variant="outline"
             size="sm"
-            className="bg-white/70"
+            className="bg-surface"
             onClick={async () => {
               await navigator.clipboard.writeText(publicUrl);
               toast.success(tx('Enllaç copiat'));

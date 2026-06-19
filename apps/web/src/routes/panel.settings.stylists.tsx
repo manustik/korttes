@@ -85,26 +85,26 @@ function StylistsPage() {
       {stylistsQuery.isLoading ? (
         <PageLoader />
       ) : stylists.length === 0 ? (
-        <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+        <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
           {t('Encara no tens equip')}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl2 border border-line bg-white/60">
+        <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
           {stylists.map((s) => (
             <li key={s.id} className="flex items-center gap-3 px-4 py-3">
               <span
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full font-display text-lg',
-                  s.isActive ? 'bg-copper-soft text-copper' : 'bg-line text-ink-faint',
+                  s.isActive ? 'bg-lime/20 text-ink' : 'bg-line text-muted',
                 )}
               >
                 {s.name.charAt(0).toUpperCase()}
               </span>
               <div className="flex-1">
-                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-ink-faint')}>
+                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-muted')}>
                   {s.name}
                 </p>
-                <p className="text-xs text-ink-faint">{s.isActive ? t('Actiu') : t('Inactiu')}</p>
+                <p className="text-xs text-muted">{s.isActive ? t('Actiu') : t('Inactiu')}</p>
               </div>
               <button
                 type="button"
@@ -113,13 +113,13 @@ function StylistsPage() {
                 onClick={() => toggleMutation.mutate(s)}
                 className={cn(
                   'relative h-7 w-12 rounded-full transition-colors',
-                  s.isActive ? 'bg-mint' : 'bg-line',
+                  s.isActive ? 'bg-lime' : 'bg-line',
                 )}
               >
                 <span
                   className={cn(
-                    'absolute top-1 size-5 rounded-full bg-white shadow transition-all',
-                    s.isActive ? 'left-6' : 'left-1',
+                    'absolute top-1 size-5 rounded-full shadow transition-all',
+                    s.isActive ? 'left-6 bg-ink' : 'left-1 bg-white',
                   )}
                 />
               </button>
@@ -129,7 +129,7 @@ function StylistsPage() {
                 onClick={() => {
                   if (window.confirm(`${t('Elimina')}: ${s.name}?`)) deleteMutation.mutate(s.id);
                 }}
-                className="flex size-10 items-center justify-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger"
+                className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
               >
                 <Trash2 className="size-4" />
               </button>

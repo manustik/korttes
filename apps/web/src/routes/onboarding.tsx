@@ -108,7 +108,7 @@ function OnboardingPage() {
   return (
     <main className="safe-top mx-auto flex min-h-svh max-w-md flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <span className="font-display text-2xl tracking-tight">korttes</span>
+        <span className="font-display text-2xl font-bold tracking-tight">korttes</span>
         <div className="flex items-center gap-1.5">
           {Array.from({ length: STEPS }, (_, i) => (
             <span
@@ -118,7 +118,7 @@ function OnboardingPage() {
               }`}
               className={cn(
                 'h-1.5 rounded-full transition-all duration-300',
-                i === step ? 'w-6 bg-copper' : 'w-1.5 bg-line',
+                i === step ? 'w-6 bg-lime' : 'w-1.5 bg-hairline',
               )}
             />
           ))}
@@ -136,7 +136,9 @@ function OnboardingPage() {
         >
           {step === 0 ? (
             <>
-              <h1 className="font-display text-3xl tracking-tight">{t('La teva perruqueria')}</h1>
+              <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
+                {t('La teva perruqueria')}
+              </h1>
               <Field
                 label={t('Nom de la perruqueria')}
                 required
@@ -172,19 +174,23 @@ function OnboardingPage() {
             </>
           ) : step === 1 ? (
             <>
-              <h1 className="font-display text-3xl tracking-tight">{t('Horari setmanal')}</h1>
+              <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
+                {t('Horari setmanal')}
+              </h1>
               <WeekHoursEditor value={week} onChange={setWeek} locale={currentLocale()} />
             </>
           ) : (
             <>
-              <h1 className="font-display text-3xl tracking-tight">{t('Equip i serveis')}</h1>
+              <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
+                {t('Equip i serveis')}
+              </h1>
               <Field
                 label={t('Primer perruquer/a')}
                 required
                 value={stylistName}
                 onChange={(e) => setStylistName(e.target.value)}
               />
-              <div className="flex flex-col gap-4 rounded-xl2 border border-line bg-white/50 p-4">
+              <div className="flex flex-col gap-4 rounded-card border border-hairline bg-surface p-4">
                 <Field
                   label={t('Primer servei')}
                   required
@@ -197,7 +203,7 @@ function OnboardingPage() {
                     <select
                       value={serviceDuration}
                       onChange={(e) => setServiceDuration(Number(e.target.value))}
-                      className="h-12 w-full rounded-xl border border-line bg-white/70 px-3 text-[15px] outline-none focus:border-copper"
+                      className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
                     >
                       {[15, 30, 45, 60, 75, 90, 120].map((m) => (
                         <option key={m} value={m}>

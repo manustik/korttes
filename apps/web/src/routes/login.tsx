@@ -39,14 +39,16 @@ function LoginPage() {
   return (
     <main className="safe-top safe-bottom mx-auto flex min-h-svh max-w-md flex-col px-6">
       <header className="flex items-center justify-between py-5">
-        <Link to="/" className="font-display text-2xl tracking-tight">
+        <Link to="/" className="font-display text-2xl font-bold tracking-tight">
           korttes
         </Link>
         <LangToggle />
       </header>
 
       <section className="flex flex-1 flex-col justify-center pb-16">
-        <h1 className="font-display text-4xl tracking-tight">{t('Accedeix al teu panell')}</h1>
+        <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
+          {t('Accedeix al teu panell')}
+        </h1>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field
             label={t('Correu electrònic')}
@@ -68,12 +70,9 @@ function LoginPage() {
             {busy ? t('Entrant…') : t('Entra')}
           </Button>
         </form>
-        <p className="mt-6 text-center text-sm text-ink-soft">
+        <p className="mt-6 text-center text-sm text-muted">
           {t('Encara no tens compte?')}{' '}
-          <Link
-            to="/register"
-            className="font-semibold text-copper underline-offset-2 hover:underline"
-          >
+          <Link to="/register" className="font-bold text-ink underline underline-offset-2">
             {t("Registra't")}
           </Link>
         </p>

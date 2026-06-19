@@ -103,10 +103,10 @@ function BillingPage() {
     : null;
 
   const STATUS_BADGE: Record<BillingStatus['status'], { label: string; cls: string }> = {
-    active: { label: t('Activa'), cls: 'bg-mint-soft text-mint' },
+    active: { label: t('Activa'), cls: 'bg-lime text-on-lime' },
     past_due: { label: t('Pagament pendent'), cls: 'bg-danger-soft text-danger' },
-    canceled: { label: t('Cancel·lada'), cls: 'bg-paper-soft text-ink-faint' },
-    none: { label: t('Sense subscripció'), cls: 'bg-paper-soft text-ink-faint' },
+    canceled: { label: t('Cancel·lada'), cls: 'bg-paper-soft text-muted' },
+    none: { label: t('Sense subscripció'), cls: 'bg-paper-soft text-muted' },
   };
 
   return (
@@ -114,19 +114,19 @@ function BillingPage() {
       <SettingsHeader title={t('Subscripció')} />
 
       {b && !b.enabled ? (
-        <p className="rounded-xl2 border border-dashed border-line py-10 text-center text-[15px] text-ink-faint">
+        <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
           {t('Els pagaments encara no estan configurats')}
         </p>
       ) : b ? (
         <div className="flex flex-col gap-5">
-          <div className="rounded-xl2 border border-line bg-white/70 p-5 shadow-card">
+          <div className="rounded-card border border-hairline bg-surface p-5 shadow-card">
             <div className="flex items-baseline justify-between">
-              <span className="font-display text-3xl tracking-tight">
+              <span className="font-display text-3xl font-bold tracking-tight">
                 {formatPrice(b.priceCents)}
               </span>
-              <span className="text-sm text-ink-soft">{t('/mes')}</span>
+              <span className="text-sm text-muted">{t('/mes')}</span>
             </div>
-            <p className="mt-1 text-sm text-ink-soft">
+            <p className="mt-1 text-sm text-muted">
               {t('Peluqueros i reserves il·limitats, recordatoris inclosos')}
             </p>
             <div className="mt-4 flex items-center gap-2">
@@ -139,14 +139,14 @@ function BillingPage() {
                 {STATUS_BADGE[b.status].label}
               </span>
               {b.card?.last4 ? (
-                <span className="flex items-center gap-1 text-xs text-ink-faint">
+                <span className="flex items-center gap-1 text-xs text-muted">
                   <CreditCard className="size-3.5" />
                   ···· {b.card.last4}
                 </span>
               ) : null}
             </div>
             {periodEnd ? (
-              <p className="mt-3 text-sm text-ink-soft">
+              <p className="mt-3 text-sm text-muted">
                 {b.status === 'canceled'
                   ? `${t('Accés fins al')} ${periodEnd}`
                   : `${t('Pròxim cobrament')}: ${periodEnd}`}

@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { PageLoader } from '@/components/ui/spinner';
 import { adminApi } from '@/lib/api';
-import { tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { tx } from '@/lib/i18n-core';
 import type { Service } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 

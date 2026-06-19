@@ -9,7 +9,8 @@ import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader, Spinner } from '@/components/ui/spinner';
 import { ApiError, publicApi } from '@/lib/api';
-import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale, tx } from '@/lib/i18n-core';
 import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
 import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
 

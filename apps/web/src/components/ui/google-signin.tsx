@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { clearMeCache, destinationAfterAuth } from '@/lib/api';
-import { currentLocale } from '@/lib/i18n';
+import { currentLocale } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;

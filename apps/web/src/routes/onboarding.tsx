@@ -10,7 +10,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { ApiError, adminApi, clearMeCache, getMe } from '@/lib/api';
-import { currentLocale, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 

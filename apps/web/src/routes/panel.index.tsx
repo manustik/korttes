@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageLoader } from '@/components/ui/spinner';
 import { adminApi } from '@/lib/api';
-import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale, tx } from '@/lib/i18n-core';
 import type { AgendaBooking, Stylist } from '@/lib/types';
 import { addDays, cn, formatTime, todayDateString } from '@/lib/utils';
 

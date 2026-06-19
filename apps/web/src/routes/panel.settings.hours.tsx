@@ -13,7 +13,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/ui/spinner';
 import { adminApi } from '@/lib/api';
-import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale, tx } from '@/lib/i18n-core';
 import type { DayHoursDto } from '@/lib/types';
 
 export const Route = createFileRoute('/panel/settings/hours')({

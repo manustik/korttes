@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
 import { publicApi } from '@/lib/api';
-import { currentLocale, tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale, tx } from '@/lib/i18n-core';
 import type { BookingDetail } from '@/lib/types';
 import { cn, formatPrice, formatTime } from '@/lib/utils';
 

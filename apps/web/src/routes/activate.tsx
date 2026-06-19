@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
 import { billingApi, clearMeCache, getMe } from '@/lib/api';
-import { tx, useI18n } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 import { formatPrice } from '@/lib/utils';
 

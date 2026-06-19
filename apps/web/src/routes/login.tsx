@@ -39,11 +39,13 @@ function LoginPage() {
       navigate({ to: next });
       return;
     }
-    // Only professionals have accounts: with a salon → panel, otherwise they
-    // still need to finish onboarding.
+    // Only professionals have accounts: no salon → onboarding; salon but not
+    // active → activate (pay); active → panel.
     try {
       const { salon } = await getMe();
-      navigate({ to: salon ? '/panel' : '/onboarding' });
+      if (!salon) navigate({ to: '/onboarding' });
+      else if (salon.subscriptionStatus !== 'active') navigate({ to: '/activate' });
+      else navigate({ to: '/panel' });
     } catch {
       navigate({ to: '/panel' });
     } finally {

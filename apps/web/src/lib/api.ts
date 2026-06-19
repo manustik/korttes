@@ -59,7 +59,7 @@ export function billingApi<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export interface MeResponse {
-  salon: { id: string } | null;
+  salon: { id: string; subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled' } | null;
 }
 
 // Route guards run on every navigation AND on every link preload

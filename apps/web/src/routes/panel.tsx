@@ -12,6 +12,8 @@ export const Route = createFileRoute('/panel')({
     // getMe() is cached/deduped so preloads don't flood /admin/me.
     const { salon } = await getMe();
     if (!salon) throw redirect({ to: '/onboarding' });
+    // Panel is locked until the subscription is active.
+    if (salon.subscriptionStatus !== 'active') throw redirect({ to: '/activate' });
   },
   component: PanelLayout,
 });

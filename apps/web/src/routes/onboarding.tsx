@@ -89,7 +89,7 @@ function OnboardingPage() {
         }),
       });
       clearMeCache(); // salon now exists — invalidate the cached /me
-      navigate({ to: '/panel' });
+      navigate({ to: '/activate' }); // pay to activate before the panel unlocks
     } catch (err) {
       if (err instanceof ApiError && err.message === 'slug_taken') {
         toast.error(t('Aquest enllaç ja està agafat'));

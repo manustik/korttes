@@ -50,6 +50,7 @@ async function main() {
         slug: 'demo',
         address: 'Carrer Major 1, Andorra la Vella',
         phone: '+376 600 000',
+        subscriptionStatus: 'active', // demo salon is active so /demo works
       })
       .returning();
   }

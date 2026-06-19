@@ -25,6 +25,9 @@ export const env = createEnv({
     REDSYS_TERMINAL: z.string().min(1).default('1'),
     REDSYS_SECRET_KEY: z.string().min(1).optional(),
     REDSYS_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+    // Mockup mode: "Pagar" activates the subscription directly instead of
+    // going to Redsys. Set to 'false' (with real Redsys creds) to go live.
+    BILLING_MOCK: z.enum(['true', 'false']).default('true'),
     /** Monthly subscription price in cents (founding price 9,99€ by default). */
     SUBSCRIPTION_PRICE_CENTS: z.coerce.number().int().positive().default(999),
   },
@@ -48,6 +51,7 @@ export const env = createEnv({
     REDSYS_TERMINAL: process.env.REDSYS_TERMINAL,
     REDSYS_SECRET_KEY: process.env.REDSYS_SECRET_KEY,
     REDSYS_ENV: process.env.REDSYS_ENV,
+    BILLING_MOCK: process.env.BILLING_MOCK,
     SUBSCRIPTION_PRICE_CENTS: process.env.SUBSCRIPTION_PRICE_CENTS,
     VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:

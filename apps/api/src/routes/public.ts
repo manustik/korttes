@@ -16,6 +16,10 @@ async function getSalonBySlug(slug: string) {
   const db = getDb();
   const salon = await db.query.salons.findFirst({ where: eq(salons.slug, slug) });
   if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
+  // Public booking link only works while the subscription is active.
+  if (salon.subscriptionStatus !== 'active') {
+    throw new HTTPException(404, { message: 'Salon not available' });
+  }
   return salon;
 }
 

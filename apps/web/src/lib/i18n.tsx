@@ -108,6 +108,18 @@ const ES: Record<string, string> = {
   'Cita cancel·lada': 'Cita cancelada',
   'No hem trobat aquesta reserva': 'No hemos encontrado esta reserva',
   'Reserva una altra hora': 'Reserva otra hora',
+  // activate / paywall
+  'Activa el teu compte': 'Activa tu cuenta',
+  'Reactiva la subscripció': 'Reactiva la suscripción',
+  'Un últim pas: activa la subscripció per començar a rebre reserves.':
+    'Un último paso: activa la suscripción para empezar a recibir reservas.',
+  'Sense permanència. Cancel·la quan vulguis.': 'Sin permanencia. Cancela cuando quieras.',
+  'Reserves online il·limitades': 'Reservas online ilimitadas',
+  'Peluquers i serveis il·limitats': 'Peluqueros y servicios ilimitados',
+  'Agenda i recordatoris per SMS': 'Agenda y recordatorios por SMS',
+  'El teu enllaç públic per reservar': 'Tu enlace público para reservar',
+  Pagar: 'Pagar',
+  'Subscripció activada!': '¡Suscripción activada!',
   // billing / subscription
   Subscripció: 'Suscripción',
   '/mes': '/mes',

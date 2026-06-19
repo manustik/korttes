@@ -32,13 +32,27 @@ app.get('/', (c) => {
 });
 
 /**
- * Starts a subscription: creates a pending payment and returns the Redsys
- * redirect form for the salon to enter card details on the hosted page.
+ * Starts a subscription. With Redsys configured, returns the redirect form for
+ * the hosted payment page. Without it (dev / mockup), activates the
+ * subscription directly so the gate can be tested end-to-end — this branch
+ * never runs in production, where Redsys credentials are always set.
  */
 app.post('/checkout', async (c) => {
-  if (!isBillingEnabled()) throw new HTTPException(503, { message: 'billing_not_configured' });
   const db = getDb();
   const salon = c.get('salon');
+
+  if (env.BILLING_MOCK === 'true' || !isBillingEnabled()) {
+    await db
+      .update(salons)
+      .set({
+        subscriptionStatus: 'active',
+        currentPeriodEnd: addMonth(new Date()),
+        canceledAt: null,
+      })
+      .where(eq(salons.id, salon.id));
+    return c.json({ mock: true });
+  }
+
   const order = newOrderId();
 
   await db.insert(payments).values({

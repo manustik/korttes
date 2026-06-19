@@ -99,8 +99,8 @@ async function processDueSubscriptions(): Promise<void> {
 }
 
 export function startBillingLoop(): void {
-  if (!isBillingEnabled()) {
-    console.log('[billing] disabled (no Redsys credentials); loop not started');
+  if (env.BILLING_MOCK === 'true' || !isBillingEnabled()) {
+    console.log('[billing] mock/disabled — recurring loop not started');
     return;
   }
   const tick = () => processDueSubscriptions().catch((err) => console.error('[billing]', err));

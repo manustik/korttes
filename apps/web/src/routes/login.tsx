@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
+import { clearMeCache, getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -28,12 +29,25 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
     if (error) {
+      setBusy(false);
       toast.error(error.message);
       return;
     }
-    navigate({ to: next ?? '/panel' });
+    clearMeCache();
+    if (next) {
+      navigate({ to: next });
+      return;
+    }
+    // Route by account type: salon → panel, client → my bookings, else onboard.
+    try {
+      const { salon, isCustomer } = await getMe();
+      navigate({ to: salon ? '/panel' : isCustomer ? '/my' : '/onboarding' });
+    } catch {
+      navigate({ to: '/panel' });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

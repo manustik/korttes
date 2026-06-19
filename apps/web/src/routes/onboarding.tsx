@@ -9,19 +9,16 @@ import {
 } from '@/components/panel/week-hours-editor';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { ApiError, adminApi } from '@/lib/api';
+import { ApiError, adminApi, clearMeCache, getMe } from '@/lib/api';
 import { currentLocale, useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import type { Salon } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/onboarding')({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
-    const { salon, isCustomer } = await adminApi<{ salon: Salon | null; isCustomer: boolean }>(
-      '/me',
-    );
+    const { salon, isCustomer } = await getMe();
     if (salon) throw redirect({ to: '/panel' });
     if (isCustomer) throw redirect({ to: '/my' });
   },
@@ -92,6 +89,7 @@ function OnboardingPage() {
           priceCents: Math.round(Number(servicePrice.replace(',', '.')) * 100),
         }),
       });
+      clearMeCache(); // salon now exists — invalidate the cached /me
       navigate({ to: '/panel' });
     } catch (err) {
       if (err instanceof ApiError && err.message === 'slug_taken') {

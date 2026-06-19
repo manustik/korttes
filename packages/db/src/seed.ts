@@ -3,7 +3,7 @@ import { localToUtcIso, utcToLocalDateString } from '@korttes/shared';
 import { createClient } from '@supabase/supabase-js';
 import { eq } from 'drizzle-orm';
 import { getDb } from './index';
-import { bookings, openingHours, salons, services, stylists } from './schema';
+import { bookings, customers, openingHours, salons, services, stylists } from './schema';
 
 /**
  * Idempotent demo seed: auth user demo@korttes.local / REDACTED_DEMO_PASSWORD,
@@ -142,7 +142,35 @@ async function main() {
     }
   }
 
-  console.log(`Seed OK — salon "demo" ready. Login: ${email} / ${password}`);
+  // ── Demo client account (so /my works and routing sends it to /my) ─────────
+  const clientEmail = 'client@test.com';
+  const clientPassword = 'REDACTED_DEMO_PASSWORD';
+  let clientAuthId: string | undefined;
+  const clientCreated = await supabase.auth.admin.createUser({
+    email: clientEmail,
+    password: clientPassword,
+    email_confirm: true,
+  });
+  if (clientCreated.data.user) {
+    clientAuthId = clientCreated.data.user.id;
+  } else {
+    const { data: list } = await supabase.auth.admin.listUsers();
+    clientAuthId = list?.users.find((u) => u.email === clientEmail)?.id;
+  }
+  if (clientAuthId) {
+    const existingCustomer = await db.query.customers.findFirst({
+      where: eq(customers.authUserId, clientAuthId),
+    });
+    if (!existingCustomer) {
+      await db
+        .insert(customers)
+        .values({ authUserId: clientAuthId, name: 'Client Demo', email: clientEmail });
+    }
+  }
+
+  console.log(`Seed OK — salon "demo" ready.`);
+  console.log(`  Salon:  ${email} / ${password}`);
+  console.log(`  Client: ${clientEmail} / ${clientPassword}`);
   process.exit(0);
 }
 

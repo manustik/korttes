@@ -1,24 +1,20 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { CalendarDays, Settings } from 'lucide-react';
-import { adminApi } from '@/lib/api';
+import { getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import type { Salon } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/panel')({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
-    const { salon, isCustomer } = await adminApi<{ salon: Salon | null; isCustomer: boolean }>(
-      '/me',
-    );
+    // getMe() is cached/deduped so preloads don't flood /admin/me.
+    const { salon, isCustomer } = await getMe();
     if (!salon) {
-      // Client accounts have no salon — send them to their bookings instead
-      // of the salon onboarding.
+      // No salon: clients go to their bookings, new owners to onboarding.
       throw redirect({ to: isCustomer ? '/my' : '/onboarding' });
     }
-    return { salon };
   },
   component: PanelLayout,
 });

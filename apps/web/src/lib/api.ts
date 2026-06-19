@@ -62,3 +62,37 @@ export function customerApi<T>(path: string, init?: RequestInit): Promise<T> {
 export function billingApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/billing', path, init);
 }
+
+export interface MeResponse {
+  salon: { id: string } | null;
+  isCustomer: boolean;
+}
+
+// Route guards run on every navigation AND on every link preload
+// (defaultPreload: 'intent'). Without caching, hovering panel links floods
+// /admin/me. Memoize the result briefly and dedupe in-flight calls.
+let meCache: { at: number; data: MeResponse } | null = null;
+let meInflight: Promise<MeResponse> | null = null;
+const ME_TTL_MS = 5000;
+
+export async function getMe(): Promise<MeResponse> {
+  if (meCache && Date.now() - meCache.at < ME_TTL_MS) return meCache.data;
+  if (meInflight) return meInflight;
+  meInflight = adminApi<MeResponse>('/me')
+    .then((data) => {
+      meCache = { at: Date.now(), data };
+      meInflight = null;
+      return data;
+    })
+    .catch((err) => {
+      meInflight = null;
+      throw err;
+    });
+  return meInflight;
+}
+
+/** Clear the cached /me (call on sign-in / sign-out). */
+export function clearMeCache(): void {
+  meCache = null;
+  meInflight = null;
+}

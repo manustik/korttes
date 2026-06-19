@@ -13,15 +13,16 @@ const rise = {
   animate: { opacity: 1, y: 0 },
 };
 
-/** Splash B — oversized motif, dark statement hero. */
+/** Splash B — oversized solid-lime scissors up top, headline anchored low. */
 function SplashPage() {
   const { t } = useI18n();
   return (
     <main className="safe-top safe-bottom relative mx-auto flex min-h-svh max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
-      {/* Oversized scissors motif — muted background mark */}
+      {/* Oversized scissors motif — solid lime, per the Pencil design
+          (440px, -18°, anchored off the right edge, upper area). */}
       <Scissors
-        className="pointer-events-none absolute -right-14 top-20 size-[20rem] -rotate-[18deg] text-lime/[0.07]"
-        strokeWidth={1.5}
+        className="pointer-events-none absolute left-24 top-[54px] size-[440px] -rotate-[18deg] text-lime"
+        strokeWidth={2}
       />
 
       <header className="relative flex items-center justify-between py-5">
@@ -29,7 +30,8 @@ function SplashPage() {
         <LangToggle />
       </header>
 
-      <section className="relative flex flex-1 flex-col justify-center pb-28">
+      {/* Headline + subheadline sit low so they clear the scissors graphic. */}
+      <section className="relative flex flex-1 flex-col justify-end pb-4">
         <motion.h1
           {...rise}
           transition={{ duration: 0.5 }}
@@ -53,7 +55,7 @@ function SplashPage() {
       <motion.footer
         {...rise}
         transition={{ duration: 0.5, delay: 0.22 }}
-        className="sticky bottom-0 flex flex-col gap-2.5 bg-ink pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+        className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
         <Link
           to="/register"

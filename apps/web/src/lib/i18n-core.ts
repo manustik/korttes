@@ -45,6 +45,7 @@ const ES: Record<string, string> = {
   'Primer servei': 'Primer servicio',
   'Durada (min)': 'Duración (min)',
   'Preu (€)': 'Precio (€)',
+  'Tall de cabell': 'Corte de pelo',
   Següent: 'Siguiente',
   Enrere: 'Atrás',
   'Acaba la configuració': 'Terminar la configuración',
@@ -148,6 +149,13 @@ const ES: Record<string, string> = {
   'Amb un compte veuràs i gestionaràs totes les teves reserves':
     'Con una cuenta verás y gestionarás todas tus reservas',
   'Continua amb Google': 'Continuar con Google',
+  // discount code
+  'Codi de descompte': 'Código de descuento',
+  Aplicar: 'Aplicar',
+  'Codi aplicat': 'Código aplicado',
+  'Codi no vàlid': 'Código no válido',
+  mesos: 'meses',
+  'per sempre': 'para siempre',
   // pwa install
   'Instal·la korttes': 'Instala korttes',
   'Reserva més ràpid des de la teva pantalla d’inici':

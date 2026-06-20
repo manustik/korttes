@@ -82,11 +82,11 @@ function ServicesPage() {
         onSubmit={onAdd}
         className="mb-5 flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4"
       >
-        <Field label={t('Nom')} placeholder="Tall de cabell">
+        <Field label={t('Nom')} placeholder={t('Tall de cabell')}>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Tall de cabell"
+            placeholder={t('Tall de cabell')}
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">

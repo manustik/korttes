@@ -192,7 +192,7 @@ function OnboardingPage() {
                 <Field
                   label={t('Primer servei')}
                   required
-                  placeholder="Tall de cabell"
+                  placeholder={t('Tall de cabell')}
                   value={serviceName}
                   onChange={(e) => setServiceName(e.target.value)}
                 />

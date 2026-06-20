@@ -70,15 +70,28 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 18px;
+        gap: 24px;
         animation: splashIn 0.5s ease both;
+      }
+      #splash .text {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
       }
       #splash .word {
         font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
         font-weight: 700;
-        font-size: 26px;
+        font-size: 32px;
         letter-spacing: -0.02em;
         color: #f6f6f1;
+      }
+      #splash .tag {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-weight: 500;
+        font-size: 14px;
+        letter-spacing: 0.01em;
+        color: #9a9a93;
       }
       #splash svg {
         transform-origin: center;
@@ -116,7 +129,7 @@
   <body>
     <div id="splash" aria-hidden="true">
       <div class="mark">
-        <svg width="76" height="76" viewBox="0 0 100 100">
+        <svg width="108" height="108" viewBox="0 0 100 100">
           <g
             fill="none"
             stroke="#CCFF00"
@@ -128,7 +141,10 @@
             <path d="M73 28 L39 51 L75 86" />
           </g>
         </svg>
-        <span class="word">korttes</span>
+        <div class="text">
+          <span class="word">korttes</span>
+          <span class="tag">Reserva en 30 segundos</span>
+        </div>
       </div>
     </div>
     <div id="root"></div>

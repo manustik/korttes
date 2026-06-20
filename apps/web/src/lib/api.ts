@@ -58,6 +58,21 @@ export function billingApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/billing', path, init);
 }
 
+/** Superadmin endpoints — injects the Supabase session token (403 if not allowed). */
+export function superadminApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/superadmin', path, init);
+}
+
+/** Resolves to true only for the allowlisted superadmin account. */
+export async function isSuperadmin(): Promise<boolean> {
+  try {
+    await superadminApi('/me');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface MeResponse {
   salon: { id: string; subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled' } | null;
 }
@@ -91,8 +106,13 @@ export function clearMeCache(): void {
   meInflight = null;
 }
 
-/** Where a professional should land right after authenticating. */
-export async function destinationAfterAuth(): Promise<'/panel' | '/activate' | '/onboarding'> {
+/** Where a user should land right after authenticating. */
+export async function destinationAfterAuth(): Promise<
+  '/superadmin' | '/panel' | '/activate' | '/onboarding'
+> {
+  // The superadmin account has no salon; check it first so it isn't bounced to
+  // onboarding by the salon flow below.
+  if (await isSuperadmin()) return '/superadmin';
   const { salon } = await getMe();
   if (!salon) return '/onboarding';
   if (salon.subscriptionStatus !== 'active') return '/activate';

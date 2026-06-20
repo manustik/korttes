@@ -1,9 +1,13 @@
+import { zValidator } from '@hono/zod-validator';
 import { getDb, payments, salons } from '@korttes/db';
+import { applyDiscount } from '@korttes/shared';
 import { env } from '@korttes/shared/env';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
 import { addMonth } from '../lib/billing.js';
+import { discountLabel, incrementRedemption, loadRedeemableDiscount } from '../lib/discounts.js';
 import {
   createSubscriptionRedirect,
   isBillingEnabled,
@@ -11,6 +15,8 @@ import {
   processNotification,
 } from '../lib/redsys.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
+
+const codeBody = z.object({ code: z.string().trim().min(1).max(32).optional() });
 
 const app = new Hono<{ Variables: SalonVariables }>();
 
@@ -31,15 +37,54 @@ app.get('/', (c) => {
   });
 });
 
+/** Validates a discount code and returns the resulting price (no side effects). */
+app.post(
+  '/discount',
+  zValidator('json', z.object({ code: z.string().trim().min(1).max(32) })),
+  async (c) => {
+    const { code } = c.req.valid('json');
+    const discount = await loadRedeemableDiscount(code);
+    if (!discount) return c.json({ valid: false });
+    const { finalCents, discountCents } = applyDiscount(env.SUBSCRIPTION_PRICE_CENTS, discount);
+    return c.json({
+      valid: true,
+      code: discount.code,
+      label: discountLabel(discount),
+      finalCents,
+      discountCents,
+      durationMonths: discount.durationMonths,
+    });
+  },
+);
+
 /**
  * Starts a subscription. With Redsys configured, returns the redirect form for
  * the hosted payment page. Without it (dev / mockup), activates the
  * subscription directly so the gate can be tested end-to-end — this branch
  * never runs in production, where Redsys credentials are always set.
+ * An optional discount `code` lowers the charged amount (and is stored on the
+ * salon so the recurring loop applies it for the right number of charges).
  */
-app.post('/checkout', async (c) => {
+app.post('/checkout', zValidator('json', codeBody), async (c) => {
   const db = getDb();
   const salon = c.get('salon');
+  const { code } = c.req.valid('json');
+
+  let amountCents = env.SUBSCRIPTION_PRICE_CENTS;
+  let discountUpdate: { discountCodeId: string; discountChargesRemaining: number | null } | null =
+    null;
+  if (code) {
+    const discount = await loadRedeemableDiscount(code);
+    if (!discount) throw new HTTPException(400, { message: 'invalid_code' });
+    amountCents = applyDiscount(amountCents, discount).finalCents;
+    // null durationMonths = forever; otherwise N charges. The first (this) charge
+    // counts, so store remaining = durationMonths (decremented per recurring charge).
+    discountUpdate = {
+      discountCodeId: discount.id,
+      discountChargesRemaining: discount.durationMonths ?? null,
+    };
+    await incrementRedemption(discount.id);
+  }
 
   if (env.BILLING_MOCK === 'true' || !isBillingEnabled()) {
     await db
@@ -48,23 +93,22 @@ app.post('/checkout', async (c) => {
         subscriptionStatus: 'active',
         currentPeriodEnd: addMonth(new Date()),
         canceledAt: null,
+        ...(discountUpdate ?? {}),
       })
       .where(eq(salons.id, salon.id));
-    return c.json({ mock: true });
+    return c.json({ mock: true, amountCents });
   }
 
   const order = newOrderId();
 
-  await db.insert(payments).values({
-    salonId: salon.id,
-    order,
-    amountCents: env.SUBSCRIPTION_PRICE_CENTS,
-    kind: 'initial',
-  });
+  await db.insert(payments).values({ salonId: salon.id, order, amountCents, kind: 'initial' });
+  if (discountUpdate) {
+    await db.update(salons).set(discountUpdate).where(eq(salons.id, salon.id));
+  }
 
   const redirect = createSubscriptionRedirect({
     order,
-    amountCents: env.SUBSCRIPTION_PRICE_CENTS,
+    amountCents,
     description: 'korttes subscripcio',
     notificationUrl: `${env.VITE_API_URL}/api/v1/redsys/notification`,
     okUrl: `${env.VITE_APP_URL}/panel/settings/billing?paid=1`,

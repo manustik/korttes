@@ -1,0 +1,140 @@
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
+import { BarChart, Card, eur, KpiCard } from '@/components/superadmin/ui';
+import { PageLoader } from '@/components/ui/spinner';
+import { superadminApi } from '@/lib/api';
+import { cn } from '@/lib/utils';
+
+interface Overview {
+  salons: { total: number; byStatus: Record<string, number>; newThisMonth: number };
+  activeSubscriptions: number;
+  mrrCents: number;
+  bookings: { last30d: number; cancelledLast30d: number };
+  revenue: { paidLast30dCents: number };
+  sms: { last30dSent: number; last30dFailed: number; last30dCostCents: number };
+  churnRate: number;
+}
+interface Timeseries {
+  range: string;
+  buckets: {
+    date: string;
+    bookings: number;
+    newSalons: number;
+    revenueCents: number;
+    sms: number;
+  }[];
+}
+type Range = '7d' | '30d' | '90d';
+type Series = 'bookings' | 'revenueCents' | 'sms' | 'newSalons';
+
+export const Route = createFileRoute('/superadmin/')({
+  component: OverviewPage,
+});
+
+function OverviewPage() {
+  const [range, setRange] = useState<Range>('30d');
+  const [series, setSeries] = useState<Series>('bookings');
+
+  const overview = useQuery({
+    queryKey: ['sa-overview'],
+    queryFn: () => superadminApi<Overview>('/overview'),
+  });
+  const ts = useQuery({
+    queryKey: ['sa-timeseries', range],
+    queryFn: () => superadminApi<Timeseries>(`/metrics/timeseries?range=${range}`),
+  });
+
+  if (overview.isLoading || !overview.data) return <PageLoader />;
+  const o = overview.data;
+
+  const seriesMeta: Record<Series, { label: string; fmt: (n: number) => string }> = {
+    bookings: { label: 'Reservas', fmt: (n) => String(n) },
+    revenueCents: { label: 'Ingresos', fmt: (n) => eur(n) },
+    sms: { label: 'SMS', fmt: (n) => String(n) },
+    newSalons: { label: 'Altas', fmt: (n) => String(n) },
+  };
+
+  return (
+    <div className="flex flex-col gap-7">
+      <h1 className="font-display text-3xl font-bold tracking-tight">Resumen</h1>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="MRR"
+          value={eur(o.mrrCents)}
+          sub={`${o.activeSubscriptions} suscripciones activas`}
+        />
+        <KpiCard
+          label="Salones"
+          value={o.salons.total}
+          sub={`+${o.salons.newThisMonth} este mes`}
+        />
+        <KpiCard
+          label="Reservas (30d)"
+          value={o.bookings.last30d}
+          sub={`${o.bookings.cancelledLast30d} canceladas`}
+        />
+        <KpiCard
+          label="SMS (30d)"
+          value={o.sms.last30dSent}
+          sub={`${eur(o.sms.last30dCostCents)} coste · ${o.sms.last30dFailed} fallidos`}
+        />
+        <KpiCard label="Ingresos (30d)" value={eur(o.revenue.paidLast30dCents)} />
+        <KpiCard label="Impagadas" value={o.salons.byStatus.past_due ?? 0} />
+        <KpiCard label="Canceladas" value={o.salons.byStatus.canceled ?? 0} />
+        <KpiCard label="Churn" value={`${(o.churnRate * 100).toFixed(1)}%`} />
+      </div>
+
+      <Card>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-1.5">
+            {(Object.keys(seriesMeta) as Series[]).map((s) => (
+              <Chip key={s} active={series === s} onClick={() => setSeries(s)}>
+                {seriesMeta[s].label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            {(['7d', '30d', '90d'] as Range[]).map((r) => (
+              <Chip key={r} active={range === r} onClick={() => setRange(r)}>
+                {r}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        {ts.data ? (
+          <BarChart
+            data={ts.data.buckets.map((b) => ({ date: b.date, value: b[series] }))}
+            format={seriesMeta[series].fmt}
+          />
+        ) : (
+          <div className="h-40" />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-chip border px-3 py-1.5 text-sm font-medium transition-colors',
+        active ? 'border-ink bg-ink text-surface' : 'border-hairline text-muted hover:text-ink',
+      )}
+    >
+      {children}
+    </button>
+  );
+}

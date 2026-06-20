@@ -30,6 +30,11 @@ export const env = createEnv({
     BILLING_MOCK: z.enum(['true', 'false']).default('true'),
     /** Monthly subscription price in cents (founding price 9,99€ by default). */
     SUBSCRIPTION_PRICE_CENTS: z.coerce.number().int().positive().default(999),
+    /** Estimated SMS cost per GSM-7 segment, in cents (for superadmin reporting). */
+    SMS_COST_CENTS_PER_SEGMENT: z.coerce.number().int().nonnegative().default(5),
+    // Superadmin panel: the single account allowed into /superadmin (no salon).
+    SUPERADMIN_EMAIL: z.string().email().optional(),
+    SUPERADMIN_PASSWORD: z.string().min(1).optional(),
   },
   clientPrefix: 'VITE_',
   client: {
@@ -53,6 +58,9 @@ export const env = createEnv({
     REDSYS_ENV: process.env.REDSYS_ENV,
     BILLING_MOCK: process.env.BILLING_MOCK,
     SUBSCRIPTION_PRICE_CENTS: process.env.SUBSCRIPTION_PRICE_CENTS,
+    SMS_COST_CENTS_PER_SEGMENT: process.env.SMS_COST_CENTS_PER_SEGMENT,
+    SUPERADMIN_EMAIL: process.env.SUPERADMIN_EMAIL,
+    SUPERADMIN_PASSWORD: process.env.SUPERADMIN_PASSWORD,
     VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:
       process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY,

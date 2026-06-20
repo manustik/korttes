@@ -9,6 +9,7 @@ import { adminRoutes } from './routes/admin.js';
 import { billingRoutes, redsysNotificationRoutes } from './routes/billing.js';
 import { healthRoutes } from './routes/health.js';
 import { publicRoutes } from './routes/public.js';
+import { superadminRoutes } from './routes/superadmin.js';
 
 const app = new Hono().basePath('/api/v1');
 
@@ -45,6 +46,7 @@ app.route('/public', publicRoutes);
 app.route('/admin', adminRoutes);
 app.route('/billing', billingRoutes);
 app.route('/redsys', redsysNotificationRoutes);
+app.route('/superadmin', superadminRoutes);
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
 

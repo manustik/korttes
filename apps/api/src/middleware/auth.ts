@@ -1,4 +1,5 @@
 import { getDb, type Salon, salons } from '@korttes/db';
+import { env } from '@korttes/shared/env';
 import { eq } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
@@ -6,6 +7,8 @@ import { getSupabaseAdmin } from '../lib/supabase.js';
 
 export type AuthVariables = {
   authUserId: string;
+  /** Verified email from Supabase Auth; used by the superadmin gate. */
+  authEmail: string | null;
   /** null while the auth user has not completed onboarding yet. */
   salon: Salon | null;
 };
@@ -38,6 +41,7 @@ export const requireAuth = createMiddleware<{ Variables: AuthVariables }>(async 
   });
 
   c.set('authUserId', data.user.id);
+  c.set('authEmail', data.user.email ?? null);
   c.set('salon', salon ?? null);
 
   await next();
@@ -48,6 +52,20 @@ export type SalonVariables = AuthVariables & { salon: Salon };
 export const requireSalon = createMiddleware<{ Variables: SalonVariables }>(async (c, next) => {
   if (!c.get('salon')) {
     throw new HTTPException(403, { message: 'Salon not provisioned' });
+  }
+  await next();
+});
+
+/**
+ * Gates the superadmin panel: the token's verified email must match
+ * SUPERADMIN_EMAIL. Does NOT require a salon (the superadmin account has none).
+ * Stack after requireAuth.
+ */
+export const requireSuperadmin = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  const allowed = env.SUPERADMIN_EMAIL?.toLowerCase();
+  const email = c.get('authEmail')?.toLowerCase();
+  if (!allowed || !email || email !== allowed) {
+    throw new HTTPException(403, { message: 'Forbidden' });
   }
   await next();
 });

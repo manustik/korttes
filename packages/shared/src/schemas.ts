@@ -12,6 +12,7 @@ export const RESERVED_SLUGS = [
   'assets',
   'auth',
   'my',
+  'superadmin',
 ] as const;
 
 export const slugSchema = z
@@ -23,6 +24,44 @@ export const slugSchema = z
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm');
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+
+// ── Discount codes ───────────────────────────────────────────────────────────
+
+export const discountCodeSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(3)
+      .max(32)
+      .regex(/^[A-Za-z0-9_-]+$/, 'Letters, numbers, - and _ only')
+      .transform((s) => s.toUpperCase()),
+    kind: z.enum(['percent', 'fixed']),
+    /** percent → 1-100; fixed → cents off (>0). */
+    value: z.number().int().positive(),
+    durationMonths: z.number().int().positive().nullable().optional(),
+    maxRedemptions: z.number().int().positive().nullable().optional(),
+    expiresAt: z.string().datetime().nullable().optional(),
+  })
+  .refine((d) => d.kind !== 'percent' || d.value <= 100, {
+    message: 'Percent must be 1-100',
+    path: ['value'],
+  });
+
+export type DiscountCodeInput = z.infer<typeof discountCodeSchema>;
+
+/** Pure discount math, shared by checkout and the recurring billing loop. */
+export function applyDiscount(
+  amountCents: number,
+  discount: { kind: 'percent' | 'fixed'; value: number },
+): { finalCents: number; discountCents: number } {
+  const off =
+    discount.kind === 'percent'
+      ? Math.round((amountCents * Math.min(100, discount.value)) / 100)
+      : Math.min(amountCents, discount.value);
+  const finalCents = Math.max(0, amountCents - off);
+  return { finalCents, discountCents: amountCents - finalCents };
+}
 
 export const salonSchema = z.object({
   name: z.string().trim().min(2).max(80),

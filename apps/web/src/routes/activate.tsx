@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { Check, LogOut } from 'lucide-react';
+import { Check, LogOut, X } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
@@ -21,6 +22,14 @@ interface CheckoutResponse {
   mock?: boolean;
   url?: string;
   fields?: Record<string, string>;
+}
+
+interface DiscountPreview {
+  valid: boolean;
+  code?: string;
+  label?: string;
+  finalCents?: number;
+  durationMonths?: number | null;
 }
 
 export const Route = createFileRoute('/activate')({
@@ -61,13 +70,37 @@ function ActivatePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
 
+  const [codeInput, setCodeInput] = useState('');
+  const [discount, setDiscount] = useState<DiscountPreview | null>(null);
+
   const billingQuery = useQuery({
     queryKey: ['billing'],
     queryFn: () => billingApi<BillingStatus>(''),
   });
 
+  const applyCode = useMutation({
+    mutationFn: () =>
+      billingApi<DiscountPreview>('/discount', {
+        method: 'POST',
+        body: JSON.stringify({ code: codeInput.trim() }),
+      }),
+    onSuccess: (res) => {
+      if (res.valid) {
+        setDiscount(res);
+        toast.success(tx('Codi aplicat'));
+      } else {
+        toast.error(tx('Codi no vàlid'));
+      }
+    },
+    onError: () => toast.error(tx('Codi no vàlid')),
+  });
+
   const payMutation = useMutation({
-    mutationFn: () => billingApi<CheckoutResponse>('/checkout', { method: 'POST' }),
+    mutationFn: () =>
+      billingApi<CheckoutResponse>('/checkout', {
+        method: 'POST',
+        body: JSON.stringify(discount?.code ? { code: discount.code } : {}),
+      }),
     onSuccess: (res) => {
       if (res.url && res.fields) {
         postToRedsys(res.url, res.fields); // real Redsys gateway
@@ -118,15 +151,64 @@ function ActivatePage() {
 
         {/* Price + description card */}
         <div className="mt-8 rounded-card border border-hairline bg-surface p-6 shadow-card">
-          <div className="flex items-baseline gap-1">
-            <span className="font-display text-5xl font-bold tracking-tight">
-              {formatPrice(price)}
-            </span>
+          <div className="flex items-baseline gap-2">
+            {discount?.finalCents != null ? (
+              <>
+                <span className="font-display text-5xl font-bold tracking-tight">
+                  {formatPrice(discount.finalCents)}
+                </span>
+                <span className="text-lg text-muted line-through">{formatPrice(price)}</span>
+              </>
+            ) : (
+              <span className="font-display text-5xl font-bold tracking-tight">
+                {formatPrice(price)}
+              </span>
+            )}
             <span className="text-muted">{t('/mes')}</span>
           </div>
           <p className="mt-1 text-sm text-muted">
             {t('Sense permanència. Cancel·la quan vulguis.')}
           </p>
+
+          {/* Discount code */}
+          {discount?.valid ? (
+            <div className="mt-4 flex items-center justify-between rounded-chip bg-lime/20 px-3 py-2 text-sm">
+              <span className="font-medium">
+                {discount.code} · {discount.label}
+                {discount.durationMonths
+                  ? ` · ${discount.durationMonths} ${t('mesos')}`
+                  : ` · ${t('per sempre')}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscount(null);
+                  setCodeInput('');
+                }}
+                className="text-muted hover:text-ink"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 flex gap-2">
+              <input
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                placeholder={t('Codi de descompte')}
+                className="h-10 flex-1 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={applyCode.isPending || codeInput.trim().length < 3}
+                onClick={() => applyCode.mutate()}
+              >
+                {t('Aplicar')}
+              </Button>
+            </div>
+          )}
+
           <ul className="mt-5 flex flex-col gap-2.5">
             {FEATURES.map((f) => (
               <li key={f} className="flex items-center gap-2.5 text-[15px]">

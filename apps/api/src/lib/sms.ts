@@ -1,4 +1,4 @@
-import type { Booking, Salon, Service } from '@korttes/db';
+import { type Booking, getDb, type Salon, type Service, smsMessages } from '@korttes/db';
 import { env } from '@korttes/shared/env';
 
 /**
@@ -89,6 +89,61 @@ export async function sendSms(to: string, body: string): Promise<void> {
   const data = (await res.json().catch(() => null)) as { status?: string; error?: unknown } | null;
   if (data?.status !== 'SUCCESS') {
     throw new Error(`Afilnet error: ${JSON.stringify(data?.error ?? data)}`.slice(0, 300));
+  }
+}
+
+/** GSM-7 segment count of an already-sanitized body (160 chars/segment). */
+export function smsSegments(body: string): number {
+  return Math.max(1, Math.ceil(gsmSanitize(body).length / 160));
+}
+
+interface SendAndLogArgs {
+  to: string;
+  body: string;
+  salonId: string;
+  kind: 'confirmation' | 'reminder' | 'other';
+  bookingId?: string | null;
+}
+
+/**
+ * Sends an SMS and records one row in `sms_messages` per attempt (sent/failed/
+ * disabled) so the superadmin can count SMS per salon. Logging is wrapped in its
+ * own try/catch and NEVER throws into the caller — booking creation stays safe.
+ * The send error is still rethrown so existing fire-and-forget `.catch`es log it.
+ */
+export async function sendAndLogSms(args: SendAndLogArgs): Promise<void> {
+  const { to, body, salonId, kind, bookingId } = args;
+  const segments = smsSegments(body);
+
+  const log = async (status: 'sent' | 'failed' | 'disabled', error?: string) => {
+    try {
+      await getDb()
+        .insert(smsMessages)
+        .values({
+          salonId,
+          bookingId: bookingId ?? null,
+          to: normalizePhone(to),
+          kind,
+          status,
+          segments,
+          error: error ? error.slice(0, 500) : null,
+        });
+    } catch (err) {
+      console.error('[sms] log insert failed', err);
+    }
+  };
+
+  if (!isSmsEnabled()) {
+    await sendSms(to, body); // logs to console in disabled mode
+    await log('disabled');
+    return;
+  }
+  try {
+    await sendSms(to, body);
+    await log('sent');
+  } catch (err) {
+    await log('failed', err instanceof Error ? err.message : String(err));
+    throw err;
   }
 }
 

@@ -1,4 +1,5 @@
-import { getDb, payments, type Salon, salons } from '@korttes/db';
+import { discountCodes, getDb, payments, type Salon, salons } from '@korttes/db';
+import { applyDiscount } from '@korttes/shared';
 import { env } from '@korttes/shared/env';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { chargeRecurring, isBillingEnabled, newOrderId } from './redsys.js';
@@ -15,24 +16,35 @@ export function addMonth(from: Date): Date {
   return d;
 }
 
+/**
+ * Resolves the amount to charge this period, applying any still-active discount
+ * stored on the salon (discountChargesRemaining: null = forever, >0 = applies).
+ */
+async function recurringAmountCents(salon: Salon): Promise<number> {
+  const base = env.SUBSCRIPTION_PRICE_CENTS;
+  if (!salon.discountCodeId) return base;
+  if (salon.discountChargesRemaining !== null && salon.discountChargesRemaining <= 0) return base;
+  const discount = await getDb().query.discountCodes.findFirst({
+    where: eq(discountCodes.id, salon.discountCodeId),
+  });
+  if (!discount) return base;
+  return applyDiscount(base, discount).finalCents;
+}
+
 /** Charges a salon's stored card for the next period. Records a payment row. */
 export async function chargeSalonRecurring(salon: Salon): Promise<boolean> {
   const db = getDb();
   if (!salon.cardToken || !salon.cardCofTxnid) return false;
 
+  const amountCents = await recurringAmountCents(salon);
   const order = newOrderId();
-  await db.insert(payments).values({
-    salonId: salon.id,
-    order,
-    amountCents: env.SUBSCRIPTION_PRICE_CENTS,
-    kind: 'recurring',
-  });
+  await db.insert(payments).values({ salonId: salon.id, order, amountCents, kind: 'recurring' });
 
   let result: { success: boolean; responseCode: string };
   try {
     result = await chargeRecurring({
       order,
-      amountCents: env.SUBSCRIPTION_PRICE_CENTS,
+      amountCents,
       token: salon.cardToken,
       cofTxnid: salon.cardCofTxnid,
       description: PRODUCT_DESCRIPTION,
@@ -55,11 +67,23 @@ export async function chargeSalonRecurring(salon: Salon): Promise<boolean> {
     salon.currentPeriodEnd && salon.currentPeriodEnd > new Date()
       ? salon.currentPeriodEnd
       : new Date();
+  // On success, consume one discounted charge if the discount is finite.
+  const consumesDiscount =
+    result.success &&
+    salon.discountCodeId != null &&
+    salon.discountChargesRemaining != null &&
+    salon.discountChargesRemaining > 0;
   await db
     .update(salons)
     .set(
       result.success
-        ? { subscriptionStatus: 'active', currentPeriodEnd: addMonth(base) }
+        ? {
+            subscriptionStatus: 'active',
+            currentPeriodEnd: addMonth(base),
+            ...(consumesDiscount
+              ? { discountChargesRemaining: salon.discountChargesRemaining! - 1 }
+              : {}),
+          }
         : { subscriptionStatus: 'past_due' },
     )
     .where(eq(salons.id, salon.id));

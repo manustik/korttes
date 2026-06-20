@@ -21,6 +21,26 @@ export const subscriptionStatus = pgEnum('subscription_status', [
 ]);
 export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed']);
 export const paymentKind = pgEnum('payment_kind', ['initial', 'recurring']);
+export const smsKind = pgEnum('sms_kind', ['confirmation', 'reminder', 'other']);
+export const smsStatus = pgEnum('sms_status', ['sent', 'failed', 'disabled']);
+export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
+
+/** Discount codes created by the superadmin, applied at checkout before Redsys. */
+export const discountCodes = pgTable('discount_codes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  code: text('code').notNull().unique(),
+  kind: discountKind('kind').notNull(),
+  /** percent → 0-100; fixed → cents off. */
+  value: integer('value').notNull(),
+  /** How many charges it applies to: null = forever, 1 = first charge only, N = first N. */
+  durationMonths: integer('duration_months'),
+  /** Max total redemptions across all salons; null = unlimited. */
+  maxRedemptions: integer('max_redemptions'),
+  timesRedeemed: integer('times_redeemed').notNull().default(0),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** One Supabase auth user owns exactly one salon (MVP). */
 export const salons = pgTable('salons', {
@@ -43,6 +63,11 @@ export const salons = pgTable('salons', {
   /** Paid-through date; the recurring loop charges when this passes. */
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   canceledAt: timestamp('canceled_at', { withTimezone: true }),
+  /** Applied discount code + how many remaining charges it still discounts (null = ∞). */
+  discountCodeId: uuid('discount_code_id').references(() => discountCodes.id, {
+    onDelete: 'set null',
+  }),
+  discountChargesRemaining: integer('discount_charges_remaining'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -162,8 +187,33 @@ export const bookings = pgTable(
   ],
 );
 
+/** One row per SMS send attempt — powers per-salon SMS counts in the superadmin. */
+export const smsMessages = pgTable(
+  'sms_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    to: text('to').notNull(),
+    kind: smsKind('kind').notNull().default('other'),
+    status: smsStatus('status').notNull(),
+    segments: integer('segments').notNull().default(1),
+    provider: text('provider').notNull().default('afilnet'),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('sms_messages_salon_idx').on(t.salonId),
+    index('sms_messages_salon_created_idx').on(t.salonId, t.createdAt),
+  ],
+);
+
 export type Salon = typeof salons.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
+export type DiscountCode = typeof discountCodes.$inferSelect;
+export type SmsMessage = typeof smsMessages.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type Stylist = typeof stylists.$inferSelect;
 export type Service = typeof services.$inferSelect;

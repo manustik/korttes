@@ -74,6 +74,15 @@ function DescuentosPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sa-discounts'] }),
   });
 
+  const remove = useMutation({
+    mutationFn: (id: string) => superadminApi(`/discount-codes/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sa-discounts'] });
+      toast.success('Código eliminado');
+    },
+    onError: () => toast.error('No se pudo eliminar'),
+  });
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (code.trim().length >= 3 && value) create.mutate();
@@ -172,13 +181,32 @@ function DescuentosPage() {
                 )}
               </Td>
               <Td>
-                <button
-                  type="button"
-                  onClick={() => toggle.mutate(c)}
-                  className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-muted hover:text-ink"
-                >
-                  {c.isActive ? 'Desactivar' : 'Activar'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggle.mutate(c)}
+                    className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-muted hover:text-ink"
+                  >
+                    {c.isActive ? 'Desactivar' : 'Activar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const used = c.timesRedeemed > 0;
+                      if (
+                        window.confirm(
+                          used
+                            ? `${c.code} se ha usado ${c.timesRedeemed} vez/veces. Si lo eliminas, los salones que lo tengan aplicado volverán al precio normal en su próximo cobro. ¿Eliminar?`
+                            : `¿Eliminar el código ${c.code}?`,
+                        )
+                      )
+                        remove.mutate(c.id);
+                    }}
+                    className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </Td>
             </tr>
           ))}

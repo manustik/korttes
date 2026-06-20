@@ -472,4 +472,19 @@ app.patch(
   },
 );
 
+/**
+ * Deletes a discount code. Salons that applied it keep referential integrity
+ * via the `set null` FK, so their next recurring charge reverts to full price.
+ * Financial history lives in `payments` and is unaffected.
+ */
+app.delete('/discount-codes/:id', async (c) => {
+  const db = getDb();
+  const [deleted] = await db
+    .delete(discountCodes)
+    .where(eq(discountCodes.id, c.req.param('id')))
+    .returning({ id: discountCodes.id });
+  if (!deleted) throw new HTTPException(404, { message: 'Code not found' });
+  return c.json({ deleted: true });
+});
+
 export const superadminRoutes = app;

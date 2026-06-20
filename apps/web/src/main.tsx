@@ -43,4 +43,13 @@ if (rootEl) {
       </QueryClientProvider>
     </StrictMode>,
   );
+
+  // Fade out the static loading splash once the app has painted its first frame.
+  const splash = document.getElementById('splash');
+  if (splash) {
+    requestAnimationFrame(() => {
+      splash.classList.add('is-hidden');
+      setTimeout(() => splash.remove(), 400);
+    });
+  }
 }

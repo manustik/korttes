@@ -1,12 +1,13 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { currentLocale } from './i18n-core';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export function formatPrice(cents: number): string {
-  return new Intl.NumberFormat('ca-AD', {
+  return new Intl.NumberFormat(currentLocale(), {
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
@@ -14,7 +15,7 @@ export function formatPrice(cents: number): string {
 }
 
 export function formatTime(iso: string | Date, timezone?: string): string {
-  return new Intl.DateTimeFormat('ca-AD', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

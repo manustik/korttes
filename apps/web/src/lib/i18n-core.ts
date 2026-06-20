@@ -164,7 +164,7 @@ const ES: Record<string, string> = {
 export const DICTS: Record<Lang, Record<string, string>> = { ca: {}, es: ES };
 export const STORAGE_KEY = 'korttes.lang';
 
-let currentLang: Lang = 'ca';
+let currentLang: Lang = 'es';
 
 /** Sync the module-level language used by the hook-free helpers below. */
 export function setCurrentLang(l: Lang): void {

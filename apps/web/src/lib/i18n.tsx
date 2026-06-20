@@ -11,10 +11,11 @@ import { DICTS, type Lang, STORAGE_KEY, setCurrentLang } from './i18n-core';
 export type { Lang } from './i18n-core';
 
 type I18nCtx = { lang: Lang; setLang: (l: Lang) => void; t: (key: string) => string };
-const Ctx = createContext<I18nCtx>({ lang: 'ca', setLang: () => {}, t: (k) => k });
+const Ctx = createContext<I18nCtx>({ lang: 'es', setLang: () => {}, t: (k) => k });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('ca');
+  // Spanish-first: ES is the default UI language; Catalan is the opt-in toggle.
+  const [lang, setLangState] = useState<Lang>('es');
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);

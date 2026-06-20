@@ -6,7 +6,7 @@ export function LangToggle({ className }: { className?: string }) {
   const { lang, setLang } = useI18n();
   return (
     <div className={cn('inline-flex items-center gap-1', className)}>
-      {(['ca', 'es'] as const).map((l) => (
+      {(['es', 'ca'] as const).map((l) => (
         <button
           key={l}
           type="button"

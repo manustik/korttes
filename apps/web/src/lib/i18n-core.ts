@@ -11,6 +11,12 @@ const ES: Record<string, string> = {
   RESERVA: 'RESERVA',
   EN: 'EN',
   SEGONS: 'SEGUNDOS',
+  'AGENDA PER A BARBERS': 'AGENDA PARA BARBERÍAS',
+  'LA TEVA': 'TU',
+  'AGENDA,': 'AGENDA,',
+  'SEMPRE PLENA': 'SIEMPRE LLENA',
+  'Reserves online 24/7 i recordatoris automàtics. Sense comissions.':
+    'Reservas online 24/7 y recordatorios automáticos. Sin comisiones.',
   'La teva propera cita al barber, sense trucades ni esperes.':
     'Tu próxima cita en la barbería, sin llamadas ni esperas.',
   Entra: 'Entrar',

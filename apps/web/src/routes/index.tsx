@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Scissors } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
@@ -14,43 +13,47 @@ const rise = {
   animate: { opacity: 1, y: 0 },
 };
 
-/** Splash B — oversized solid-lime scissors up top, headline anchored low. */
+/**
+ * Splash A · Hero — kicker + big three-line headline with the middle word in
+ * lime, per the chosen Pencil exploration. No scissors: the kicker uses the
+ * lime "booked slot" dot instead.
+ */
 function SplashPage() {
   const { t } = useI18n();
   useScreenTheme('dark');
   return (
-    <main className="safe-top safe-bottom relative mx-auto flex min-h-dvh w-full md:max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
-      {/* Oversized scissors motif — solid lime, per the Pencil design
-          (440px, -18°, anchored off the right edge, upper area). */}
-      <Scissors
-        className="pointer-events-none absolute left-24 top-[54px] size-[440px] -rotate-[18deg] text-lime"
-        strokeWidth={2}
-      />
-
+    <main className="safe-top safe-bottom relative mx-auto flex min-h-dvh w-full flex-col overflow-hidden bg-ink px-6 text-surface md:max-w-md">
       <header className="relative flex items-center justify-between py-5">
         <span className="font-display text-[23px] font-bold tracking-tight">korttes</span>
         <LangToggle />
       </header>
 
-      {/* Headline + subheadline sit low so they clear the scissors graphic. */}
-      <section className="relative flex flex-1 flex-col justify-end pb-4">
+      <section className="relative flex flex-1 flex-col justify-center pb-4">
+        <motion.div {...rise} transition={{ duration: 0.5 }} className="flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
+          <span className="font-display text-xs font-bold uppercase tracking-[0.14em] text-muted">
+            {t('AGENDA PER A BARBERS')}
+          </span>
+        </motion.div>
+
         <motion.h1
           {...rise}
-          transition={{ duration: 0.5 }}
-          className="font-display text-[clamp(3rem,17vw,3.75rem)] font-bold uppercase leading-[0.92] tracking-tight"
+          transition={{ duration: 0.5, delay: 0.06 }}
+          className="mt-4 font-display text-[clamp(2.75rem,15vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight"
         >
-          {t('RESERVA')}
+          {t('LA TEVA')}
           <br />
-          {t('EN')} <span className="text-lime">30</span>
+          <span className="text-lime">{t('AGENDA,')}</span>
           <br />
-          {t('SEGONS')}
+          {t('SEMPRE PLENA')}
         </motion.h1>
+
         <motion.p
           {...rise}
           transition={{ duration: 0.5, delay: 0.12 }}
           className="mt-6 max-w-xs text-[15px] leading-relaxed text-muted"
         >
-          {t('La teva propera cita al barber, sense trucades ni esperes.')}
+          {t('Reserves online 24/7 i recordatoris automàtics. Sense comissions.')}
         </motion.p>
       </section>
 

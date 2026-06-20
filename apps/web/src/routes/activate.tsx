@@ -172,8 +172,8 @@ function ActivatePage() {
 
           {/* Discount code */}
           {discount?.valid ? (
-            <div className="mt-4 flex items-center justify-between rounded-chip bg-lime/20 px-3 py-2 text-sm">
-              <span className="font-medium">
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-chip bg-lime/20 px-3 py-2 text-sm">
+              <span className="min-w-0 truncate font-medium">
                 {discount.code} · {discount.label}
                 {discount.durationMonths
                   ? ` · ${discount.durationMonths} ${t('mesos')}`
@@ -185,7 +185,7 @@ function ActivatePage() {
                   setDiscount(null);
                   setCodeInput('');
                 }}
-                className="text-muted hover:text-ink"
+                className="shrink-0 text-muted hover:text-ink"
               >
                 <X className="size-4" />
               </button>
@@ -196,11 +196,12 @@ function ActivatePage() {
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                 placeholder={t('Codi de descompte')}
-                className="h-10 flex-1 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
+                className="h-10 min-w-0 flex-1 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
               />
               <Button
                 size="sm"
                 variant="outline"
+                className="shrink-0"
                 disabled={applyCode.isPending || codeInput.trim().length < 3}
                 onClick={() => applyCode.mutate()}
               >

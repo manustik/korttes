@@ -148,6 +148,18 @@ const ES: Record<string, string> = {
   'Amb un compte veuràs i gestionaràs totes les teves reserves':
     'Con una cuenta verás y gestionarás todas tus reservas',
   'Continua amb Google': 'Continuar con Google',
+  // pwa install
+  'Instal·la korttes': 'Instala korttes',
+  'Reserva més ràpid des de la teva pantalla d’inici':
+    'Reserva más rápido desde tu pantalla de inicio',
+  'Instal·la': 'Instalar',
+  'Ara no': 'Ahora no',
+  'Instal·la-la al teu iPhone': 'Instálala en tu iPhone',
+  Prem: 'Pulsa',
+  'i tria «Afegeix a la pantalla d’inici»': 'y elige «Añadir a pantalla de inicio»',
+  'Obre korttes a Safari per instal·lar-la': 'Abre korttes en Safari para instalarla',
+  'i tria «Obre a Safari»': 'y elige «Abrir en Safari»',
+  Entesos: 'Entendido',
   // misc
   'Carregant…': 'Cargando…',
   'Hi ha hagut un error': 'Ha habido un error',

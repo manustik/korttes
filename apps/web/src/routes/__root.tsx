@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
 import { Toaster } from 'sonner';
+import { InstallPrompt } from '@/components/install-prompt';
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -15,6 +16,7 @@ function RootLayout() {
     <div className="min-h-svh">
       <Outlet />
       <Toaster position="top-center" richColors />
+      <InstallPrompt />
     </div>
   );
 }

@@ -6,6 +6,14 @@ import { I18nProvider } from './lib/i18n';
 import { routeTree } from './routeTree.gen';
 import './styles/app.css';
 
+// Capture the install prompt as early as possible — Chromium fires
+// `beforeinstallprompt` once on load, potentially before React mounts.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  (window as typeof window & { __korttesInstallEvent?: Event }).__korttesInstallEvent = e;
+  window.dispatchEvent(new Event('korttes:installable'));
+});
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 30_000 },

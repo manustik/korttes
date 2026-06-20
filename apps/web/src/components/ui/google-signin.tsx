@@ -40,9 +40,6 @@ function loadGsi(): Promise<void> {
  * client's authorized JS origin), so the consent screen shows korttes — never
  * the Supabase project URL. Renders nothing until VITE_GOOGLE_CLIENT_ID is set.
  */
-// GIS caps the rendered button at 400px wide.
-const GIS_MAX_WIDTH = 400;
-
 export function GoogleSignInButton() {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -50,28 +47,6 @@ export function GoogleSignInButton() {
   useEffect(() => {
     if (!CLIENT_ID) return;
     let cancelled = false;
-
-    // Re-render the GIS button at the container's real width (measured after
-    // layout, capped at GIS's 400px max) so it spans full width like the other
-    // buttons. Re-runs on resize/rotation.
-    const render = (id: GoogleId) => {
-      const el = ref.current;
-      if (!el) return;
-      const width = Math.min(GIS_MAX_WIDTH, Math.round(el.getBoundingClientRect().width) || 320);
-      el.replaceChildren();
-      id.renderButton(el, {
-        type: 'standard',
-        theme: 'filled_black',
-        size: 'large',
-        shape: 'pill',
-        text: 'continue_with',
-        logo_alignment: 'center',
-        locale: currentLocale().slice(0, 2),
-        width,
-      });
-    };
-
-    let onResize: (() => void) | null = null;
     loadGsi()
       .then(() => {
         const id = window.google?.accounts?.id;
@@ -95,23 +70,25 @@ export function GoogleSignInButton() {
             }
           },
         });
-        render(id);
-        let raf = 0;
-        onResize = () => {
-          cancelAnimationFrame(raf);
-          raf = requestAnimationFrame(() => render(id));
-        };
-        window.addEventListener('resize', onResize);
+        id.renderButton(ref.current, {
+          type: 'standard',
+          theme: 'filled_black',
+          size: 'large',
+          shape: 'pill',
+          text: 'continue_with',
+          logo_alignment: 'center',
+          locale: currentLocale().slice(0, 2),
+          width: ref.current.offsetWidth || 320,
+        });
       })
       .catch(() => {
         // GIS unavailable — silently skip the button.
       });
     return () => {
       cancelled = true;
-      if (onResize) window.removeEventListener('resize', onResize);
     };
   }, [navigate]);
 
   if (!CLIENT_ID) return null;
-  return <div ref={ref} className="w-full [&_iframe]:!mx-auto" />;
+  return <div ref={ref} className="flex justify-center" />;
 }

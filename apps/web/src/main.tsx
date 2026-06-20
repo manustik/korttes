@@ -44,12 +44,15 @@ if (rootEl) {
     </StrictMode>,
   );
 
-  // Fade out the static loading splash once the app has painted its first frame.
+  // Fade out the static loading splash once the app has mounted, but keep it on
+  // screen for a minimum time so it reads as a branded splash, not a flash.
   const splash = document.getElementById('splash');
   if (splash) {
-    requestAnimationFrame(() => {
+    const MIN_VISIBLE_MS = 800;
+    const remaining = Math.max(0, MIN_VISIBLE_MS - performance.now());
+    setTimeout(() => {
       splash.classList.add('is-hidden');
       setTimeout(() => splash.remove(), 400);
-    });
+    }, remaining);
   }
 }

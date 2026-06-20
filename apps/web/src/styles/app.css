@@ -64,3 +64,14 @@ body {
 .safe-top {
   padding-top: env(safe-area-inset-top);
 }
+
+/* iOS zooms in when a focused form control has font-size < 16px. Force 16px on
+   phones/tablets (narrow width or touch pointer) so inputs never trigger the
+   zoom; wide desktop keeps the designed sizes. */
+@media (max-width: 767px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

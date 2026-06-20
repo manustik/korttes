@@ -11,6 +11,7 @@ import { publicApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import type { BookingDetail } from '@/lib/types';
+import { useScreenTheme } from '@/lib/use-screen-theme';
 import { cn, formatPrice, formatTime } from '@/lib/utils';
 
 export const Route = createFileRoute('/b/$token')({
@@ -46,6 +47,18 @@ function ManageBookingPage() {
     },
     onError: () => toast.error(tx('Hi ha hagut un error')),
   });
+
+  // Drive the document theme before any early return (rules of hooks). Only
+  // the just-confirmed statement screen is dark; loading/404/manage are light.
+  const loaded = bookingQuery.data?.booking;
+  useScreenTheme(
+    isNew &&
+      loaded != null &&
+      loaded.status !== 'cancelled' &&
+      new Date(loaded.startsAt).getTime() >= Date.now()
+      ? 'dark'
+      : 'light',
+  );
 
   if (bookingQuery.isLoading) return <PageLoader />;
   if (bookingQuery.isError || !bookingQuery.data) {

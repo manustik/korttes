@@ -35,6 +35,14 @@ html {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Full-bleed dark screens: paint the document (notch, home indicator,
+   overscroll) dark too, so no light bands break the design. Driven by
+   useScreenTheme(). */
+html[data-theme='dark'] {
+  background: var(--color-ink);
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   min-height: 100svh;

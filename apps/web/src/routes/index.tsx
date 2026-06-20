@@ -3,6 +3,7 @@ import { Scissors } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
+import { useScreenTheme } from '@/lib/use-screen-theme';
 
 export const Route = createFileRoute('/')({
   component: SplashPage,
@@ -16,8 +17,9 @@ const rise = {
 /** Splash B — oversized solid-lime scissors up top, headline anchored low. */
 function SplashPage() {
   const { t } = useI18n();
+  useScreenTheme('dark');
   return (
-    <main className="safe-top safe-bottom relative mx-auto flex min-h-svh w-full md:max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
+    <main className="safe-top safe-bottom relative mx-auto flex min-h-dvh w-full md:max-w-md flex-col overflow-hidden bg-ink px-6 text-surface">
       {/* Oversized scissors motif — solid lime, per the Pencil design
           (440px, -18°, anchored off the right edge, upper area). */}
       <Scissors

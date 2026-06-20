@@ -48,7 +48,7 @@ if (rootEl) {
   // screen for a minimum time so it reads as a branded splash, not a flash.
   const splash = document.getElementById('splash');
   if (splash) {
-    const MIN_VISIBLE_MS = 800;
+    const MIN_VISIBLE_MS = 2500;
     const remaining = Math.max(0, MIN_VISIBLE_MS - performance.now());
     setTimeout(() => {
       splash.classList.add('is-hidden');

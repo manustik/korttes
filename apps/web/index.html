@@ -80,6 +80,10 @@
         letter-spacing: -0.02em;
         color: #f6f6f1;
       }
+      #splash svg {
+        transform-origin: center;
+        animation: splashPulse 1.4s ease-in-out infinite;
+      }
       @keyframes splashIn {
         from {
           opacity: 0;
@@ -88,6 +92,23 @@
         to {
           opacity: 1;
           transform: none;
+        }
+      }
+      @keyframes splashPulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.09);
+          opacity: 0.78;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash svg,
+        #splash .mark {
+          animation: none;
         }
       }
     </style>

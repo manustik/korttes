@@ -25,8 +25,9 @@ function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  // The salon flow never passes ?next, so any next means a client context.
-  const isClient = Boolean(next);
+  // The salon flow never passes ?next; any next means a client/worker context.
+  const isWorker = next?.startsWith('/trabajador') ?? false;
+  const isClient = Boolean(next) && !isWorker;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,9 +65,11 @@ function RegisterPage() {
           {t('Crea el teu compte')}
         </h1>
         <p className="mt-3 text-[15px] text-muted">
-          {isClient
-            ? t('Guarda i gestiona les teves cites')
-            : t('Comença a rebre reserves en cinc minuts')}
+          {isWorker
+            ? t('Crea el teu compte de treballador')
+            : isClient
+              ? t('Guarda i gestiona les teves cites')
+              : t('Comença a rebre reserves en cinc minuts')}
         </p>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field

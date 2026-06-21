@@ -78,6 +78,11 @@ export function meApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/me', path, init);
 }
 
+/** Worker (barber) account endpoints — injects the session token. */
+export function workerApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/worker', path, init);
+}
+
 /** Resolves to true only for the allowlisted superadmin account. */
 export async function isSuperadmin(): Promise<boolean> {
   try {

@@ -9,6 +9,7 @@ import {
   salons,
   services,
   stylists,
+  workers,
 } from '@korttes/db';
 import {
   dateSchema,
@@ -26,6 +27,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { pgErrorCode } from '../lib/booking.js';
+import { generateUid } from '../lib/worker.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
 
 function isUniqueViolation(err: unknown): boolean {
@@ -649,6 +651,51 @@ app.put(
     return c.json({ ok: true });
   },
 );
+
+// ── Workers (team) — add by UID + invitation link ───────────────────────────
+app.post(
+  '/stylists/by-uid',
+  zValidator('json', z.object({ uid: z.string().min(1) })),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const uid = c.req.valid('json').uid.trim().toUpperCase();
+    const worker = await db.query.workers.findFirst({ where: eq(workers.uid, uid) });
+    if (!worker) throw new HTTPException(404, { message: 'worker_not_found' });
+
+    const already = await db.query.stylists.findFirst({
+      where: and(eq(stylists.salonId, salonId), eq(stylists.workerId, worker.id)),
+    });
+    if (already) throw new HTTPException(409, { message: 'already_in_team' });
+
+    const [row] = await db
+      .insert(stylists)
+      .values({ salonId, name: worker.name ?? 'Barber', workerId: worker.id })
+      .returning();
+    return c.json({ stylist: row }, 201);
+  },
+);
+
+app.get('/worker-invite', async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  let code = salon.workerInviteCode;
+  if (!code) {
+    code = generateUid(10);
+    await db.update(salons).set({ workerInviteCode: code }).where(eq(salons.id, salon.id));
+  }
+  return c.json({ code });
+});
+
+app.post('/worker-invite/regenerate', async (c) => {
+  const db = getDb();
+  const code = generateUid(10);
+  await db
+    .update(salons)
+    .set({ workerInviteCode: code })
+    .where(eq(salons.id, c.get('salon').id));
+  return c.json({ code });
+});
 
 export const adminRoutes = app;
 

@@ -11,6 +11,7 @@ import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
 import { superadminRoutes } from './routes/superadmin.js';
+import { workerRoutes } from './routes/worker.js';
 
 const app = new Hono().basePath('/api/v1');
 
@@ -45,6 +46,7 @@ app.onError((err, c) => {
 app.route('/health', healthRoutes);
 app.route('/public', publicRoutes);
 app.route('/me', meRoutes);
+app.route('/worker', workerRoutes);
 app.route('/admin', adminRoutes);
 app.route('/billing', billingRoutes);
 app.route('/redsys', redsysNotificationRoutes);

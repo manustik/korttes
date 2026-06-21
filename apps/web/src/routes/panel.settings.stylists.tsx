@@ -7,7 +7,7 @@ import { SettingsHeader } from '@/components/panel/settings-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { PageLoader } from '@/components/ui/spinner';
-import { adminApi } from '@/lib/api';
+import { ApiError, adminApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { tx } from '@/lib/i18n-core';
 import type { Stylist } from '@/lib/types';
@@ -21,14 +21,44 @@ function StylistsPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [newName, setNewName] = useState('');
+  const [uid, setUid] = useState('');
 
   const stylistsQuery = useQuery({
     queryKey: ['stylists'],
     queryFn: () => adminApi<{ stylists: Stylist[] }>('/stylists'),
   });
+  const inviteQuery = useQuery({
+    queryKey: ['worker-invite'],
+    queryFn: () => adminApi<{ code: string }>('/worker-invite'),
+  });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['stylists'] });
   const onError = () => toast.error(tx('No s’ha pogut desar'));
+
+  const addByUid = useMutation({
+    mutationFn: (code: string) =>
+      adminApi('/stylists/by-uid', { method: 'POST', body: JSON.stringify({ uid: code }) }),
+    onSuccess: () => {
+      setUid('');
+      invalidate();
+      toast.success(tx('Afegit a l’equip'));
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 404) toast.error(tx('UID no trobat'));
+      else if (err instanceof ApiError && err.status === 409) toast.error(tx('Ja és al teu equip'));
+      else onError();
+    },
+  });
+
+  const inviteLink = inviteQuery.data
+    ? `${window.location.origin}/trabajador?invite=${inviteQuery.data.code}`
+    : null;
+  function copyInvite() {
+    if (inviteLink) {
+      navigator.clipboard?.writeText(inviteLink);
+      toast.success(tx('Enllaç copiat'));
+    }
+  }
 
   const addMutation = useMutation({
     mutationFn: (name: string) =>
@@ -60,6 +90,10 @@ function StylistsPage() {
     e.preventDefault();
     if (newName.trim()) addMutation.mutate(newName.trim());
   }
+  function onAddUid(e: FormEvent) {
+    e.preventDefault();
+    if (uid.trim()) addByUid.mutate(uid.trim().toUpperCase());
+  }
 
   const stylists = stylistsQuery.data?.stylists ?? [];
 
@@ -67,7 +101,7 @@ function StylistsPage() {
     <main className="safe-top px-5 pb-8">
       <SettingsHeader title={t('Equip')} />
 
-      <form onSubmit={onAdd} className="mb-4 flex gap-2">
+      <form onSubmit={onAdd} className="mb-3 flex gap-2">
         <Input
           placeholder={t('Nom')}
           value={newName}
@@ -82,6 +116,41 @@ function StylistsPage() {
           {t('Afegeix')}
         </Button>
       </form>
+
+      {/* Add a worker that already has a korttes account, by their UID. */}
+      <form onSubmit={onAddUid} className="mb-3 flex gap-2">
+        <Input
+          placeholder={t('Codi del treballador (UID)')}
+          value={uid}
+          onChange={(e) => setUid(e.target.value.toUpperCase())}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={!uid.trim() || addByUid.isPending}
+          className="h-12 shrink-0"
+        >
+          {t('Afegeix')}
+        </Button>
+      </form>
+
+      {/* Invitation link for a worker who doesn't have an account yet. */}
+      <div className="mb-5 rounded-card border border-hairline bg-surface p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          {t('Enllaç d’invitació')}
+        </p>
+        <p className="mb-2 mt-0.5 text-sm text-muted">
+          {t('Envia’l a un treballador perquè s’uneixi al teu equip.')}
+        </p>
+        <button
+          type="button"
+          onClick={copyInvite}
+          className="flex w-full items-center justify-between gap-2 rounded-chip border border-hairline px-3 py-2 text-left"
+        >
+          <span className="truncate text-sm text-muted">{inviteLink ?? '…'}</span>
+          <span className="shrink-0 text-sm font-semibold text-ink">{t('Copia')}</span>
+        </button>
+      </div>
 
       {stylistsQuery.isLoading ? (
         <PageLoader />

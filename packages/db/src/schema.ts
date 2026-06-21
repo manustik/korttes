@@ -77,8 +77,22 @@ export const salons = pgTable('salons', {
   allowSameDay: boolean('allow_same_day').notNull().default(true),
   /** Optional message shown to blocked/sanctioned customers. */
   sanctionMessage: text('sanction_message'),
+  /** Random code for the worker invitation link (regeneratable, null = none). */
+  workerInviteCode: text('worker_invite_code'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Worker (barber) account — a third role, independent of salon owners and clients. */
+export const workers = pgTable('workers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  authUserId: uuid('auth_user_id').notNull().unique(),
+  /** Short human-shareable code a salon uses to add the worker to its team. */
+  uid: text('uid').notNull().unique(),
+  name: text('name'),
+  photoUrl: text('photo_url'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type Worker = typeof workers.$inferSelect;
 
 /** Customers a salon has blocked from online booking (auto after N no-shows, or manual). */
 export const salonBlocks = pgTable(
@@ -148,6 +162,8 @@ export const stylists = pgTable(
     name: text('name').notNull(),
     isActive: boolean('is_active').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** Linked worker account (null = a plain record the salon manages itself). */
+    workerId: uuid('worker_id').references(() => workers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('stylists_salon_idx').on(t.salonId)],

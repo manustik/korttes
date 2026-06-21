@@ -54,6 +54,12 @@ function ChooserPage() {
         >
           {t('Vull reservar')}
         </Link>
+        <Link
+          to="/trabajador"
+          className="mt-1 text-center text-sm font-medium text-muted underline-offset-2 hover:text-surface hover:underline"
+        >
+          {t('Soc treballador')}
+        </Link>
       </motion.footer>
     </main>
   );

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TrabajadorRouteImport } from './routes/trabajador'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as PanelRouteImport } from './routes/panel'
@@ -40,6 +41,11 @@ import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.
 import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
 import { Route as PanelClientsIdRouteImport } from './routes/panel.clients.$id'
 
+const TrabajadorRoute = TrabajadorRouteImport.update({
+  id: '/trabajador',
+  path: '/trabajador',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperadminRoute = SuperadminRouteImport.update({
   id: '/superadmin',
   path: '/superadmin',
@@ -203,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
   '/superadmin': typeof SuperadminRouteWithChildren
+  '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/stats': typeof PanelStatsRoute
@@ -233,6 +240,7 @@ export interface FileRoutesByTo {
   '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
   '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
   '/superadmin': typeof SuperadminRouteWithChildren
+  '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/stats': typeof PanelStatsRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/panel'
     | '/register'
     | '/superadmin'
+    | '/trabajador'
     | '/b/$token'
     | '/panel/settings'
     | '/panel/stats'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/negocio'
     | '/onboarding'
     | '/register'
+    | '/trabajador'
     | '/b/$token'
     | '/panel/stats'
     | '/superadmin/descuentos'
@@ -360,6 +371,7 @@ export interface FileRouteTypes {
     | '/panel'
     | '/register'
     | '/superadmin'
+    | '/trabajador'
     | '/b/$token'
     | '/panel/settings'
     | '/panel/stats'
@@ -393,11 +405,19 @@ export interface RootRouteChildren {
   PanelRoute: typeof PanelRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   SuperadminRoute: typeof SuperadminRouteWithChildren
+  TrabajadorRoute: typeof TrabajadorRoute
   BTokenRoute: typeof BTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/trabajador': {
+      id: '/trabajador'
+      path: '/trabajador'
+      fullPath: '/trabajador'
+      preLoaderRoute: typeof TrabajadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/superadmin': {
       id: '/superadmin'
       path: '/superadmin'
@@ -696,6 +716,7 @@ const rootRouteChildren: RootRouteChildren = {
   PanelRoute: PanelRouteWithChildren,
   RegisterRoute: RegisterRoute,
   SuperadminRoute: SuperadminRouteWithChildren,
+  TrabajadorRoute: TrabajadorRoute,
   BTokenRoute: BTokenRoute,
 }
 export const routeTree = rootRouteImport

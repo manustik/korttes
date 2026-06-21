@@ -23,8 +23,9 @@ function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  // The salon flow never passes ?next, so any next means a client context.
-  const isClient = Boolean(next);
+  // The salon flow never passes ?next; any next means a client/worker context.
+  const isWorker = next?.startsWith('/trabajador') ?? false;
+  const isClient = Boolean(next) && !isWorker;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,11 @@ function LoginPage() {
 
       <section className="flex flex-1 flex-col justify-center pb-16">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
-          {isClient ? t('Accedeix a les teves reserves') : t('Accedeix al teu panell')}
+          {isWorker
+            ? t('Accedeix com a treballador')
+            : isClient
+              ? t('Accedeix a les teves reserves')
+              : t('Accedeix al teu panell')}
         </h1>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field

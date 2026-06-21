@@ -45,6 +45,9 @@ export default defineConfig({
         // never let the SW intercept the API (it lives on another origin anyway)
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // activate a new SW immediately and take over open tabs, so a deploy is
+        // picked up on the next reload instead of waiting for every tab to close
+        skipWaiting: true,
         clientsClaim: true,
       },
       devOptions: { enabled: false },

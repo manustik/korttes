@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
-import { BarChart3, CalendarDays, Settings } from 'lucide-react';
+import { BarChart3, CalendarDays, Settings, Users } from 'lucide-react';
 import { getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,7 @@ function PanelLayout() {
             exact
           />
           <TabLink to="/panel/stats" label={t('Resum')} icon={<BarChart3 className="size-5" />} />
+          <TabLink to="/panel/clients" label={t('Clients')} icon={<Users className="size-5" />} />
           <TabLink
             to="/panel/settings"
             label={t('Ajustos')}

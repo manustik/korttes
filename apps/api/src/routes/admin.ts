@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import {
   bookings,
+  customerNotes,
   customers,
   getDb,
   openingHours,
@@ -468,6 +469,186 @@ app.delete('/blocks/:customerId', async (c) => {
     );
   return c.json({ ok: true });
 });
+
+app.post('/blocks', zValidator('json', z.object({ customerId: z.string().uuid() })), async (c) => {
+  const db = getDb();
+  await db
+    .insert(salonBlocks)
+    .values({ salonId: c.get('salon').id, customerId: c.req.valid('json').customerId })
+    .onConflictDoNothing();
+  return c.json({ ok: true });
+});
+
+// ── Clients / CRM ───────────────────────────────────────────────────────────
+app.get(
+  '/customers',
+  zValidator(
+    'query',
+    z.object({ q: z.string().optional(), filter: z.enum(['all', 'absences']).optional() }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const { q, filter } = c.req.valid('query');
+    const now = Date.now();
+
+    const rows = await db
+      .select({
+        customerId: bookings.customerId,
+        name: customers.name,
+        phone: customers.phone,
+        email: customers.email,
+        startsAt: bookings.startsAt,
+        status: bookings.status,
+        priceCents: services.priceCents,
+      })
+      .from(bookings)
+      .innerJoin(customers, eq(bookings.customerId, customers.id))
+      .innerJoin(services, eq(bookings.serviceId, services.id))
+      .where(eq(bookings.salonId, salonId));
+
+    const blockedRows = await db
+      .select({ customerId: salonBlocks.customerId })
+      .from(salonBlocks)
+      .where(eq(salonBlocks.salonId, salonId));
+    const blocked = new Set(blockedRows.map((r) => r.customerId));
+
+    const map = new Map<
+      string,
+      {
+        customerId: string;
+        name: string | null;
+        phone: string | null;
+        email: string | null;
+        total: number;
+        noShows: number;
+        spentCents: number;
+        lastVisit: string | null;
+      }
+    >();
+    for (const r of rows) {
+      if (!r.customerId) continue;
+      const cur = map.get(r.customerId) ?? {
+        customerId: r.customerId,
+        name: r.name,
+        phone: r.phone,
+        email: r.email,
+        total: 0,
+        noShows: 0,
+        spentCents: 0,
+        lastVisit: null,
+      };
+      const done = r.status === 'confirmed' && r.startsAt.getTime() < now;
+      if (r.status !== 'cancelled') cur.total++;
+      if (done) {
+        cur.spentCents += r.priceCents;
+        const iso = r.startsAt.toISOString();
+        if (!cur.lastVisit || iso > cur.lastVisit) cur.lastVisit = iso;
+      }
+      if (r.status === 'no_show') cur.noShows++;
+      map.set(r.customerId, cur);
+    }
+
+    let list = [...map.values()].map((cu) => ({ ...cu, blocked: blocked.has(cu.customerId) }));
+    const query = q?.trim().toLowerCase();
+    if (query) {
+      list = list.filter(
+        (cu) => (cu.name ?? '').toLowerCase().includes(query) || (cu.phone ?? '').includes(query),
+      );
+    }
+    if (filter === 'absences') list = list.filter((cu) => cu.noShows > 0);
+    list.sort(
+      (a, b) =>
+        (b.lastVisit ? Date.parse(b.lastVisit) : 0) - (a.lastVisit ? Date.parse(a.lastVisit) : 0),
+    );
+    return c.json({ customers: list });
+  },
+);
+
+app.get('/customers/:customerId', async (c) => {
+  const db = getDb();
+  const salonId = c.get('salon').id;
+  const customerId = c.req.param('customerId');
+  const now = Date.now();
+
+  const customer = await db.query.customers.findFirst({ where: eq(customers.id, customerId) });
+  if (!customer) throw new HTTPException(404, { message: 'Customer not found' });
+
+  const history = await db
+    .select({
+      id: bookings.id,
+      startsAt: bookings.startsAt,
+      status: bookings.status,
+      serviceName: services.name,
+      stylistName: stylists.name,
+      priceCents: services.priceCents,
+    })
+    .from(bookings)
+    .innerJoin(services, eq(bookings.serviceId, services.id))
+    .innerJoin(stylists, eq(bookings.stylistId, stylists.id))
+    .where(and(eq(bookings.salonId, salonId), eq(bookings.customerId, customerId)))
+    .orderBy(desc(bookings.startsAt));
+
+  let total = 0;
+  let done = 0;
+  let noShows = 0;
+  let spentCents = 0;
+  let lastVisit: string | null = null;
+  for (const b of history) {
+    const isDone = b.status === 'confirmed' && b.startsAt.getTime() < now;
+    if (b.status !== 'cancelled') total++;
+    if (isDone) {
+      done++;
+      spentCents += b.priceCents;
+      const iso = b.startsAt.toISOString();
+      if (!lastVisit || iso > lastVisit) lastVisit = iso;
+    }
+    if (b.status === 'no_show') noShows++;
+  }
+
+  const [noteRow] = await db
+    .select({ note: customerNotes.note })
+    .from(customerNotes)
+    .where(and(eq(customerNotes.salonId, salonId), eq(customerNotes.customerId, customerId)))
+    .limit(1);
+  const [block] = await db
+    .select({ id: salonBlocks.id })
+    .from(salonBlocks)
+    .where(and(eq(salonBlocks.salonId, salonId), eq(salonBlocks.customerId, customerId)))
+    .limit(1);
+
+  return c.json({
+    customer: {
+      id: customer.id,
+      name: customer.name,
+      email: customer.email,
+      phone: customer.phone,
+    },
+    stats: { total, done, noShows, spentCents, lastVisit },
+    history,
+    note: noteRow?.note ?? '',
+    blocked: Boolean(block),
+  });
+});
+
+app.put(
+  '/customers/:customerId/note',
+  zValidator('json', z.object({ note: z.string().max(2000) })),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const customerId = c.req.param('customerId');
+    const { note } = c.req.valid('json');
+    await db
+      .insert(customerNotes)
+      .values({ salonId, customerId, note, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: [customerNotes.salonId, customerNotes.customerId],
+        set: { note, updatedAt: new Date() },
+      });
+    return c.json({ ok: true });
+  },
+);
 
 export const adminRoutes = app;
 

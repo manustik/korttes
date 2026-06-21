@@ -97,6 +97,24 @@ export const salonBlocks = pgTable(
 );
 export type SalonBlock = typeof salonBlocks.$inferSelect;
 
+/** Free-text note a salon keeps on one of its customers (CRM). */
+export const customerNotes = pgTable(
+  'customer_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    note: text('note').notNull().default(''),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('customer_notes_salon_customer_idx').on(t.salonId, t.customerId)],
+);
+export type CustomerNote = typeof customerNotes.$inferSelect;
+
 /** Audit trail of every Redsys charge attempt. */
 export const payments = pgTable(
   'payments',

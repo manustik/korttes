@@ -8,6 +8,7 @@ import {
   salonUpdateSchema,
   serviceSchema,
   stylistSchema,
+  utcToLocalDateString,
   weeklyHoursSchema,
 } from '@korttes/shared';
 import { and, asc, eq, gte, lt } from 'drizzle-orm';
@@ -250,4 +251,125 @@ app.post(
   },
 );
 
+// Owner dashboard: aggregate the salon's bookings into the stats screen. At MVP
+// scale (one salon, hundreds of bookings) we pull all rows and reduce in JS —
+// simpler and correct; revisit with SQL aggregates if a salon grows huge.
+app.get('/stats', async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  const tz = salon.timezone;
+  const now = Date.now();
+
+  const rows = await db
+    .select({
+      startsAt: bookings.startsAt,
+      status: bookings.status,
+      stylistId: bookings.stylistId,
+      stylistName: stylists.name,
+      priceCents: services.priceCents,
+    })
+    .from(bookings)
+    .innerJoin(services, eq(bookings.serviceId, services.id))
+    .innerJoin(stylists, eq(bookings.stylistId, stylists.id))
+    .where(eq(bookings.salonId, salon.id));
+
+  const todayLocal = utcToLocalDateString(new Date(), tz);
+  const month = todayLocal.slice(0, 7);
+  const year = todayLocal.slice(0, 4);
+  const [monStr, sunStr] = weekRange(todayLocal);
+  const last6 = lastMonths(month, 6);
+
+  const today = { revenueCents: 0, bookings: 0 };
+  const week = { booked: 0, done: 0 };
+  const last30 = { cancelled: 0, noShows: 0 };
+  const monthlyMap = new Map<string, number>(last6.map((m) => [m, 0]));
+  const byStylistMap = new Map<string, { name: string; booked: number; done: number }>();
+  const ytd = { revenueCents: 0, done: 0, cancelled: 0 };
+  const all = { revenueCents: 0, done: 0, cancelled: 0 };
+
+  for (const r of rows) {
+    const ts = r.startsAt.getTime();
+    const local = utcToLocalDateString(r.startsAt, tz);
+    const isPast = ts < now;
+    const done = r.status === 'confirmed' && isPast;
+    const cancelled = r.status === 'cancelled';
+    const noShow = r.status === 'no_show';
+    const booked = !cancelled; // on the agenda (not cancelled)
+
+    // all-time + YTD totals
+    if (done) all.done++;
+    if (done) all.revenueCents += r.priceCents;
+    if (cancelled) all.cancelled++;
+    if (local.slice(0, 4) === year) {
+      if (done) {
+        ytd.done++;
+        ytd.revenueCents += r.priceCents;
+      }
+      if (cancelled) ytd.cancelled++;
+    }
+
+    // today
+    if (local === todayLocal) {
+      if (booked) today.bookings++;
+      if (done) today.revenueCents += r.priceCents;
+    }
+    // current calendar week (Mon–Sun)
+    if (local >= monStr && local <= sunStr) {
+      if (booked) week.booked++;
+      if (done) week.done++;
+    }
+    // rolling last 30 days
+    if (ts >= now - 30 * 86_400_000 && ts <= now) {
+      if (cancelled) last30.cancelled++;
+      if (noShow) last30.noShows++;
+    }
+    // monthly revenue (done) for the last 6 months
+    const m = local.slice(0, 7);
+    if (done && monthlyMap.has(m)) monthlyMap.set(m, (monthlyMap.get(m) ?? 0) + r.priceCents);
+    // per-stylist this month
+    if (local.slice(0, 7) === month) {
+      const cur = byStylistMap.get(r.stylistId) ?? { name: r.stylistName, booked: 0, done: 0 };
+      if (booked) cur.booked++;
+      if (done) cur.done++;
+      byStylistMap.set(r.stylistId, cur);
+    }
+  }
+
+  const dueLast30 = last30.noShows + last30.cancelled;
+  return c.json({
+    today,
+    week,
+    last30: {
+      ...last30,
+      noShowRate: dueLast30 > 0 ? Math.round((last30.noShows / dueLast30) * 100) : 0,
+    },
+    monthly: last6.map((m) => ({ month: m, revenueCents: monthlyMap.get(m) ?? 0 })),
+    byStylist: [...byStylistMap.values()].sort((a, b) => b.done - a.done),
+    totals: { ytd, all },
+    avgTicketCents: ytd.done > 0 ? Math.round(ytd.revenueCents / ytd.done) : 0,
+  });
+});
+
 export const adminRoutes = app;
+
+/** Local-date strings (YYYY-MM-DD) for Monday and Sunday of the week of `day`. */
+function weekRange(day: string): [string, string] {
+  const d = new Date(`${day}T12:00:00Z`);
+  const dow = (d.getUTCDay() + 6) % 7; // 0 = Monday
+  const mon = new Date(d);
+  mon.setUTCDate(d.getUTCDate() - dow);
+  const sun = new Date(mon);
+  sun.setUTCDate(mon.getUTCDate() + 6);
+  return [mon.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
+}
+
+/** The last `n` month keys (YYYY-MM) ending at `month`, oldest first. */
+function lastMonths(month: string, n: number): string[] {
+  const [y, m] = month.split('-').map(Number);
+  const out: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1 - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}

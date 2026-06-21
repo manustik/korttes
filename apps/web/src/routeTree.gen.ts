@@ -26,6 +26,7 @@ import { Route as SuperadminSmsRouteImport } from './routes/superadmin.sms'
 import { Route as SuperadminSalonesRouteImport } from './routes/superadmin.salones'
 import { Route as SuperadminIngresosRouteImport } from './routes/superadmin.ingresos'
 import { Route as SuperadminDescuentosRouteImport } from './routes/superadmin.descuentos'
+import { Route as PanelStatsRouteImport } from './routes/panel.stats'
 import { Route as PanelSettingsRouteImport } from './routes/panel.settings'
 import { Route as BTokenRouteImport } from './routes/b.$token'
 import { Route as PanelSettingsIndexRouteImport } from './routes/panel.settings.index'
@@ -121,6 +122,11 @@ const SuperadminDescuentosRoute = SuperadminDescuentosRouteImport.update({
   path: '/descuentos',
   getParentRoute: () => SuperadminRoute,
 } as any)
+const PanelStatsRoute = PanelStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => PanelRoute,
+} as any)
 const PanelSettingsRoute = PanelSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/superadmin': typeof SuperadminRouteWithChildren
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
+  '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/b/$token': typeof BTokenRoute
+  '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/superadmin': typeof SuperadminRouteWithChildren
   '/b/$token': typeof BTokenRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
+  '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/b/$token'
     | '/panel/settings'
+    | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/register'
     | '/b/$token'
+    | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/b/$token'
     | '/panel/settings'
+    | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
@@ -469,6 +481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminDescuentosRouteImport
       parentRoute: typeof SuperadminRoute
     }
+    '/panel/stats': {
+      id: '/panel/stats'
+      path: '/stats'
+      fullPath: '/panel/stats'
+      preLoaderRoute: typeof PanelStatsRouteImport
+      parentRoute: typeof PanelRoute
+    }
     '/panel/settings': {
       id: '/panel/settings'
       path: '/settings'
@@ -559,11 +578,13 @@ const PanelSettingsRouteWithChildren = PanelSettingsRoute._addFileChildren(
 
 interface PanelRouteChildren {
   PanelSettingsRoute: typeof PanelSettingsRouteWithChildren
+  PanelStatsRoute: typeof PanelStatsRoute
   PanelIndexRoute: typeof PanelIndexRoute
 }
 
 const PanelRouteChildren: PanelRouteChildren = {
   PanelSettingsRoute: PanelSettingsRouteWithChildren,
+  PanelStatsRoute: PanelStatsRoute,
   PanelIndexRoute: PanelIndexRoute,
 }
 

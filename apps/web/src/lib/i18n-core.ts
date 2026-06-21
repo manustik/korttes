@@ -106,6 +106,10 @@ const ES: Record<string, string> = {
   Qualsevol: 'Cualquiera',
   'Tria dia i hora': 'Elige día y hora',
   'Les teves dades': 'Tus datos',
+  'Inicia sessió per confirmar': 'Inicia sesión para confirmar',
+  'Per reservar necessites un compte. És ràpid amb Google.':
+    'Para reservar necesitas una cuenta. Es rápido con Google.',
+  'o entra amb correu': 'o entra con email',
   'Correu (opcional)': 'Correo (opcional)',
   'Hi enviarem la confirmació i un recordatori': 'Te enviaremos la confirmación y un recordatorio',
   'Hi enviarem un SMS amb l’enllaç per gestionar la cita':

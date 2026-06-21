@@ -40,7 +40,13 @@ function loadGsi(): Promise<void> {
  * client's authorized JS origin), so the consent screen shows korttes — never
  * the Supabase project URL. Renders nothing until VITE_GOOGLE_CLIENT_ID is set.
  */
-export function GoogleSignInButton({ next }: { next?: string } = {}) {
+export function GoogleSignInButton({
+  next,
+  onSignedIn,
+}: {
+  next?: string;
+  onSignedIn?: () => void;
+} = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -63,6 +69,10 @@ export function GoogleSignInButton({ next }: { next?: string } = {}) {
               return;
             }
             clearMeCache();
+            if (onSignedIn) {
+              onSignedIn();
+              return;
+            }
             if (next) {
               navigate({ to: next });
               return;
@@ -91,7 +101,7 @@ export function GoogleSignInButton({ next }: { next?: string } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [navigate, next]);
+  }, [navigate, next, onSignedIn]);
 
   if (!CLIENT_ID) return null;
   return <div ref={ref} className="flex justify-center" />;

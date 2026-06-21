@@ -101,18 +101,18 @@ export const publicRoutes = new Hono()
     });
     if (!service) throw new HTTPException(404, { message: 'Service not found' });
 
-    // If a logged-in customer is booking, link the booking to their account
-    // (and backfill their profile). Guests still book with customerId = null.
+    // Booking requires a logged-in customer: the booking links to their account
+    // (and backfills their profile). This kills anonymous/phantom bookings.
     const authUser = await authUserFromHeader(c.req.header('authorization'));
-    let customerId: string | null = null;
-    if (authUser) {
-      const customer = await ensureCustomer(authUser.id, {
-        email: authUser.email ?? body.customerEmail ?? null,
-        name: body.customerName,
-        phone: body.customerPhone,
-      });
-      customerId = customer.id;
+    if (!authUser) {
+      throw new HTTPException(401, { message: 'login_required' });
     }
+    const customer = await ensureCustomer(authUser.id, {
+      email: authUser.email ?? body.customerEmail ?? null,
+      name: body.customerName,
+      phone: body.customerPhone,
+    });
+    const customerId = customer.id;
 
     try {
       const booking = await createBooking({

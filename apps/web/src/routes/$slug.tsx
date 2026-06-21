@@ -1,16 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Check, ChevronLeft, MapPin } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { GoogleSignInButton } from '@/components/ui/google-signin';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader, Spinner } from '@/components/ui/spinner';
 import { ApiError, publicApi, publicApiMaybeAuth } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
+import { supabase } from '@/lib/supabase';
 import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
 import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
 
@@ -38,6 +40,21 @@ function BookingWizardPage() {
   const [time, setTime] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  // Booking requires login; track the session reactively so a Google one-tap
+  // at the last step swaps the login prompt for the details form in place.
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    function applySession(session: { user: { user_metadata?: Record<string, unknown> } } | null) {
+      setAuthed(Boolean(session));
+      const meta = session?.user?.user_metadata;
+      const fullName = (meta?.full_name ?? meta?.name) as string | undefined;
+      if (fullName) setCustomerName((prev) => prev || fullName);
+    }
+    supabase.auth.getSession().then(({ data }) => applySession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => applySession(session));
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   // Union availability ("any stylist"): each slot carries the ids of the
   // stylists free at that time, which drives the stylist step afterwards.
@@ -75,6 +92,9 @@ function BookingWizardPage() {
         setStylistId(null);
         setStep(1);
         availabilityQuery.refetch();
+      } else if (err instanceof ApiError && err.status === 401) {
+        // session expired between login and confirm → show the login prompt again
+        setAuthed(false);
       } else {
         toast.error(tx('Hi ha hagut un error'));
       }
@@ -106,7 +126,7 @@ function BookingWizardPage() {
         ? Boolean(time)
         : step === 2
           ? true
-          : customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
+          : Boolean(authed) && customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
 
   function next() {
     if (step === 3) {
@@ -157,7 +177,9 @@ function BookingWizardPage() {
           </div>
         </div>
         <h2 className="mt-3 font-display text-xl font-bold tracking-tight">
-          {t(STEP_TITLES[step] ?? '')}
+          {step === 3 && authed === false
+            ? t('Inicia sessió per confirmar')
+            : t(STEP_TITLES[step] ?? '')}
         </h2>
       </header>
 
@@ -289,6 +311,26 @@ function BookingWizardPage() {
                 </li>
               ))}
             </ul>
+          ) : authed === null ? (
+            <div className="flex justify-center py-10">
+              <Spinner />
+            </div>
+          ) : authed === false ? (
+            <div className="flex flex-col gap-5">
+              <p className="text-[15px] text-muted">
+                {t('Per reservar necessites un compte. És ràpid amb Google.')}
+              </p>
+              <GoogleSignInButton onSignedIn={() => setAuthed(true)} />
+              <p className="text-center text-sm text-muted">
+                <Link
+                  to="/login"
+                  search={{ next: `/${slug}` }}
+                  className="font-bold text-ink underline underline-offset-2"
+                >
+                  {t('o entra amb correu')}
+                </Link>
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
               <Field

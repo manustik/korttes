@@ -23,7 +23,8 @@ function LoginPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  const isClient = next === '/mis-reservas';
+  // The salon flow never passes ?next, so any next means a client context.
+  const isClient = Boolean(next);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);

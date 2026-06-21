@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { useScreenTheme } from '@/lib/use-screen-theme';
 
 export const Route = createFileRoute('/')({
-  component: SplashPage,
+  component: ChooserPage,
 });
 
 const rise = {
@@ -13,12 +13,8 @@ const rise = {
   animate: { opacity: 1, y: 0 },
 };
 
-/**
- * Splash A · Hero — kicker + big three-line headline with the middle word in
- * lime, per the chosen Pencil exploration. No scissors: the kicker uses the
- * lime "booked slot" dot instead.
- */
-function SplashPage() {
+/** Entry chooser: business (salon) vs client. One app, two doors. */
+function ChooserPage() {
   const { t } = useI18n();
   useScreenTheme('dark');
   return (
@@ -28,51 +24,35 @@ function SplashPage() {
         <LangToggle />
       </header>
 
-      <section className="relative flex flex-1 flex-col justify-center pb-4">
-        <motion.div {...rise} transition={{ duration: 0.5 }} className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
-          <span className="font-display text-xs font-bold uppercase tracking-[0.14em] text-muted">
-            {t('AGENDA PER A BARBERS')}
-          </span>
-        </motion.div>
-
+      <section className="relative flex flex-1 flex-col justify-center">
         <motion.h1
           {...rise}
-          transition={{ duration: 0.5, delay: 0.06 }}
-          className="mt-4 font-display text-[clamp(2.75rem,15vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight"
+          transition={{ duration: 0.5 }}
+          className="font-display text-[clamp(2.5rem,13vw,3.25rem)] font-bold uppercase leading-[0.95] tracking-tight"
         >
-          {t('LA TEVA')}
+          {t('Reserves online')}
           <br />
-          <span className="text-lime">{t('AGENDA,')}</span>
-          <br />
-          {t('SEMPRE PLENA')}
+          <span className="text-lime">{t('per a perruqueries')}</span>
         </motion.h1>
-
-        <motion.p
-          {...rise}
-          transition={{ duration: 0.5, delay: 0.12 }}
-          className="mt-6 max-w-xs text-[15px] leading-relaxed text-muted"
-        >
-          {t('Reserves online 24/7 i recordatoris automàtics. Sense comissions.')}
-        </motion.p>
       </section>
 
       <motion.footer
         {...rise}
-        transition={{ duration: 0.5, delay: 0.22 }}
+        transition={{ duration: 0.5, delay: 0.16 }}
         className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
+        <p className="mb-1 text-[15px] text-muted">{t('Com vols començar?')}</p>
         <Link
-          to="/register"
+          to="/negocio"
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold tracking-tight text-on-lime transition-[filter] hover:brightness-95"
         >
-          {t('Crea el teu compte')}
+          {t('Per al teu negoci')}
         </Link>
         <Link
-          to="/login"
+          to="/cliente"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
         >
-          {t('Entra')}
+          {t('Vull reservar')}
         </Link>
       </motion.footer>
     </main>

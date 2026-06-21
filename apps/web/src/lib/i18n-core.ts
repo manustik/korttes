@@ -19,6 +19,19 @@ const ES: Record<string, string> = {
     'Reservas online 24/7 y recordatorios automáticos. Sin comisiones.',
   'La teva propera cita al barber, sense trucades ni esperes.':
     'Tu próxima cita en la barbería, sin llamadas ni esperas.',
+  // entry chooser
+  'Reserves online': 'Reservas online',
+  'per a perruqueries': 'para peluquerías',
+  'Com vols començar?': '¿Cómo quieres empezar?',
+  'Per al teu negoci': 'Para tu negocio',
+  'Vull reservar': 'Quiero reservar',
+  // client entry screen
+  'Reserva a la teva perruqueria en 30 segons': 'Reserva en tu peluquería en 30 segundos',
+  'Sense trucades ni esperes.': 'Sin llamadas ni esperas.',
+  'Per reservar, obre l’enllaç o escaneja el QR de la teva perruqueria.':
+    'Para reservar, abre el enlace o escanea el QR de tu peluquería.',
+  'No tens l’enllaç? Demana’l a la teva perruqueria.':
+    '¿No tienes el enlace? Pídeselo a tu peluquería.',
   Entra: 'Entrar',
   'Crea el teu compte': 'Crea tu cuenta',
   // auth

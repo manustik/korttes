@@ -13,7 +13,9 @@ import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as NegocioRouteImport } from './routes/negocio'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as IndexRouteImport } from './routes/index'
@@ -53,9 +55,19 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NegocioRoute = NegocioRouteImport.update({
+  id: '/negocio',
+  path: '/negocio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClienteRoute = ClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActivateRoute = ActivateRouteImport.update({
@@ -153,7 +165,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
+  '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
@@ -178,7 +192,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
+  '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/b/$token': typeof BTokenRoute
@@ -201,7 +217,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
+  '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
   '/register': typeof RegisterRoute
@@ -228,7 +246,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/activate'
+    | '/cliente'
     | '/login'
+    | '/negocio'
     | '/onboarding'
     | '/panel'
     | '/register'
@@ -253,7 +273,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/activate'
+    | '/cliente'
     | '/login'
+    | '/negocio'
     | '/onboarding'
     | '/register'
     | '/b/$token'
@@ -275,7 +297,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/activate'
+    | '/cliente'
     | '/login'
+    | '/negocio'
     | '/onboarding'
     | '/panel'
     | '/register'
@@ -301,7 +325,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   ActivateRoute: typeof ActivateRoute
+  ClienteRoute: typeof ClienteRoute
   LoginRoute: typeof LoginRoute
+  NegocioRoute: typeof NegocioRoute
   OnboardingRoute: typeof OnboardingRoute
   PanelRoute: typeof PanelRouteWithChildren
   RegisterRoute: typeof RegisterRoute
@@ -339,11 +365,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/negocio': {
+      id: '/negocio'
+      path: '/negocio'
+      fullPath: '/negocio'
+      preLoaderRoute: typeof NegocioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente': {
+      id: '/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof ClienteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/activate': {
@@ -544,7 +584,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   ActivateRoute: ActivateRoute,
+  ClienteRoute: ClienteRoute,
   LoginRoute: LoginRoute,
+  NegocioRoute: NegocioRoute,
   OnboardingRoute: OnboardingRoute,
   PanelRoute: PanelRouteWithChildren,
   RegisterRoute: RegisterRoute,

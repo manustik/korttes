@@ -1,5 +1,14 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, getDb, openingHours, salons, services, stylists } from '@korttes/db';
+import {
+  bookings,
+  customers,
+  getDb,
+  openingHours,
+  salonBlocks,
+  salons,
+  services,
+  stylists,
+} from '@korttes/db';
 import {
   dateSchema,
   localToUtcIso,
@@ -11,7 +20,7 @@ import {
   utcToLocalDateString,
   weeklyHoursSchema,
 } from '@korttes/shared';
-import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -230,10 +239,10 @@ app.post(
   zValidator('json', z.object({ value: z.boolean() })),
   async (c) => {
     const db = getDb();
-    const salonId = c.get('salon').id;
+    const salon = c.get('salon');
     const { value } = c.req.valid('json');
     const existing = await db.query.bookings.findFirst({
-      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salonId)),
+      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salon.id)),
     });
     if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
     if (existing.status === 'cancelled') {
@@ -247,6 +256,26 @@ app.post(
       .set({ status: value ? 'no_show' : 'confirmed' })
       .where(eq(bookings.id, existing.id))
       .returning();
+
+    // Auto-block the customer once they cross the salon's no-show threshold.
+    if (value && existing.customerId && salon.maxNoShows != null) {
+      const [agg] = await db
+        .select({ n: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.salonId, salon.id),
+            eq(bookings.customerId, existing.customerId),
+            eq(bookings.status, 'no_show'),
+          ),
+        );
+      if ((agg?.n ?? 0) >= salon.maxNoShows) {
+        await db
+          .insert(salonBlocks)
+          .values({ salonId: salon.id, customerId: existing.customerId })
+          .onConflictDoNothing();
+      }
+    }
     return c.json({ booking: row });
   },
 );
@@ -381,6 +410,63 @@ app.get('/stats', async (c) => {
     peakHours,
     clients: { returning: returningClients, new: newClients },
   });
+});
+
+// ── Protection (anti-abuse) settings + block list ───────────────────────────
+const protectionSchema = z.object({
+  maxNoShows: z.number().int().min(1).nullable(),
+  maxActiveBookings: z.number().int().min(1).nullable(),
+  allowSameDay: z.boolean(),
+  sanctionMessage: z.string().max(280).nullable(),
+});
+
+app.get('/protection', (c) => {
+  const s = c.get('salon');
+  return c.json({
+    maxNoShows: s.maxNoShows,
+    maxActiveBookings: s.maxActiveBookings,
+    allowSameDay: s.allowSameDay,
+    sanctionMessage: s.sanctionMessage,
+  });
+});
+
+app.patch('/protection', zValidator('json', protectionSchema), async (c) => {
+  const db = getDb();
+  await db
+    .update(salons)
+    .set(c.req.valid('json'))
+    .where(eq(salons.id, c.get('salon').id));
+  return c.json({ ok: true });
+});
+
+app.get('/blocks', async (c) => {
+  const db = getDb();
+  const rows = await db
+    .select({
+      customerId: salonBlocks.customerId,
+      name: customers.name,
+      email: customers.email,
+      phone: customers.phone,
+      createdAt: salonBlocks.createdAt,
+    })
+    .from(salonBlocks)
+    .innerJoin(customers, eq(salonBlocks.customerId, customers.id))
+    .where(eq(salonBlocks.salonId, c.get('salon').id))
+    .orderBy(desc(salonBlocks.createdAt));
+  return c.json({ blocks: rows });
+});
+
+app.delete('/blocks/:customerId', async (c) => {
+  const db = getDb();
+  await db
+    .delete(salonBlocks)
+    .where(
+      and(
+        eq(salonBlocks.salonId, c.get('salon').id),
+        eq(salonBlocks.customerId, c.req.param('customerId')),
+      ),
+    );
+  return c.json({ ok: true });
 });
 
 export const adminRoutes = app;

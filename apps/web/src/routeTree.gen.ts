@@ -33,6 +33,7 @@ import { Route as PanelSettingsIndexRouteImport } from './routes/panel.settings.
 import { Route as SuperadminSalonesIdRouteImport } from './routes/superadmin.salones.$id'
 import { Route as PanelSettingsStylistsRouteImport } from './routes/panel.settings.stylists'
 import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settings.services'
+import { Route as PanelSettingsProtectionRouteImport } from './routes/panel.settings.protection'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
 import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.hours'
 import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
@@ -157,6 +158,11 @@ const PanelSettingsServicesRoute = PanelSettingsServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsProtectionRoute = PanelSettingsProtectionRouteImport.update({
+  id: '/protection',
+  path: '/protection',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 const PanelSettingsProfileRoute = PanelSettingsProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
+  '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
+  '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
+  '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
+    | '/panel/settings/protection'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
+    | '/panel/settings/protection'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
+    | '/panel/settings/protection'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -530,6 +542,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsServicesRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/protection': {
+      id: '/panel/settings/protection'
+      path: '/protection'
+      fullPath: '/panel/settings/protection'
+      preLoaderRoute: typeof PanelSettingsProtectionRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
     '/panel/settings/profile': {
       id: '/panel/settings/profile'
       path: '/profile'
@@ -558,6 +577,7 @@ interface PanelSettingsRouteChildren {
   PanelSettingsBillingRoute: typeof PanelSettingsBillingRoute
   PanelSettingsHoursRoute: typeof PanelSettingsHoursRoute
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
+  PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
   PanelSettingsServicesRoute: typeof PanelSettingsServicesRoute
   PanelSettingsStylistsRoute: typeof PanelSettingsStylistsRoute
   PanelSettingsIndexRoute: typeof PanelSettingsIndexRoute
@@ -567,6 +587,7 @@ const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsBillingRoute: PanelSettingsBillingRoute,
   PanelSettingsHoursRoute: PanelSettingsHoursRoute,
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
+  PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,
   PanelSettingsServicesRoute: PanelSettingsServicesRoute,
   PanelSettingsStylistsRoute: PanelSettingsStylistsRoute,
   PanelSettingsIndexRoute: PanelSettingsIndexRoute,

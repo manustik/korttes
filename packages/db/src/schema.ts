@@ -68,8 +68,34 @@ export const salons = pgTable('salons', {
     onDelete: 'set null',
   }),
   discountChargesRemaining: integer('discount_charges_remaining'),
+  // ── Protection (anti-abuse) ─────────────────────────────────────────────────
+  /** After this many no-shows the customer is auto-blocked from booking (null = off). */
+  maxNoShows: integer('max_no_shows'),
+  /** Max upcoming bookings a customer may hold at once (null = unlimited). */
+  maxActiveBookings: integer('max_active_bookings'),
+  /** Whether customers can book for the current day. */
+  allowSameDay: boolean('allow_same_day').notNull().default(true),
+  /** Optional message shown to blocked/sanctioned customers. */
+  sanctionMessage: text('sanction_message'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Customers a salon has blocked from online booking (auto after N no-shows, or manual). */
+export const salonBlocks = pgTable(
+  'salon_blocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('salon_blocks_salon_customer_idx').on(t.salonId, t.customerId)],
+);
+export type SalonBlock = typeof salonBlocks.$inferSelect;
 
 /** Audit trail of every Redsys charge attempt. */
 export const payments = pgTable(

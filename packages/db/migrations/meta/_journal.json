@@ -71,6 +71,13 @@
       "when": 1782065708108,
       "tag": "0009_clear_harpoon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1782072957794,
+      "tag": "0010_cheerful_liz_osborn",
+      "breakpoints": true
     }
   ]
 }

@@ -86,15 +86,29 @@ function BookingWizardPage() {
       navigate({ to: '/b/$token', params: { token: cancelToken }, search: { new: true } });
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 409) {
+      if (!(err instanceof ApiError)) {
+        toast.error(tx('Hi ha hagut un error'));
+        return;
+      }
+      if (err.status === 409 && err.message !== 'too_many_active') {
         toast.error(tx('Aquesta hora ja no està disponible'));
         setTime(null);
         setStylistId(null);
         setStep(1);
         availabilityQuery.refetch();
-      } else if (err instanceof ApiError && err.status === 401) {
+      } else if (err.status === 401) {
         // session expired between login and confirm → show the login prompt again
         setAuthed(false);
+      } else if (err.status === 409) {
+        toast.error(tx('Ja tens el màxim de cites reservades'));
+      } else if (err.status === 400 && err.message === 'no_same_day') {
+        toast.error(tx('Aquest saló no permet reservar per avui'));
+      } else if (err.status === 403) {
+        toast.error(
+          err.message && err.message !== 'blocked'
+            ? err.message
+            : tx('No pots reservar en línia en aquest saló'),
+        );
       } else {
         toast.error(tx('Hi ha hagut un error'));
       }

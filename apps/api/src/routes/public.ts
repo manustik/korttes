@@ -1,12 +1,20 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, getDb, openingHours, salons, services, stylists } from '@korttes/db';
+import {
+  bookings,
+  getDb,
+  openingHours,
+  salonBlocks,
+  salons,
+  services,
+  stylists,
+} from '@korttes/db';
 import {
   availabilityQuerySchema,
   BOOKING_MAX_DAYS_AHEAD,
   createBookingSchema,
   utcToLocalDateString,
 } from '@korttes/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, count, eq, gte } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
@@ -113,6 +121,35 @@ export const publicRoutes = new Hono()
       phone: body.customerPhone,
     });
     const customerId = customer.id;
+
+    // ── Protection (anti-abuse), configured per salon ──
+    const [blocked] = await db
+      .select({ id: salonBlocks.id })
+      .from(salonBlocks)
+      .where(and(eq(salonBlocks.salonId, salon.id), eq(salonBlocks.customerId, customerId)))
+      .limit(1);
+    if (blocked) {
+      throw new HTTPException(403, { message: salon.sanctionMessage || 'blocked' });
+    }
+    if (salon.maxActiveBookings != null) {
+      const [agg] = await db
+        .select({ n: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.salonId, salon.id),
+            eq(bookings.customerId, customerId),
+            eq(bookings.status, 'confirmed'),
+            gte(bookings.startsAt, new Date()),
+          ),
+        );
+      if ((agg?.n ?? 0) >= salon.maxActiveBookings) {
+        throw new HTTPException(409, { message: 'too_many_active' });
+      }
+    }
+    if (!salon.allowSameDay && body.date === utcToLocalDateString(new Date(), salon.timezone)) {
+      throw new HTTPException(400, { message: 'no_same_day' });
+    }
 
     try {
       const booking = await createBooking({

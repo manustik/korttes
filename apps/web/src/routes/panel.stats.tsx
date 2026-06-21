@@ -18,6 +18,8 @@ interface Stats {
   byStylist: { name: string; booked: number; done: number }[];
   totals: { ytd: Totals; all: Totals };
   avgTicketCents: number;
+  peakHours: { hour: number; count: number }[];
+  clients: { returning: number; new: number };
 }
 
 export const Route = createFileRoute('/panel/stats')({
@@ -33,6 +35,32 @@ function Metric({ value, label }: { value: React.ReactNode; label: string }) {
   );
 }
 
+/** Mini bars over hour-of-day; reused-component labels assume dates, so inline. */
+function PeakHours({ data }: { data: { hour: number; count: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.count));
+  return (
+    <div>
+      <div className="flex items-end gap-[3px]" style={{ height: 110 }}>
+        {data.map((d) => (
+          <div key={d.hour} className="flex h-full flex-1 items-end">
+            <div
+              className="w-full rounded-t-sm bg-lime"
+              style={{ height: `${(d.count / max) * 100}%`, minHeight: d.count > 0 ? 2 : 0 }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-[3px]">
+        {data.map((d) => (
+          <span key={d.hour} className="flex-1 text-center text-[9px] tabular-nums text-muted">
+            {d.hour}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function StatsPage() {
   const { t } = useI18n();
   const query = useQuery({ queryKey: ['stats'], queryFn: () => adminApi<Stats>('/stats') });
@@ -40,6 +68,12 @@ function StatsPage() {
   if (query.isLoading) return <PageLoader />;
   const s = query.data;
   if (!s) return null;
+
+  const totalClients = s.clients.returning + s.clients.new;
+  const recurrentPct =
+    totalClients > 0 ? Math.round((s.clients.returning / totalClients) * 100) : 0;
+  const peak = s.peakHours.reduce((a, b) => (b.count > a.count ? b : a), { hour: 0, count: 0 });
+  const peakHour = peak.count > 0 ? peak.hour : null;
 
   return (
     <main className="safe-top px-5 pb-4">
@@ -77,6 +111,15 @@ function StatsPage() {
         </div>
       </Card>
 
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <KpiCard
+          label={t('Clients recurrents')}
+          value={s.clients.returning}
+          sub={`${recurrentPct}%`}
+        />
+        <KpiCard label={t('Clients nous')} value={s.clients.new} />
+      </div>
+
       <Card className="mt-3">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
           {t('Evolució mensual')}
@@ -85,6 +128,18 @@ function StatsPage() {
           data={s.monthly.map((m) => ({ date: m.month, value: m.revenueCents }))}
           format={(n) => eur(n)}
         />
+      </Card>
+
+      <Card className="mt-3">
+        <div className="mb-3 flex items-baseline justify-between">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {t('Hores punta')}
+          </p>
+          {peakHour !== null ? (
+            <p className="text-sm font-medium text-ink tabular-nums">{peakHour}h</p>
+          ) : null}
+        </div>
+        <PeakHours data={s.peakHours} />
       </Card>
 
       {s.byStylist.length > 0 ? (

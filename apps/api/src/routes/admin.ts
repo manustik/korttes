@@ -267,11 +267,20 @@ app.get('/stats', async (c) => {
       stylistId: bookings.stylistId,
       stylistName: stylists.name,
       priceCents: services.priceCents,
+      customerId: bookings.customerId,
+      customerPhone: bookings.customerPhone,
     })
     .from(bookings)
     .innerJoin(services, eq(bookings.serviceId, services.id))
     .innerJoin(stylists, eq(bookings.stylistId, stylists.id))
     .where(eq(bookings.salonId, salon.id));
+
+  // Local hour-of-day (salon timezone) for the "peak hours" distribution.
+  const hourFmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    hour: '2-digit',
+    hour12: false,
+  });
 
   const todayLocal = utcToLocalDateString(new Date(), tz);
   const month = todayLocal.slice(0, 7);
@@ -286,6 +295,8 @@ app.get('/stats', async (c) => {
   const byStylistMap = new Map<string, { name: string; booked: number; done: number }>();
   const ytd = { revenueCents: 0, done: 0, cancelled: 0 };
   const all = { revenueCents: 0, done: 0, cancelled: 0 };
+  const hourCounts = new Map<number, number>(); // local hour → non-cancelled bookings
+  const clientCounts = new Map<string, number>(); // client → non-cancelled booking count
 
   for (const r of rows) {
     const ts = r.startsAt.getTime();
@@ -333,6 +344,26 @@ app.get('/stats', async (c) => {
       if (done) cur.done++;
       byStylistMap.set(r.stylistId, cur);
     }
+
+    // peak hours + new/returning clients (over non-cancelled bookings)
+    if (booked) {
+      const h = Number(hourFmt.format(r.startsAt));
+      hourCounts.set(h, (hourCounts.get(h) ?? 0) + 1);
+      const clientKey = r.customerId ?? `phone:${r.customerPhone}`;
+      clientCounts.set(clientKey, (clientCounts.get(clientKey) ?? 0) + 1);
+    }
+  }
+
+  // Peak hours across the salon's operating window (8–21h), zero-filled.
+  const peakHours = Array.from({ length: 14 }, (_, i) => i + 8).map((hour) => ({
+    hour,
+    count: hourCounts.get(hour) ?? 0,
+  }));
+  let returningClients = 0;
+  let newClients = 0;
+  for (const n of clientCounts.values()) {
+    if (n > 1) returningClients++;
+    else newClients++;
   }
 
   const dueLast30 = last30.noShows + last30.cancelled;
@@ -347,6 +378,8 @@ app.get('/stats', async (c) => {
     byStylist: [...byStylistMap.values()].sort((a, b) => b.done - a.done),
     totals: { ytd, all },
     avgTicketCents: ytd.done > 0 ? Math.round(ytd.revenueCents / ytd.done) : 0,
+    peakHours,
+    clients: { returning: returningClients, new: newClients },
   });
 });
 

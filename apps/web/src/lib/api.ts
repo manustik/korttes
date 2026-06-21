@@ -41,6 +41,16 @@ export function publicApi<T>(path: string, init?: RequestInit): Promise<T> {
   return request<T>(`/public${path}`, init);
 }
 
+/**
+ * Public endpoint that ATTACHES the session token when the visitor happens to
+ * be signed in, so the booking links to their account — but still works for
+ * anonymous guests (no token, customerId stays null).
+ */
+export async function publicApiMaybeAuth<T>(path: string, init?: RequestInit): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  return request<T>(`/public${path}`, init, data.session?.access_token);
+}
+
 async function authedRequest<T>(base: string, path: string, init?: RequestInit): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

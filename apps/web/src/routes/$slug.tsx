@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader, Spinner } from '@/components/ui/spinner';
-import { ApiError, publicApi } from '@/lib/api';
+import { ApiError, publicApi, publicApiMaybeAuth } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
@@ -52,7 +52,7 @@ function BookingWizardPage() {
 
   const bookMutation = useMutation({
     mutationFn: () =>
-      publicApi<{ booking: { id: string }; cancelToken: string }>('/bookings', {
+      publicApiMaybeAuth<{ booking: { id: string }; cancelToken: string }>('/bookings', {
         method: 'POST',
         body: JSON.stringify({
           slug,

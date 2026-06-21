@@ -161,6 +161,10 @@ const ES: Record<string, string> = {
   'Redirigint…': 'Redirigiendo…',
   // customer accounts
   'Les meves cites': 'Mis citas',
+  'Les meves reserves': 'Mis reservas',
+  'Accedeix a les teves reserves': 'Accede a tus reservas',
+  'Guarda i gestiona les teves cites': 'Guarda y gestiona tus citas',
+  'Ja has reservat abans?': '¿Ya has reservado antes?',
   'Encara no tens cap cita': 'Aún no tienes ninguna cita',
   Properes: 'Próximas',
   Anteriors: 'Anteriores',
@@ -179,7 +183,7 @@ const ES: Record<string, string> = {
   'Instal·la korttes': 'Instala korttes',
   'Reserva més ràpid des de la teva pantalla d’inici':
     'Reserva más rápido desde tu pantalla de inicio',
-  'Instal·la': 'Instalar',
+  Instal·la: 'Instalar',
   'Ara no': 'Ahora no',
   'Instal·la-la al teu iPhone': 'Instálala en tu iPhone',
   Prem: 'Pulsa',

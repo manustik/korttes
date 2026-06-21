@@ -63,6 +63,11 @@ export function superadminApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/superadmin', path, init);
 }
 
+/** Customer account endpoints (bookings, profile) — injects the session token. */
+export function meApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/me', path, init);
+}
+
 /** Resolves to true only for the allowlisted superadmin account. */
 export async function isSuperadmin(): Promise<boolean> {
   try {

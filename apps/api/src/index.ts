@@ -8,6 +8,7 @@ import { startBillingLoop } from './lib/billing.js';
 import { adminRoutes } from './routes/admin.js';
 import { billingRoutes, redsysNotificationRoutes } from './routes/billing.js';
 import { healthRoutes } from './routes/health.js';
+import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
 import { superadminRoutes } from './routes/superadmin.js';
 
@@ -43,6 +44,7 @@ app.onError((err, c) => {
 
 app.route('/health', healthRoutes);
 app.route('/public', publicRoutes);
+app.route('/me', meRoutes);
 app.route('/admin', adminRoutes);
 app.route('/billing', billingRoutes);
 app.route('/redsys', redsysNotificationRoutes);

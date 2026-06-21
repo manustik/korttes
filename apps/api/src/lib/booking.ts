@@ -159,6 +159,8 @@ export interface CreateBookingArgs {
   customerPhone: string;
   customerEmail: string | null;
   customerLang: 'ca' | 'es';
+  /** Set when the booking is made by a logged-in customer; guests stay null. */
+  customerId?: string | null;
 }
 
 /**
@@ -202,6 +204,7 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
           customerPhone: args.customerPhone,
           customerEmail: args.customerEmail,
           customerLang: args.customerLang,
+          customerId: args.customerId ?? null,
           startsAt,
           endsAt,
           cancelToken: randomBytes(24).toString('base64url'),

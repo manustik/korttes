@@ -10,15 +10,22 @@ import { clearMeCache } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
-// Salon owner registration. Clients don't register — they book with just
-// name + phone and manage via the SMS cancel link.
+// Account registration. Salon owners land on onboarding; clients (next=
+// /mis-reservas) go straight to their bookings.
 export const Route = createFileRoute('/register')({
+  validateSearch: (search: Record<string, unknown>): { next?: string } => ({
+    ...(typeof search.next === 'string' && search.next.startsWith('/')
+      ? { next: search.next }
+      : {}),
+  }),
   component: RegisterPage,
 });
 
 function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
+  const isClient = next === '/mis-reservas';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +43,7 @@ function RegisterPage() {
     // With email confirmation disabled there is a session right away;
     // otherwise tell the user to check their inbox.
     if (data.session) {
-      navigate({ to: '/onboarding' });
+      navigate({ to: next ?? '/onboarding' });
     } else {
       toast.success(t('Revisa el teu correu'));
     }
@@ -56,7 +63,9 @@ function RegisterPage() {
           {t('Crea el teu compte')}
         </h1>
         <p className="mt-3 text-[15px] text-muted">
-          {t('Comença a rebre reserves en cinc minuts')}
+          {isClient
+            ? t('Guarda i gestiona les teves cites')
+            : t('Comença a rebre reserves en cinc minuts')}
         </p>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field
@@ -81,10 +90,14 @@ function RegisterPage() {
           </Button>
         </form>
         <AuthDivider />
-        <GoogleSignInButton />
+        <GoogleSignInButton next={next} />
         <p className="mt-6 text-center text-sm text-muted">
           {t('Ja tens compte?')}{' '}
-          <Link to="/login" className="font-bold text-ink underline underline-offset-2">
+          <Link
+            to="/login"
+            search={next ? { next } : undefined}
+            className="font-bold text-ink underline underline-offset-2"
+          >
             {t('Entra')}
           </Link>
         </p>

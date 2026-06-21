@@ -14,6 +14,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as NegocioRouteImport } from './routes/negocio'
+import { Route as MisReservasRouteImport } from './routes/mis-reservas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as ActivateRouteImport } from './routes/activate'
@@ -58,6 +59,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const NegocioRoute = NegocioRouteImport.update({
   id: '/negocio',
   path: '/negocio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MisReservasRoute = MisReservasRouteImport.update({
+  id: '/mis-reservas',
+  path: '/mis-reservas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
   '/login': typeof LoginRoute
+  '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/activate'
     | '/cliente'
     | '/login'
+    | '/mis-reservas'
     | '/negocio'
     | '/onboarding'
     | '/panel'
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/activate'
     | '/cliente'
     | '/login'
+    | '/mis-reservas'
     | '/negocio'
     | '/onboarding'
     | '/register'
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/activate'
     | '/cliente'
     | '/login'
+    | '/mis-reservas'
     | '/negocio'
     | '/onboarding'
     | '/panel'
@@ -327,6 +339,7 @@ export interface RootRouteChildren {
   ActivateRoute: typeof ActivateRoute
   ClienteRoute: typeof ClienteRoute
   LoginRoute: typeof LoginRoute
+  MisReservasRoute: typeof MisReservasRoute
   NegocioRoute: typeof NegocioRoute
   OnboardingRoute: typeof OnboardingRoute
   PanelRoute: typeof PanelRouteWithChildren
@@ -370,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/negocio'
       fullPath: '/negocio'
       preLoaderRoute: typeof NegocioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mis-reservas': {
+      id: '/mis-reservas'
+      path: '/mis-reservas'
+      fullPath: '/mis-reservas'
+      preLoaderRoute: typeof MisReservasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -586,6 +606,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActivateRoute: ActivateRoute,
   ClienteRoute: ClienteRoute,
   LoginRoute: LoginRoute,
+  MisReservasRoute: MisReservasRoute,
   NegocioRoute: NegocioRoute,
   OnboardingRoute: OnboardingRoute,
   PanelRoute: PanelRouteWithChildren,

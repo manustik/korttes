@@ -1,0 +1,185 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
+import { LogOut } from 'lucide-react';
+import { toast } from 'sonner';
+import { LangToggle } from '@/components/ui/lang-toggle';
+import { PageLoader } from '@/components/ui/spinner';
+import { meApi } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
+import { currentLocale, tx } from '@/lib/i18n-core';
+import { supabase } from '@/lib/supabase';
+import { formatPrice, formatTime } from '@/lib/utils';
+
+interface CustomerBooking {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'confirmed' | 'cancelled';
+  salon: { name: string; slug: string; address: string | null; timezone: string } | null;
+  service: { name: string; durationMinutes: number; priceCents: number } | null;
+  stylist: { name: string } | null;
+}
+
+export const Route = createFileRoute('/mis-reservas')({
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: '/login', search: { next: '/mis-reservas' } });
+  },
+  component: MisReservasPage,
+});
+
+function formatDay(iso: string, timezone?: string): string {
+  return new Intl.DateTimeFormat(currentLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(timezone ? { timeZone: timezone } : {}),
+  }).format(new Date(iso));
+}
+
+function MisReservasPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ['my-bookings'],
+    queryFn: () => meApi<{ bookings: CustomerBooking[] }>('/bookings'),
+  });
+
+  const cancel = useMutation({
+    mutationFn: (id: string) => meApi(`/bookings/${id}/cancel`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      toast.success(tx('Cita cancel·lada'));
+    },
+    onError: () => toast.error(tx('No s’ha pogut desar')),
+  });
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    navigate({ to: '/' });
+  }
+
+  if (query.isLoading) return <PageLoader />;
+
+  const all = query.data?.bookings ?? [];
+  const now = Date.now();
+  const upcoming = all
+    .filter((b) => b.status === 'confirmed' && new Date(b.startsAt).getTime() >= now)
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const past = all
+    .filter((b) => !(b.status === 'confirmed' && new Date(b.startsAt).getTime() >= now))
+    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+
+  return (
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full flex-col px-6 md:max-w-md">
+      <header className="flex items-center justify-between py-5">
+        <Link to="/" className="font-display text-2xl font-bold tracking-tight">
+          korttes
+        </Link>
+        <div className="flex items-center gap-2">
+          <LangToggle />
+          <button
+            type="button"
+            onClick={signOut}
+            aria-label={t('Tanca la sessió')}
+            className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
+          >
+            <LogOut className="size-4" />
+          </button>
+        </div>
+      </header>
+
+      <section className="flex flex-1 flex-col pb-10">
+        <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
+          {t('Les meves reserves')}
+        </h1>
+
+        {all.length === 0 ? (
+          <p className="mt-8 text-[15px] text-muted">{t('Encara no tens cap cita')}</p>
+        ) : (
+          <div className="mt-8 flex flex-col gap-8">
+            {upcoming.length > 0 ? (
+              <div>
+                <h2 className="mb-3 font-display text-xs font-bold uppercase tracking-wide text-muted">
+                  {t('Properes')}
+                </h2>
+                <div className="flex flex-col gap-3">
+                  {upcoming.map((b) => (
+                    <BookingCard
+                      key={b.id}
+                      booking={b}
+                      onCancel={() => {
+                        if (window.confirm(t('Segur que vols cancel·lar la cita?')))
+                          cancel.mutate(b.id);
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {past.length > 0 ? (
+              <div>
+                <h2 className="mb-3 font-display text-xs font-bold uppercase tracking-wide text-muted">
+                  {t('Anteriors')}
+                </h2>
+                <div className="flex flex-col gap-3">
+                  {past.map((b) => (
+                    <BookingCard key={b.id} booking={b} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel?: () => void }) {
+  const { t } = useI18n();
+  const tz = booking.salon?.timezone;
+  const cancelled = booking.status === 'cancelled';
+  return (
+    <div className="rounded-card border border-hairline bg-surface p-4 shadow-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold leading-tight">
+            {booking.salon?.name ?? '—'}
+          </p>
+          <p className="mt-0.5 text-sm text-muted">
+            {booking.service?.name}
+            {booking.stylist ? ` · ${t('amb')} ${booking.stylist.name}` : ''}
+          </p>
+        </div>
+        {booking.service ? (
+          <span className="shrink-0 font-display font-bold">
+            {formatPrice(booking.service.priceCents)}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between">
+        <p className={`text-[15px] ${cancelled ? 'text-muted line-through' : 'text-ink'}`}>
+          <span className="capitalize">{formatDay(booking.startsAt, tz)}</span>
+          {' · '}
+          {formatTime(booking.startsAt, tz)}
+        </p>
+        {cancelled ? (
+          <span className="text-sm font-medium text-coral">{t('Cancel·lada')}</span>
+        ) : onCancel ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
+          >
+            {t('Cancel·la la reserva')}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

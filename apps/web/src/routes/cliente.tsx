@@ -86,9 +86,24 @@ function ClientePage() {
       <motion.footer
         {...rise}
         transition={{ duration: 0.5, delay: 0.26 }}
-        className="relative pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+        className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
-        <p className="text-center text-sm text-muted">
+        <p className="text-sm text-muted">{t('Ja has reservat abans?')}</p>
+        <Link
+          to="/login"
+          search={{ next: '/mis-reservas' }}
+          className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold tracking-tight text-on-lime transition-[filter] hover:brightness-95"
+        >
+          {t('Entra')}
+        </Link>
+        <Link
+          to="/register"
+          search={{ next: '/mis-reservas' }}
+          className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
+        >
+          {t('Crea el teu compte')}
+        </Link>
+        <p className="mt-2 text-center text-sm text-muted">
           {t('No tens l’enllaç? Demana’l a la teva perruqueria.')}
         </p>
       </motion.footer>

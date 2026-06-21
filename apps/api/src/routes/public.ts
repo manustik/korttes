@@ -10,6 +10,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
+import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
 import { confirmationSms, sendAndLogSms } from '../lib/sms.js';
 
 async function getSalonBySlug(slug: string) {
@@ -100,6 +101,19 @@ export const publicRoutes = new Hono()
     });
     if (!service) throw new HTTPException(404, { message: 'Service not found' });
 
+    // If a logged-in customer is booking, link the booking to their account
+    // (and backfill their profile). Guests still book with customerId = null.
+    const authUser = await authUserFromHeader(c.req.header('authorization'));
+    let customerId: string | null = null;
+    if (authUser) {
+      const customer = await ensureCustomer(authUser.id, {
+        email: authUser.email ?? body.customerEmail ?? null,
+        name: body.customerName,
+        phone: body.customerPhone,
+      });
+      customerId = customer.id;
+    }
+
     try {
       const booking = await createBooking({
         salon,
@@ -111,6 +125,7 @@ export const publicRoutes = new Hono()
         customerPhone: body.customerPhone,
         customerEmail: body.customerEmail ?? null,
         customerLang: body.lang ?? 'ca',
+        customerId,
       });
       // Fire-and-forget: the booking is already persisted; SMS failures only
       // log. The SMS carries the unique link to view/cancel the booking.

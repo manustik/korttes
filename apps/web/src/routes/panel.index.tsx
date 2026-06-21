@@ -40,6 +40,13 @@ function AgendaPage() {
     onError: () => toast.error(tx('Hi ha hagut un error')),
   });
 
+  const noShowMutation = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: boolean }) =>
+      adminApi(`/bookings/${id}/no-show`, { method: 'POST', body: JSON.stringify({ value }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bookings', date] }),
+    onError: () => toast.error(tx('Hi ha hagut un error')),
+  });
+
   function setDate(next: string) {
     navigate({ search: { date: next } });
   }
@@ -120,7 +127,7 @@ function AgendaPage() {
               key={b.id}
               className={cn(
                 'rounded-card border border-hairline bg-surface p-4 shadow-card',
-                b.status === 'cancelled' && 'opacity-50',
+                (b.status === 'cancelled' || b.status === 'no_show') && 'opacity-50',
               )}
             >
               <div className="flex items-start justify-between gap-3">
@@ -138,6 +145,10 @@ function AgendaPage() {
                     <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger">
                       {t('Cancel·lada')}
                     </span>
+                  ) : b.status === 'no_show' ? (
+                    <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger">
+                      {t('Absència')}
+                    </span>
                   ) : (
                     <a
                       href={`tel:${b.customerPhone}`}
@@ -149,6 +160,8 @@ function AgendaPage() {
                   )}
                 </div>
               </div>
+
+              {/* Future confirmed → cancel. Past confirmed → mark no-show. no_show → undo. */}
               {b.status === 'confirmed' && new Date(b.startsAt).getTime() > Date.now() ? (
                 <button
                   type="button"
@@ -161,6 +174,24 @@ function AgendaPage() {
                   className="mt-3 text-sm font-medium text-danger underline-offset-2 hover:underline"
                 >
                   {t('Cancel·la la cita')}
+                </button>
+              ) : b.status === 'confirmed' && new Date(b.startsAt).getTime() <= Date.now() ? (
+                <button
+                  type="button"
+                  disabled={noShowMutation.isPending}
+                  onClick={() => noShowMutation.mutate({ id: b.id, value: true })}
+                  className="mt-3 text-sm font-medium text-danger underline-offset-2 hover:underline"
+                >
+                  {t('No s’ha presentat')}
+                </button>
+              ) : b.status === 'no_show' ? (
+                <button
+                  type="button"
+                  disabled={noShowMutation.isPending}
+                  onClick={() => noShowMutation.mutate({ id: b.id, value: false })}
+                  className="mt-3 text-sm font-medium text-muted underline-offset-2 hover:underline"
+                >
+                  {t('Desfés')}
                 </button>
               ) : null}
             </article>

@@ -222,4 +222,32 @@ app.post('/bookings/:id/cancel', async (c) => {
   return c.json({ booking: row });
 });
 
+// Mark/unmark a booking as a no-show (the customer didn't turn up). Only past,
+// non-cancelled bookings can be flagged; unflagging restores 'confirmed'.
+app.post(
+  '/bookings/:id/no-show',
+  zValidator('json', z.object({ value: z.boolean() })),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const { value } = c.req.valid('json');
+    const existing = await db.query.bookings.findFirst({
+      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salonId)),
+    });
+    if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
+    if (existing.status === 'cancelled') {
+      throw new HTTPException(400, { message: 'Booking is cancelled' });
+    }
+    if (value && existing.startsAt.getTime() > Date.now()) {
+      throw new HTTPException(400, { message: 'Booking has not started yet' });
+    }
+    const [row] = await db
+      .update(bookings)
+      .set({ status: value ? 'no_show' : 'confirmed' })
+      .where(eq(bookings.id, existing.id))
+      .returning();
+    return c.json({ booking: row });
+  },
+);
+
 export const adminRoutes = app;

@@ -64,6 +64,13 @@
       "when": 1781964709665,
       "tag": "0008_new_tables_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1782065708108,
+      "tag": "0009_clear_harpoon",
+      "breakpoints": true
     }
   ]
 }

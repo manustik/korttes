@@ -14,7 +14,7 @@ interface CustomerBooking {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'no_show';
   salon: { name: string; slug: string; address: string | null; timezone: string } | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
   stylist: { name: string } | null;
@@ -143,6 +143,8 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
   const { t } = useI18n();
   const tz = booking.salon?.timezone;
   const cancelled = booking.status === 'cancelled';
+  const noShow = booking.status === 'no_show';
+  const inactive = cancelled || noShow;
   return (
     <div className="rounded-card border border-hairline bg-surface p-4 shadow-card">
       <div className="flex items-start justify-between gap-3">
@@ -163,13 +165,15 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <p className={`text-[15px] ${cancelled ? 'text-muted line-through' : 'text-ink'}`}>
+        <p className={`text-[15px] ${inactive ? 'text-muted line-through' : 'text-ink'}`}>
           <span className="capitalize">{formatDay(booking.startsAt, tz)}</span>
           {' · '}
           {formatTime(booking.startsAt, tz)}
         </p>
         {cancelled ? (
           <span className="text-sm font-medium text-coral">{t('Cancel·lada')}</span>
+        ) : noShow ? (
+          <span className="text-sm font-medium text-coral">{t('Absència')}</span>
         ) : onCancel ? (
           <button
             type="button"

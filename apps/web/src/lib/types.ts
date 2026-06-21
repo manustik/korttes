@@ -44,7 +44,7 @@ export interface BookingDetail {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'no_show';
   customerName: string;
   salon: PublicSalon | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
@@ -81,7 +81,7 @@ export interface AgendaBooking {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'no_show';
   customerName: string;
   customerPhone: string;
   stylistId: string;

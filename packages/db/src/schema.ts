@@ -12,7 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled', 'no_show']);
 export const subscriptionStatus = pgEnum('subscription_status', [
   'none',
   'active',

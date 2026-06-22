@@ -61,8 +61,8 @@ function ClientDetailPage() {
   const saveNote = useMutation({
     mutationFn: () =>
       adminApi(`/customers/${id}/note`, { method: 'PUT', body: JSON.stringify({ note }) }),
-    onSuccess: () => toast.success(tx('Canvis desats')),
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onSuccess: () => toast.success(tx('Cambios guardados')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   const toggleBlock = useMutation({
@@ -102,13 +102,13 @@ function ClientDetailPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <Stat value={d.stats.done} label={t('Realitzades')} />
-        <Stat value={d.stats.noShows} label={t('Absències')} />
-        <Stat value={eur(d.stats.spentCents)} label={t('Total gastat')} />
+        <Stat value={d.stats.done} label={t('Realizadas')} />
+        <Stat value={d.stats.noShows} label={t('Ausencias')} />
+        <Stat value={eur(d.stats.spentCents)} label={t('Total gastado')} />
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-[15px] font-medium">{t('Notes')}</p>
+        <p className="mb-2 text-[15px] font-medium">{t('Notas')}</p>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -124,7 +124,7 @@ function ClientDetailPage() {
           disabled={saveNote.isPending}
           onClick={() => saveNote.mutate()}
         >
-          {t('Desa')}
+          {t('Guardar')}
         </Button>
       </div>
 
@@ -137,12 +137,12 @@ function ClientDetailPage() {
             : 'border-coral/40 text-coral hover:bg-coral-soft'
         }`}
       >
-        {d.blocked ? t('Desbloqueja') : t('Bloqueja')}
+        {d.blocked ? t('Desbloquear') : t('Bloquear')}
       </button>
 
       <h2 className="mt-8 mb-3 font-display text-lg font-bold">{t('Historial')}</h2>
       {d.history.length === 0 ? (
-        <p className="text-[15px] text-muted">{t('Cap cita')}</p>
+        <p className="text-[15px] text-muted">{t('Sin citas')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {d.history.map((b) => (
@@ -164,9 +164,9 @@ function ClientDetailPage() {
               </div>
               <div className="shrink-0 text-right">
                 {b.status === 'cancelled' ? (
-                  <span className="text-sm text-coral">{t('Cancel·lada')}</span>
+                  <span className="text-sm text-coral">{t('Cancelada')}</span>
                 ) : b.status === 'no_show' ? (
-                  <span className="text-sm text-coral">{t('Absència')}</span>
+                  <span className="text-sm text-coral">{t('Ausencia')}</span>
                 ) : (
                   <span className="font-display font-bold tabular-nums">{eur(b.priceCents)}</span>
                 )}

@@ -46,7 +46,7 @@ function ClientsPage() {
   return (
     <main className="safe-top px-5">
       <header className="py-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Clients')}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Clientes')}</h1>
       </header>
 
       <div className="flex items-center gap-2 rounded-full border border-hairline bg-surface px-3">
@@ -54,17 +54,17 @@ function ClientsPage() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t('Cerca per nom o telèfon')}
+          placeholder={t('Buscar por nombre o teléfono')}
           className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
         />
       </div>
 
       <div className="mt-3 flex gap-2">
         <Chip active={!absences} onClick={() => setAbsences(false)}>
-          {t('Tots')}
+          {t('Todos')}
         </Chip>
         <Chip active={absences} onClick={() => setAbsences(true)}>
-          {t('Absències')}
+          {t('Ausencias')}
         </Chip>
       </div>
 
@@ -73,7 +73,7 @@ function ClientsPage() {
           <PageLoader />
         ) : clients.length === 0 ? (
           <div className="rounded-card border border-dashed border-hairline py-14 text-center text-[15px] text-muted">
-            {t('Encara no tens clients')}
+            {t('Aún no tienes clientes')}
           </div>
         ) : (
           clients.map((cu) => (
@@ -88,7 +88,7 @@ function ClientsPage() {
                   {cu.name || cu.phone || cu.email || '—'}
                 </p>
                 <p className="mt-0.5 truncate text-sm text-muted">
-                  {cu.total} {t('Cites')}
+                  {cu.total} {t('Citas')}
                   {cu.spentCents > 0 ? ` · ${eur(cu.spentCents)}` : ''}
                   {cu.lastVisit
                     ? ` · ${new Intl.DateTimeFormat(currentLocale(), {
@@ -100,11 +100,11 @@ function ClientsPage() {
               </div>
               {cu.blocked ? (
                 <span className="shrink-0 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral">
-                  {t('Bloquejat')}
+                  {t('Bloqueado')}
                 </span>
               ) : cu.noShows > 0 ? (
                 <span className="shrink-0 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral">
-                  {cu.noShows} {t('Absències')}
+                  {cu.noShows} {t('Ausencias')}
                 </span>
               ) : null}
               <ChevronRight className="size-4 shrink-0 text-muted" />

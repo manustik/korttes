@@ -70,9 +70,9 @@ function ProtectionPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['protection'] });
-      toast.success(tx('Canvis desats'));
+      toast.success(tx('Cambios guardados'));
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   const unblock = useMutation({
@@ -85,44 +85,44 @@ function ProtectionPage() {
 
   return (
     <main className="safe-top px-5 pb-10">
-      <SettingsHeader title={t('Protecció')} />
+      <SettingsHeader title={t('Protección')} />
 
       <div className="flex flex-col gap-5">
         <div>
-          <p className="text-[15px] font-medium">{t('Màxim d’absències')}</p>
+          <p className="text-[15px] font-medium">{t('Máximo de ausencias')}</p>
           <p className="mb-2 text-sm text-muted">
-            {t('Després d’aquestes absències, el client no podrà reservar online.')}
+            {t('Después de estas ausencias, el cliente no podrá reservar online.')}
           </p>
           <input
             value={maxNoShows}
             onChange={(e) => setMaxNoShows(e.target.value.replace(/\D/g, ''))}
             inputMode="numeric"
-            placeholder={t('Sense límit')}
+            placeholder={t('Sin límite')}
             className={inputCls}
           />
         </div>
 
         <div>
-          <p className="text-[15px] font-medium">{t('Màxim de cites actives')}</p>
+          <p className="text-[15px] font-medium">{t('Máximo de citas activas')}</p>
           <p className="mb-2 text-sm text-muted">
-            {t('Cites pròximes que un client pot tenir alhora.')}
+            {t('Citas próximas que un cliente puede tener a la vez.')}
           </p>
           <input
             value={maxActive}
             onChange={(e) => setMaxActive(e.target.value.replace(/\D/g, ''))}
             inputMode="numeric"
-            placeholder={t('Sense límit')}
+            placeholder={t('Sin límite')}
             className={inputCls}
           />
         </div>
 
         <div className="flex items-center justify-between rounded-card border border-hairline bg-surface p-4">
-          <span className="text-[15px] font-medium">{t('Permetre reserves el mateix dia')}</span>
+          <span className="text-[15px] font-medium">{t('Permitir reservas el mismo día')}</span>
           <Toggle on={allowSameDay} onClick={() => setAllowSameDay((v) => !v)} />
         </div>
 
         <div>
-          <p className="text-[15px] font-medium">{t('Missatge per a clients sancionats')}</p>
+          <p className="text-[15px] font-medium">{t('Mensaje para clientes sancionados')}</p>
           <textarea
             value={sanctionMessage}
             onChange={(e) => setSanctionMessage(e.target.value)}
@@ -134,13 +134,13 @@ function ProtectionPage() {
         </div>
 
         <Button size="lg" disabled={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? t('Desant…') : t('Desa')}
+          {save.isPending ? t('Guardando…') : t('Guardar')}
         </Button>
       </div>
 
-      <h2 className="mt-8 mb-3 font-display text-lg font-bold">{t('Clients bloquejats')}</h2>
+      <h2 className="mt-8 mb-3 font-display text-lg font-bold">{t('Clientes bloqueados')}</h2>
       {blocks.length === 0 ? (
-        <p className="text-[15px] text-muted">{t('Cap client bloquejat')}</p>
+        <p className="text-[15px] text-muted">{t('Ningún cliente bloqueado')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {blocks.map((b) => (
@@ -159,7 +159,7 @@ function ProtectionPage() {
                 onClick={() => unblock.mutate(b.customerId)}
                 className="shrink-0 rounded-chip border border-hairline px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper-soft"
               >
-                {t('Desbloqueja')}
+                {t('Desbloquear')}
               </button>
             </div>
           ))}

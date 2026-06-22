@@ -47,7 +47,7 @@ function RegisterPage() {
     if (data.session) {
       navigate({ to: next ?? '/onboarding' });
     } else {
-      toast.success(t('Revisa el teu correu'));
+      toast.success(t('Revisa tu correo'));
     }
   }
 
@@ -62,18 +62,18 @@ function RegisterPage() {
 
       <section className="flex flex-1 flex-col justify-center pb-16">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
-          {t('Crea el teu compte')}
+          {t('Crea tu cuenta')}
         </h1>
         <p className="mt-3 text-[15px] text-muted">
           {isWorker
-            ? t('Crea el teu compte de treballador')
+            ? t('Crea tu cuenta de trabajador')
             : isClient
-              ? t('Guarda i gestiona les teves cites')
-              : t('Comença a rebre reserves en cinc minuts')}
+              ? t('Guarda y gestiona tus citas')
+              : t('Empieza a recibir reservas en cinco minutos')}
         </p>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field
-            label={t('Correu electrònic')}
+            label={t('Correo electrónico')}
             type="email"
             autoComplete="email"
             required
@@ -81,7 +81,7 @@ function RegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
           <Field
-            label={t('Contrasenya')}
+            label={t('Contraseña')}
             type="password"
             autoComplete="new-password"
             required
@@ -90,19 +90,19 @@ function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <Button type="submit" size="lg" disabled={busy} className="mt-2">
-            {busy ? t('Creant…') : t('Crea el compte')}
+            {busy ? t('Creando…') : t('Crear la cuenta')}
           </Button>
         </form>
         <AuthDivider />
         <GoogleSignInButton next={next} />
         <p className="mt-6 text-center text-sm text-muted">
-          {t('Ja tens compte?')}{' '}
+          {t('¿Ya tienes cuenta?')}{' '}
           <Link
             to="/login"
             search={next ? { next } : undefined}
             className="font-bold text-ink underline underline-offset-2"
           >
-            {t('Entra')}
+            {t('Entrar')}
           </Link>
         </p>
       </section>

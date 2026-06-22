@@ -48,18 +48,18 @@ function StylistHoursPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['stylist-hours', id] });
-      toast.success(tx('Canvis desats'));
+      toast.success(tx('Cambios guardados'));
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
-  const name = stylistsQuery.data?.stylists.find((s) => s.id === id)?.name ?? t('Horari');
+  const name = stylistsQuery.data?.stylists.find((s) => s.id === id)?.name ?? t('Horario');
 
   return (
     <main className="safe-top px-5 pb-8">
       <SettingsHeader title={name} back="/panel/settings/stylists" />
       <p className="-mt-2 mb-4 text-sm text-muted">
-        {t('Si no defineixes res, segueix l’horari del saló.')}
+        {t('Si no defines nada, sigue el horario del salón.')}
       </p>
       {hoursQuery.isLoading ? (
         <PageLoader />
@@ -72,7 +72,7 @@ function StylistHoursPage() {
             onClick={() => save.mutate()}
             className="mt-5 w-full"
           >
-            {save.isPending ? t('Desant…') : t('Desa')}
+            {save.isPending ? t('Guardando…') : t('Guardar')}
           </Button>
         </>
       )}

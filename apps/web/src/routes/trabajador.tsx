@@ -65,13 +65,13 @@ function WorkerPage() {
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['worker-me'] });
       setCode('');
-      toast.success(`${tx('T’has unit a')} ${res.salonName}`);
+      toast.success(`${tx('Te has unido a')} ${res.salonName}`);
     },
     onError: (err) =>
       toast.error(
         err instanceof ApiError && err.status === 404
-          ? tx('Codi no vàlid')
-          : tx('Hi ha hagut un error'),
+          ? tx('Código no válido')
+          : tx('Ha habido un error'),
       ),
   });
 
@@ -89,9 +89,9 @@ function WorkerPage() {
       workerApi('/me', { method: 'PATCH', body: JSON.stringify({ name: name.trim() }) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['worker-me'] });
-      toast.success(tx('Canvis desats'));
+      toast.success(tx('Cambios guardados'));
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   async function signOut() {
@@ -122,7 +122,7 @@ function WorkerPage() {
           <button
             type="button"
             onClick={signOut}
-            aria-label={t('Tanca la sessió')}
+            aria-label={t('Cerrar sesión')}
             className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
           >
             <LogOut className="size-4" />
@@ -132,14 +132,12 @@ function WorkerPage() {
 
       {/* UID */}
       <div className="rounded-card border border-hairline bg-surface p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('El meu codi')}
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Mi código')}</p>
         <button
           type="button"
           onClick={() => {
             navigator.clipboard?.writeText(w.worker.uid);
-            toast.success(tx('Copiat'));
+            toast.success(tx('Copiado'));
           }}
           className="mt-1 flex items-center gap-2"
         >
@@ -147,14 +145,14 @@ function WorkerPage() {
           <Copy className="size-4 text-muted" />
         </button>
         <p className="mt-1 text-sm text-muted">
-          {t('Comparteix aquest codi perquè un saló t’afegeixi')}
+          {t('Comparte este código para que un salón te añada')}
         </p>
       </div>
 
       {/* salons */}
-      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('Els meus salons')}</h2>
+      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('Mis salones')}</h2>
       {w.salons.length === 0 ? (
-        <p className="text-[15px] text-muted">{t('Encara no estàs en cap saló')}</p>
+        <p className="text-[15px] text-muted">{t('Aún no estás en ningún salón')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {w.salons.map((s) => (
@@ -163,7 +161,7 @@ function WorkerPage() {
               className="flex items-center justify-between rounded-card border border-hairline bg-surface p-3"
             >
               <span className="text-[15px] font-medium">{s.salonName}</span>
-              {!s.isActive ? <span className="text-sm text-muted">{t('Inactiu')}</span> : null}
+              {!s.isActive ? <span className="text-sm text-muted">{t('Inactivo')}</span> : null}
             </div>
           ))}
         </div>
@@ -174,7 +172,7 @@ function WorkerPage() {
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder={t('Codi d’invitació')}
+          placeholder={t('Código de invitación')}
           className="h-11 min-w-0 flex-1 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
         />
         <Button
@@ -184,14 +182,14 @@ function WorkerPage() {
           className="shrink-0"
           disabled={join.isPending}
         >
-          {t('Uneix-te')}
+          {t('Unirme')}
         </Button>
       </form>
 
       {/* agenda */}
-      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('La meva agenda')}</h2>
+      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('Mi agenda')}</h2>
       {upcoming.length === 0 ? (
-        <p className="text-[15px] text-muted">{t('Cap cita')}</p>
+        <p className="text-[15px] text-muted">{t('Sin citas')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {upcoming.map((b) => (
@@ -216,12 +214,12 @@ function WorkerPage() {
       )}
 
       {/* profile */}
-      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('El meu perfil')}</h2>
+      <h2 className="mt-6 mb-2 font-display text-lg font-bold">{t('Mi perfil')}</h2>
       <div className="flex flex-col gap-2 pb-8">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={t('Nom')}
+          placeholder={t('Nombre')}
           className="h-12 w-full rounded-xl border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
         />
         <Button
@@ -230,7 +228,7 @@ function WorkerPage() {
           disabled={saveName.isPending}
           onClick={() => saveName.mutate()}
         >
-          {t('Desa')}
+          {t('Guardar')}
         </Button>
       </div>
     </main>

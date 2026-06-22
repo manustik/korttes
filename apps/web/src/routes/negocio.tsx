@@ -23,7 +23,7 @@ function NegocioLanding() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            aria-label={t('Enrere')}
+            aria-label={t('Atrás')}
             className="-ml-1 flex size-8 items-center justify-center rounded-full text-surface/70 transition-colors hover:text-surface"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -45,7 +45,7 @@ function NegocioLanding() {
         <motion.div {...rise} transition={{ duration: 0.5 }} className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
           <span className="font-display text-xs font-bold uppercase tracking-[0.14em] text-muted">
-            {t('AGENDA PER A BARBERS')}
+            {t('AGENDA PARA BARBERÍAS')}
           </span>
         </motion.div>
 
@@ -54,11 +54,11 @@ function NegocioLanding() {
           transition={{ duration: 0.5, delay: 0.06 }}
           className="mt-4 font-display text-[clamp(2.75rem,15vw,3.5rem)] font-bold uppercase leading-[0.92] tracking-tight"
         >
-          {t('LA TEVA')}
+          {t('TU')}
           <br />
           <span className="text-lime">{t('AGENDA,')}</span>
           <br />
-          {t('SEMPRE PLENA')}
+          {t('SIEMPRE LLENA')}
         </motion.h1>
 
         <motion.p
@@ -66,7 +66,7 @@ function NegocioLanding() {
           transition={{ duration: 0.5, delay: 0.12 }}
           className="mt-6 max-w-xs text-[15px] leading-relaxed text-muted"
         >
-          {t('Reserves online 24/7 i recordatoris automàtics. Sense comissions.')}
+          {t('Reservas online 24/7 y recordatorios automáticos. Sin comisiones.')}
         </motion.p>
       </section>
 
@@ -79,13 +79,13 @@ function NegocioLanding() {
           to="/register"
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold tracking-tight text-on-lime transition-[filter] hover:brightness-95"
         >
-          {t('Crea el teu compte')}
+          {t('Crea tu cuenta')}
         </Link>
         <Link
           to="/login"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
         >
-          {t('Entra')}
+          {t('Entrar')}
         </Link>
       </motion.footer>
     </main>

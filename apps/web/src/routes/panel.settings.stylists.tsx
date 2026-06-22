@@ -33,7 +33,7 @@ function StylistsPage() {
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['stylists'] });
-  const onError = () => toast.error(tx('No s’ha pogut desar'));
+  const onError = () => toast.error(tx('No se ha podido guardar'));
 
   const addByUid = useMutation({
     mutationFn: (code: string) =>
@@ -41,11 +41,12 @@ function StylistsPage() {
     onSuccess: () => {
       setUid('');
       invalidate();
-      toast.success(tx('Afegit a l’equip'));
+      toast.success(tx('Añadido al equipo'));
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 404) toast.error(tx('UID no trobat'));
-      else if (err instanceof ApiError && err.status === 409) toast.error(tx('Ja és al teu equip'));
+      if (err instanceof ApiError && err.status === 404) toast.error(tx('UID no encontrado'));
+      else if (err instanceof ApiError && err.status === 409)
+        toast.error(tx('Ya está en tu equipo'));
       else onError();
     },
   });
@@ -56,7 +57,7 @@ function StylistsPage() {
   function copyInvite() {
     if (inviteLink) {
       navigator.clipboard?.writeText(inviteLink);
-      toast.success(tx('Enllaç copiat'));
+      toast.success(tx('Enlace copiado'));
     }
   }
 
@@ -99,11 +100,11 @@ function StylistsPage() {
 
   return (
     <main className="safe-top px-5 pb-8">
-      <SettingsHeader title={t('Equip')} />
+      <SettingsHeader title={t('Equipo')} />
 
       <form onSubmit={onAdd} className="mb-3 flex gap-2">
         <Input
-          placeholder={t('Nom')}
+          placeholder={t('Nombre')}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
         />
@@ -113,14 +114,14 @@ function StylistsPage() {
           className="h-12 shrink-0"
         >
           <Plus className="size-4" />
-          {t('Afegeix')}
+          {t('Añadir')}
         </Button>
       </form>
 
       {/* Add a worker that already has a korttes account, by their UID. */}
       <form onSubmit={onAddUid} className="mb-3 flex gap-2">
         <Input
-          placeholder={t('Codi del treballador (UID)')}
+          placeholder={t('Código del trabajador (UID)')}
           value={uid}
           onChange={(e) => setUid(e.target.value.toUpperCase())}
         />
@@ -130,17 +131,17 @@ function StylistsPage() {
           disabled={!uid.trim() || addByUid.isPending}
           className="h-12 shrink-0"
         >
-          {t('Afegeix')}
+          {t('Añadir')}
         </Button>
       </form>
 
       {/* Invitation link for a worker who doesn't have an account yet. */}
       <div className="mb-5 rounded-card border border-hairline bg-surface p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('Enllaç d’invitació')}
+          {t('Enlace de invitación')}
         </p>
         <p className="mb-2 mt-0.5 text-sm text-muted">
-          {t('Envia’l a un treballador perquè s’uneixi al teu equip.')}
+          {t('Envíaselo a un trabajador para que se una a tu equipo.')}
         </p>
         <button
           type="button"
@@ -148,7 +149,7 @@ function StylistsPage() {
           className="flex w-full items-center justify-between gap-2 rounded-chip border border-hairline px-3 py-2 text-left"
         >
           <span className="truncate text-sm text-muted">{inviteLink ?? '…'}</span>
-          <span className="shrink-0 text-sm font-semibold text-ink">{t('Copia')}</span>
+          <span className="shrink-0 text-sm font-semibold text-ink">{t('Copiar')}</span>
         </button>
       </div>
 
@@ -156,7 +157,7 @@ function StylistsPage() {
         <PageLoader />
       ) : stylists.length === 0 ? (
         <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-          {t('Encara no tens equip')}
+          {t('Aún no tienes equipo')}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
@@ -174,12 +175,12 @@ function StylistsPage() {
                 <p className={cn('text-[15px] font-medium', !s.isActive && 'text-muted')}>
                   {s.name}
                 </p>
-                <p className="text-xs text-muted">{s.isActive ? t('Actiu') : t('Inactiu')}</p>
+                <p className="text-xs text-muted">{s.isActive ? t('Activo') : t('Inactivo')}</p>
               </div>
               <Link
                 to="/panel/settings/stylists/$id/hours"
                 params={{ id: s.id }}
-                aria-label={t('Horari')}
+                aria-label={t('Horario')}
                 className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-paper-soft hover:text-ink"
               >
                 <Clock className="size-4" />
@@ -203,9 +204,9 @@ function StylistsPage() {
               </button>
               <button
                 type="button"
-                aria-label={t('Elimina')}
+                aria-label={t('Eliminar')}
                 onClick={() => {
-                  if (window.confirm(`${t('Elimina')}: ${s.name}?`)) deleteMutation.mutate(s.id);
+                  if (window.confirm(`${t('Eliminar')}: ${s.name}?`)) deleteMutation.mutate(s.id);
                 }}
                 className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
               >

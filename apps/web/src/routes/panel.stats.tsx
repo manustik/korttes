@@ -78,51 +78,51 @@ function StatsPage() {
   return (
     <main className="safe-top px-5 pb-4">
       <header className="py-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Resum')}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Resumen')}</h1>
       </header>
 
       <div className="grid grid-cols-2 gap-3">
         <KpiCard
-          label={t('Avui')}
+          label={t('Hoy')}
           value={eur(s.today.revenueCents)}
-          sub={`${s.today.bookings} ${t('Cites')}`}
+          sub={`${s.today.bookings} ${t('Citas')}`}
         />
-        <KpiCard label={t('Tiquet mitjà')} value={eur(s.avgTicketCents)} />
+        <KpiCard label={t('Ticket medio')} value={eur(s.avgTicketCents)} />
       </div>
 
       <Card className="mt-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('Aquesta setmana')}
+          {t('Esta semana')}
         </p>
         <div className="mt-2 flex gap-8">
-          <Metric value={s.week.booked} label={t('Agendades')} />
-          <Metric value={s.week.done} label={t('Realitzades')} />
+          <Metric value={s.week.booked} label={t('Agendadas')} />
+          <Metric value={s.week.done} label={t('Realizadas')} />
         </div>
       </Card>
 
       <Card className="mt-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('Últims 30 dies')}
+          {t('Últimos 30 días')}
         </p>
         <div className="mt-2 flex gap-8">
-          <Metric value={s.last30.cancelled} label={t('Cancel·lacions')} />
-          <Metric value={s.last30.noShows} label={t('Absències')} />
-          <Metric value={`${s.last30.noShowRate}%`} label={t('% absències')} />
+          <Metric value={s.last30.cancelled} label={t('Cancelaciones')} />
+          <Metric value={s.last30.noShows} label={t('Ausencias')} />
+          <Metric value={`${s.last30.noShowRate}%`} label={t('% ausencias')} />
         </div>
       </Card>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <KpiCard
-          label={t('Clients recurrents')}
+          label={t('Clientes recurrentes')}
           value={s.clients.returning}
           sub={`${recurrentPct}%`}
         />
-        <KpiCard label={t('Clients nous')} value={s.clients.new} />
+        <KpiCard label={t('Clientes nuevos')} value={s.clients.new} />
       </div>
 
       <Card className="mt-3">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('Evolució mensual')}
+          {t('Evolución mensual')}
         </p>
         <BarChart
           data={s.monthly.map((m) => ({ date: m.month, value: m.revenueCents }))}
@@ -133,7 +133,7 @@ function StatsPage() {
       <Card className="mt-3">
         <div className="mb-3 flex items-baseline justify-between">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {t('Hores punta')}
+            {t('Horas punta')}
           </p>
           {peakHour !== null ? (
             <p className="text-sm font-medium text-ink tabular-nums">{peakHour}h</p>
@@ -145,14 +145,14 @@ function StatsPage() {
       {s.byStylist.length > 0 ? (
         <div className="mt-3">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-            {t('Rendiment per empleat')}
+            {t('Rendimiento por empleado')}
           </p>
           <Table>
             <thead>
               <tr>
-                <Th>{t('Empleat')}</Th>
-                <Th className="text-right">{t('Agendades')}</Th>
-                <Th className="text-right">{t('Realitzades')}</Th>
+                <Th>{t('Empleado')}</Th>
+                <Th className="text-right">{t('Agendadas')}</Th>
+                <Th className="text-right">{t('Realizadas')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -170,29 +170,29 @@ function StatsPage() {
 
       <div className="mt-3">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          {t('Totals')}
+          {t('Totales')}
         </p>
         <Table>
           <thead>
             <tr>
               <Th />
-              <Th className="text-right">{t('Aquest any')}</Th>
-              <Th className="text-right">{t('Històric')}</Th>
+              <Th className="text-right">{t('Este año')}</Th>
+              <Th className="text-right">{t('Histórico')}</Th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <Td className="font-medium">{t('Facturació')}</Td>
+              <Td className="font-medium">{t('Facturación')}</Td>
               <Td className="text-right tabular-nums">{eur(s.totals.ytd.revenueCents)}</Td>
               <Td className="text-right tabular-nums">{eur(s.totals.all.revenueCents)}</Td>
             </tr>
             <tr>
-              <Td className="font-medium">{t('Realitzades')}</Td>
+              <Td className="font-medium">{t('Realizadas')}</Td>
               <Td className="text-right tabular-nums">{s.totals.ytd.done}</Td>
               <Td className="text-right tabular-nums">{s.totals.all.done}</Td>
             </tr>
             <tr>
-              <Td className="font-medium">{t('Cancel·lacions')}</Td>
+              <Td className="font-medium">{t('Cancelaciones')}</Td>
               <Td className="text-right tabular-nums">{s.totals.ytd.cancelled}</Td>
               <Td className="text-right tabular-nums">{s.totals.all.cancelled}</Td>
             </tr>

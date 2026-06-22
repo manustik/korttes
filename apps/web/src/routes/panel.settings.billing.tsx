@@ -62,8 +62,8 @@ function BillingPage() {
 
   // Feedback on return from the Redsys hosted page.
   useEffect(() => {
-    if (paid === '1') toast.success(tx('Pagament rebut, activant la subscripció…'));
-    if (paid === '0') toast.error(tx('El pagament no s’ha completat'));
+    if (paid === '1') toast.success(tx('Pago recibido, activando la suscripción…'));
+    if (paid === '0') toast.error(tx('El pago no se ha completado'));
     if (paid) {
       const timer = setTimeout(() => navigate({ search: {}, replace: true }), 8000);
       return () => clearTimeout(timer);
@@ -73,22 +73,22 @@ function BillingPage() {
   const checkoutMutation = useMutation({
     mutationFn: () => billingApi<RedsysForm>('/checkout', { method: 'POST' }),
     onSuccess: (form) => postToRedsys(form),
-    onError: () => toast.error(tx('No s’ha pogut iniciar el pagament')),
+    onError: () => toast.error(tx('No se ha podido iniciar el pago')),
   });
 
   const cancelMutation = useMutation({
     mutationFn: () => billingApi('/cancel', { method: 'POST' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['billing'] });
-      toast.success(tx('Subscripció cancel·lada'));
+      toast.success(tx('Suscripción cancelada'));
     },
-    onError: () => toast.error(tx('Hi ha hagut un error')),
+    onError: () => toast.error(tx('Ha habido un error')),
   });
 
   if (billingQuery.isLoading) {
     return (
       <main className="safe-top px-5">
-        <SettingsHeader title={t('Subscripció')} />
+        <SettingsHeader title={t('Suscripción')} />
         <PageLoader />
       </main>
     );
@@ -105,18 +105,18 @@ function BillingPage() {
 
   const STATUS_BADGE: Record<BillingStatus['status'], { label: string; cls: string }> = {
     active: { label: t('Activa'), cls: 'bg-lime text-on-lime' },
-    past_due: { label: t('Pagament pendent'), cls: 'bg-danger-soft text-danger' },
-    canceled: { label: t('Cancel·lada'), cls: 'bg-paper-soft text-muted' },
-    none: { label: t('Sense subscripció'), cls: 'bg-paper-soft text-muted' },
+    past_due: { label: t('Pago pendiente'), cls: 'bg-danger-soft text-danger' },
+    canceled: { label: t('Cancelada'), cls: 'bg-paper-soft text-muted' },
+    none: { label: t('Sin suscripción'), cls: 'bg-paper-soft text-muted' },
   };
 
   return (
     <main className="safe-top px-5 pb-8">
-      <SettingsHeader title={t('Subscripció')} />
+      <SettingsHeader title={t('Suscripción')} />
 
       {b && !b.enabled ? (
         <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-          {t('Els pagaments encara no estan configurats')}
+          {t('Los pagos aún no están configurados')}
         </p>
       ) : b ? (
         <div className="flex flex-col gap-5">
@@ -128,7 +128,7 @@ function BillingPage() {
               <span className="text-sm text-muted">{t('/mes')}</span>
             </div>
             <p className="mt-1 text-sm text-muted">
-              {t('Peluqueros i reserves il·limitats, recordatoris inclosos')}
+              {t('Peluqueros y reservas ilimitados, recordatorios incluidos')}
             </p>
             <div className="mt-4 flex items-center gap-2">
               <span
@@ -149,8 +149,8 @@ function BillingPage() {
             {periodEnd ? (
               <p className="mt-3 text-sm text-muted">
                 {b.status === 'canceled'
-                  ? `${t('Accés fins al')} ${periodEnd}`
-                  : `${t('Pròxim cobrament')}: ${periodEnd}`}
+                  ? `${t('Acceso hasta el')} ${periodEnd}`
+                  : `${t('Próximo cobro')}: ${periodEnd}`}
               </p>
             ) : null}
           </div>
@@ -160,12 +160,12 @@ function BillingPage() {
               variant="danger"
               disabled={cancelMutation.isPending}
               onClick={() => {
-                if (window.confirm(tx('Segur que vols cancel·lar la subscripció?'))) {
+                if (window.confirm(tx('¿Seguro que quieres cancelar la suscripción?'))) {
                   cancelMutation.mutate();
                 }
               }}
             >
-              {t('Cancel·la la subscripció')}
+              {t('Cancelar la suscripción')}
             </Button>
           ) : (
             <Button
@@ -174,10 +174,10 @@ function BillingPage() {
               onClick={() => checkoutMutation.mutate()}
             >
               {checkoutMutation.isPending
-                ? t('Redirigint…')
+                ? t('Redirigiendo…')
                 : b.status === 'past_due'
-                  ? t('Actualitza el pagament')
-                  : t('Subscriu-te')}
+                  ? t('Actualizar el pago')
+                  : t('Suscríbete')}
             </Button>
           )}
         </div>

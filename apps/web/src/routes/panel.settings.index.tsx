@@ -20,12 +20,12 @@ export const Route = createFileRoute('/panel/settings/')({
 
 const ITEMS = [
   { to: '/panel/settings/profile', label: 'Perfil', icon: Store },
-  { to: '/panel/settings/hours', label: 'Horari', icon: Clock },
-  { to: '/panel/settings/stylists', label: 'Equip', icon: Users },
-  { to: '/panel/settings/services', label: 'Serveis', icon: Scissors },
-  { to: '/panel/settings/festivos', label: 'Festius', icon: CalendarOff },
-  { to: '/panel/settings/protection', label: 'Protecció', icon: Shield },
-  { to: '/panel/settings/billing', label: 'Subscripció', icon: CreditCard },
+  { to: '/panel/settings/hours', label: 'Horario', icon: Clock },
+  { to: '/panel/settings/stylists', label: 'Equipo', icon: Users },
+  { to: '/panel/settings/services', label: 'Servicios', icon: Scissors },
+  { to: '/panel/settings/festivos', label: 'Festivos', icon: CalendarOff },
+  { to: '/panel/settings/protection', label: 'Protección', icon: Shield },
+  { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },
 ] as const;
 
 function SettingsIndexPage() {
@@ -40,7 +40,7 @@ function SettingsIndexPage() {
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Ajustos')}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t('Ajustes')}</h1>
         <LangToggle />
       </header>
 
@@ -66,7 +66,7 @@ function SettingsIndexPage() {
         className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-hairline py-3 text-[15px] font-medium text-muted transition-colors hover:bg-paper-soft"
       >
         <LogOut className="size-4" />
-        {t('Tanca la sessió')}
+        {t('Cerrar sesión')}
       </button>
     </main>
   );

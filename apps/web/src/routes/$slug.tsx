@@ -20,7 +20,7 @@ export const Route = createFileRoute('/$slug')({
   component: BookingWizardPage,
 });
 
-const STEP_TITLES = ['Tria un servei', 'Tria dia i hora', 'Amb qui?', 'Les teves dades'] as const;
+const STEP_TITLES = ['Elige un servicio', 'Elige día y hora', '¿Con quién?', 'Tus datos'] as const;
 
 function BookingWizardPage() {
   const { slug } = Route.useParams();
@@ -87,11 +87,11 @@ function BookingWizardPage() {
     },
     onError: (err) => {
       if (!(err instanceof ApiError)) {
-        toast.error(tx('Hi ha hagut un error'));
+        toast.error(tx('Ha habido un error'));
         return;
       }
       if (err.status === 409 && err.message !== 'too_many_active') {
-        toast.error(tx('Aquesta hora ja no està disponible'));
+        toast.error(tx('Esta hora ya no está disponible'));
         setTime(null);
         setStylistId(null);
         setStep(1);
@@ -100,17 +100,17 @@ function BookingWizardPage() {
         // session expired between login and confirm → show the login prompt again
         setAuthed(false);
       } else if (err.status === 409) {
-        toast.error(tx('Ja tens el màxim de cites reservades'));
+        toast.error(tx('Ya tienes el máximo de citas reservadas'));
       } else if (err.status === 400 && err.message === 'no_same_day') {
-        toast.error(tx('Aquest saló no permet reservar per avui'));
+        toast.error(tx('Este salón no permite reservar para hoy'));
       } else if (err.status === 403) {
         toast.error(
           err.message && err.message !== 'blocked'
             ? err.message
-            : tx('No pots reservar en línia en aquest saló'),
+            : tx('No puedes reservar online en este salón'),
         );
       } else {
-        toast.error(tx('Hi ha hagut un error'));
+        toast.error(tx('Ha habido un error'));
       }
     },
   });
@@ -120,7 +120,7 @@ function BookingWizardPage() {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="font-display text-5xl font-bold">404</p>
-        <p className="text-muted">{tx('No hem trobat aquesta reserva')}</p>
+        <p className="text-muted">{tx('No hemos encontrado esta reserva')}</p>
       </main>
     );
   }
@@ -172,7 +172,7 @@ function BookingWizardPage() {
           {step > 0 ? (
             <button
               type="button"
-              aria-label={t('Enrere')}
+              aria-label={t('Atrás')}
               onClick={() => setStep(step - 1)}
               className="-ml-1 flex size-8 items-center justify-center rounded-full hover:bg-paper-soft"
             >
@@ -193,7 +193,7 @@ function BookingWizardPage() {
         </div>
         <h2 className="mt-3 font-display text-xl font-bold tracking-tight">
           {step === 3 && authed === false
-            ? t('Inicia sessió per confirmar')
+            ? t('Inicia sesión para confirmar')
             : t(STEP_TITLES[step] ?? '')}
         </h2>
       </header>
@@ -278,7 +278,7 @@ function BookingWizardPage() {
                 </div>
               ) : (availabilityQuery.data?.slots.length ?? 0) === 0 ? (
                 <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-                  {t('No hi ha hores disponibles')}
+                  {t('No hay horas disponibles')}
                 </p>
               ) : (
                 <div className="grid grid-cols-4 gap-2">
@@ -309,7 +309,7 @@ function BookingWizardPage() {
                 <li>
                   <StylistOption
                     selected={stylistId === null}
-                    name={t('Qualsevol')}
+                    name={t('Cualquiera')}
                     initial="✦"
                     onClick={() => setStylistId(null)}
                   />
@@ -333,7 +333,7 @@ function BookingWizardPage() {
           ) : authed === false ? (
             <div className="flex flex-col gap-5">
               <p className="text-[15px] text-muted">
-                {t('Per reservar necessites un compte. És ràpid amb Google.')}
+                {t('Para reservar necesitas una cuenta. Es rápido con Google.')}
               </p>
               <GoogleSignInButton onSignedIn={() => setAuthed(true)} />
               <p className="text-center text-sm text-muted">
@@ -342,25 +342,25 @@ function BookingWizardPage() {
                   search={{ next: `/${slug}` }}
                   className="font-bold text-ink underline underline-offset-2"
                 >
-                  {t('o entra amb correu')}
+                  {t('o entra con email')}
                 </Link>
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
               <Field
-                label={t('Nom')}
+                label={t('Nombre')}
                 required
                 autoComplete="name"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
               />
               <Field
-                label={t('Telèfon')}
+                label={t('Teléfono')}
                 type="tel"
                 required
                 autoComplete="tel"
-                hint={t('Hi enviarem un SMS amb l’enllaç per gestionar la cita')}
+                hint={t('Te enviaremos un SMS con el enlace para gestionar la cita')}
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
               />
@@ -399,15 +399,15 @@ function BookingWizardPage() {
           >
             {step === 3 ? (
               bookMutation.isPending ? (
-                t('Reservant…')
+                t('Reservando…')
               ) : (
                 <>
                   <Check className="size-5" />
-                  {t('Confirma la reserva')}
+                  {t('Confirmar la reserva')}
                 </>
               )
             ) : (
-              t('Següent')
+              t('Siguiente')
             )}
           </Button>
         </div>

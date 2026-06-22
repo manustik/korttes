@@ -137,11 +137,9 @@ export function InstallPrompt() {
           <div className="flex items-center gap-3 p-3.5">
             <AppMark />
             <div className="min-w-0 flex-1">
-              <p className="font-display text-sm font-bold leading-tight">
-                {t('Instal·la korttes')}
-              </p>
+              <p className="font-display text-sm font-bold leading-tight">{t('Instala korttes')}</p>
               <p className="truncate text-xs text-paper/60">
-                {t('Reserva més ràpid des de la teva pantalla d’inici')}
+                {t('Reserva más rápido desde tu pantalla de inicio')}
               </p>
             </div>
             <button
@@ -149,7 +147,7 @@ export function InstallPrompt() {
               onClick={install}
               className="shrink-0 rounded-pill bg-lime px-4 py-2 font-display text-sm font-bold text-on-lime"
             >
-              {t('Instal·la')}
+              {t('Instalar')}
             </button>
             <CloseButton onClick={dismiss} />
           </div>
@@ -160,21 +158,21 @@ export function InstallPrompt() {
             <div className="flex items-center gap-3">
               <AppMark />
               <p className="flex-1 font-display text-sm font-bold leading-tight">
-                {t('Instal·la-la al teu iPhone')}
+                {t('Instálala en tu iPhone')}
               </p>
               <CloseButton onClick={dismiss} />
             </div>
             <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm text-paper/80">
-              {t('Prem')}
+              {t('Pulsa')}
               <ShareIcon />
-              {t('i tria «Afegeix a la pantalla d’inici»')}
+              {t('y elige «Añadir a pantalla de inicio»')}
             </p>
             <button
               type="button"
               onClick={dismiss}
               className="mt-3 w-full rounded-pill border border-hairline-dark py-2 font-display text-sm font-bold text-paper"
             >
-              {t('Entesos')}
+              {t('Entendido')}
             </button>
           </div>
         ) : null}
@@ -184,21 +182,21 @@ export function InstallPrompt() {
             <div className="flex items-center gap-3">
               <AppMark />
               <p className="flex-1 font-display text-sm font-bold leading-tight">
-                {t('Obre korttes a Safari per instal·lar-la')}
+                {t('Abre korttes en Safari para instalarla')}
               </p>
               <CloseButton onClick={dismiss} />
             </div>
             <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm text-paper/80">
-              {t('Prem')}
+              {t('Pulsa')}
               <DotsIcon />
-              {t('i tria «Obre a Safari»')}
+              {t('y elige «Abrir en Safari»')}
             </p>
             <button
               type="button"
               onClick={dismiss}
               className="mt-3 w-full rounded-pill border border-hairline-dark py-2 font-display text-sm font-bold text-paper"
             >
-              {t('Entesos')}
+              {t('Entendido')}
             </button>
           </div>
         ) : null}

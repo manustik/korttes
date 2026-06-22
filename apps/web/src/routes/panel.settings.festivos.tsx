@@ -37,7 +37,7 @@ function FestivosPage() {
       qc.invalidateQueries({ queryKey: ['closures'] });
       setDate('');
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
   const remove = useMutation({
     mutationFn: (id: string) => adminApi(`/closures/${id}`, { method: 'DELETE' }),
@@ -48,7 +48,7 @@ function FestivosPage() {
 
   return (
     <main className="safe-top px-5 pb-8">
-      <SettingsHeader title={t('Festius')} />
+      <SettingsHeader title={t('Festivos')} />
 
       <div className="mb-5 flex gap-2">
         <input
@@ -63,7 +63,7 @@ function FestivosPage() {
           onClick={() => date && add.mutate(date)}
           className="shrink-0"
         >
-          {t('Afegeix')}
+          {t('Añadir')}
         </Button>
       </div>
 
@@ -71,7 +71,7 @@ function FestivosPage() {
         <PageLoader />
       ) : closures.length === 0 ? (
         <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-          {t('Cap dia festiu')}
+          {t('Sin días festivos')}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
@@ -87,7 +87,7 @@ function FestivosPage() {
               </span>
               <button
                 type="button"
-                aria-label={t('Elimina')}
+                aria-label={t('Eliminar')}
                 onClick={() => remove.mutate(cl.id)}
                 className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
               >

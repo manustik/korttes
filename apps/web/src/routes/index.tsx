@@ -30,9 +30,9 @@ function ChooserPage() {
           transition={{ duration: 0.5 }}
           className="font-display text-[clamp(2.5rem,13vw,3.25rem)] font-bold uppercase leading-[0.95] tracking-tight"
         >
-          {t('Reserves online')}
+          {t('Reservas online')}
           <br />
-          <span className="text-lime">{t('per a perruqueries')}</span>
+          <span className="text-lime">{t('para peluquerías')}</span>
         </motion.h1>
       </section>
 
@@ -41,24 +41,24 @@ function ChooserPage() {
         transition={{ duration: 0.5, delay: 0.16 }}
         className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
-        <p className="mb-1 text-[15px] text-muted">{t('Com vols començar?')}</p>
+        <p className="mb-1 text-[15px] text-muted">{t('¿Cómo quieres empezar?')}</p>
         <Link
           to="/negocio"
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold tracking-tight text-on-lime transition-[filter] hover:brightness-95"
         >
-          {t('Per al teu negoci')}
+          {t('Para tu negocio')}
         </Link>
         <Link
           to="/cliente"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
         >
-          {t('Vull reservar')}
+          {t('Quiero reservar')}
         </Link>
         <Link
           to="/trabajador"
           className="mt-1 text-center text-sm font-medium text-muted underline-offset-2 hover:text-surface hover:underline"
         >
-          {t('Soc treballador')}
+          {t('Soy trabajador')}
         </Link>
       </motion.footer>
     </main>

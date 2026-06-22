@@ -42,14 +42,14 @@ function HoursPage() {
       adminApi('/opening-hours', { method: 'PUT', body: JSON.stringify(weekDraftToDays(week)) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['opening-hours'] });
-      toast.success(tx('Canvis desats'));
+      toast.success(tx('Cambios guardados'));
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   return (
     <main className="safe-top px-5 pb-8">
-      <SettingsHeader title={t('Horari')} />
+      <SettingsHeader title={t('Horario')} />
       {hoursQuery.isLoading ? (
         <PageLoader />
       ) : (
@@ -61,7 +61,7 @@ function HoursPage() {
             onClick={() => saveMutation.mutate()}
             className="mt-5 w-full"
           >
-            {saveMutation.isPending ? t('Desant…') : t('Desa')}
+            {saveMutation.isPending ? t('Guardando…') : t('Guardar')}
           </Button>
         </>
       )}

@@ -65,14 +65,14 @@ function LoginPage() {
       <section className="flex flex-1 flex-col justify-center pb-16">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
           {isWorker
-            ? t('Accedeix com a treballador')
+            ? t('Accede como trabajador')
             : isClient
-              ? t('Accedeix a les teves reserves')
-              : t('Accedeix al teu panell')}
+              ? t('Accede a tus reservas')
+              : t('Accede a tu panel')}
         </h1>
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <Field
-            label={t('Correu electrònic')}
+            label={t('Correo electrónico')}
             type="email"
             autoComplete="email"
             required
@@ -80,7 +80,7 @@ function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
           <Field
-            label={t('Contrasenya')}
+            label={t('Contraseña')}
             type="password"
             autoComplete="current-password"
             required
@@ -88,19 +88,19 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <Button type="submit" size="lg" disabled={busy} className="mt-2">
-            {busy ? t('Entrant…') : t('Entra')}
+            {busy ? t('Entrando…') : t('Entrar')}
           </Button>
         </form>
         <AuthDivider />
         <GoogleSignInButton next={next} />
         <p className="mt-6 text-center text-sm text-muted">
-          {t('Encara no tens compte?')}{' '}
+          {t('¿Aún no tienes cuenta?')}{' '}
           <Link
             to="/register"
             search={next ? { next } : undefined}
             className="font-bold text-ink underline underline-offset-2"
           >
-            {t("Registra't")}
+            {t('Regístrate')}
           </Link>
         </p>
       </section>

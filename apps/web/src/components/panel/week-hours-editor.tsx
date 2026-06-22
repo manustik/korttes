@@ -156,7 +156,7 @@ export function WeekHoursEditor({
                       onChange={(e) => patch(weekday, { hasBreak: e.target.checked })}
                       className="size-4 accent-lime"
                     />
-                    {t('Descans')}
+                    {t('Descanso')}
                   </label>
                   {day.hasBreak ? (
                     <span className="flex items-center gap-2">
@@ -174,7 +174,7 @@ export function WeekHoursEditor({
                 </div>
               </div>
             ) : (
-              <span className="text-sm text-muted">{t('Tancat')}</span>
+              <span className="text-sm text-muted">{t('Cerrado')}</span>
             )}
           </div>
         );

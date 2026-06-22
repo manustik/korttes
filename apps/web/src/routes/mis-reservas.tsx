@@ -51,9 +51,9 @@ function MisReservasPage() {
     mutationFn: (id: string) => meApi(`/bookings/${id}/cancel`, { method: 'POST' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
-      toast.success(tx('Cita cancel·lada'));
+      toast.success(tx('Cita cancelada'));
     },
-    onError: () => toast.error(tx('No s’ha pogut desar')),
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   async function signOut() {
@@ -83,7 +83,7 @@ function MisReservasPage() {
           <button
             type="button"
             onClick={signOut}
-            aria-label={t('Tanca la sessió')}
+            aria-label={t('Cerrar sesión')}
             className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
           >
             <LogOut className="size-4" />
@@ -93,17 +93,17 @@ function MisReservasPage() {
 
       <section className="flex flex-1 flex-col pb-10">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
-          {t('Les meves reserves')}
+          {t('Mis reservas')}
         </h1>
 
         {all.length === 0 ? (
-          <p className="mt-8 text-[15px] text-muted">{t('Encara no tens cap cita')}</p>
+          <p className="mt-8 text-[15px] text-muted">{t('Aún no tienes ninguna cita')}</p>
         ) : (
           <div className="mt-8 flex flex-col gap-8">
             {upcoming.length > 0 ? (
               <div>
                 <h2 className="mb-3 font-display text-xs font-bold uppercase tracking-wide text-muted">
-                  {t('Properes')}
+                  {t('Próximas')}
                 </h2>
                 <div className="flex flex-col gap-3">
                   {upcoming.map((b) => (
@@ -111,7 +111,7 @@ function MisReservasPage() {
                       key={b.id}
                       booking={b}
                       onCancel={() => {
-                        if (window.confirm(t('Segur que vols cancel·lar la cita?')))
+                        if (window.confirm(t('¿Seguro que quieres cancelar la cita?')))
                           cancel.mutate(b.id);
                       }}
                     />
@@ -123,7 +123,7 @@ function MisReservasPage() {
             {past.length > 0 ? (
               <div>
                 <h2 className="mb-3 font-display text-xs font-bold uppercase tracking-wide text-muted">
-                  {t('Anteriors')}
+                  {t('Anteriores')}
                 </h2>
                 <div className="flex flex-col gap-3">
                   {past.map((b) => (
@@ -154,7 +154,7 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
           </p>
           <p className="mt-0.5 text-sm text-muted">
             {booking.service?.name}
-            {booking.stylist ? ` · ${t('amb')} ${booking.stylist.name}` : ''}
+            {booking.stylist ? ` · ${t('con')} ${booking.stylist.name}` : ''}
           </p>
         </div>
         {booking.service ? (
@@ -171,16 +171,16 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
           {formatTime(booking.startsAt, tz)}
         </p>
         {cancelled ? (
-          <span className="text-sm font-medium text-coral">{t('Cancel·lada')}</span>
+          <span className="text-sm font-medium text-coral">{t('Cancelada')}</span>
         ) : noShow ? (
-          <span className="text-sm font-medium text-coral">{t('Absència')}</span>
+          <span className="text-sm font-medium text-coral">{t('Ausencia')}</span>
         ) : onCancel ? (
           <button
             type="button"
             onClick={onCancel}
             className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
           >
-            {t('Cancel·la la reserva')}
+            {t('Cancelar la reserva')}
           </button>
         ) : null}
       </div>

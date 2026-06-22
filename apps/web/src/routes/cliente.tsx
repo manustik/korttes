@@ -27,7 +27,7 @@ function ClientePage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            aria-label={t('Enrere')}
+            aria-label={t('Atrás')}
             className="-ml-1 flex size-8 items-center justify-center rounded-full text-surface/70 transition-colors hover:text-surface"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -51,14 +51,14 @@ function ClientePage() {
           transition={{ duration: 0.5 }}
           className="font-display text-[clamp(2.25rem,11vw,2.875rem)] font-bold uppercase leading-[0.95] tracking-tight"
         >
-          {t('Reserva a la teva perruqueria en 30 segons')}
+          {t('Reserva en tu peluquería en 30 segundos')}
         </motion.h1>
         <motion.p
           {...rise}
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-4 text-[15px] text-muted"
         >
-          {t('Sense trucades ni esperes.')}
+          {t('Sin llamadas ni esperas.')}
         </motion.p>
 
         <motion.div
@@ -78,7 +78,7 @@ function ClientePage() {
             </svg>
           </span>
           <p className="text-[15px] leading-relaxed text-surface/90">
-            {t('Per reservar, obre l’enllaç o escaneja el QR de la teva perruqueria.')}
+            {t('Para reservar, abre el enlace o escanea el QR de tu peluquería.')}
           </p>
         </motion.div>
       </section>
@@ -88,23 +88,23 @@ function ClientePage() {
         transition={{ duration: 0.5, delay: 0.26 }}
         className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
-        <p className="text-sm text-muted">{t('Ja has reservat abans?')}</p>
+        <p className="text-sm text-muted">{t('¿Ya has reservado antes?')}</p>
         <Link
           to="/login"
           search={{ next: '/mis-reservas' }}
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold tracking-tight text-on-lime transition-[filter] hover:brightness-95"
         >
-          {t('Entra')}
+          {t('Entrar')}
         </Link>
         <Link
           to="/register"
           search={{ next: '/mis-reservas' }}
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
         >
-          {t('Crea el teu compte')}
+          {t('Crea tu cuenta')}
         </Link>
         <p className="mt-2 text-center text-sm text-muted">
-          {t('No tens l’enllaç? Demana’l a la teva perruqueria.')}
+          {t('¿No tienes el enlace? Pídeselo a tu peluquería.')}
         </p>
       </motion.footer>
     </main>

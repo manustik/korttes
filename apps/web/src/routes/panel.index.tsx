@@ -43,7 +43,7 @@ function AgendaPage() {
       qc.invalidateQueries({ queryKey: ['bookings', date] });
       setSheet(null);
     },
-    onError: () => toast.error(tx('Hi ha hagut un error')),
+    onError: () => toast.error(tx('Ha habido un error')),
   });
   const noShowMutation = useMutation({
     mutationFn: ({ id, value }: { id: string; value: boolean }) =>
@@ -52,7 +52,7 @@ function AgendaPage() {
       qc.invalidateQueries({ queryKey: ['bookings', date] });
       setSheet(null);
     },
-    onError: () => toast.error(tx('Hi ha hagut un error')),
+    onError: () => toast.error(tx('Ha habido un error')),
   });
 
   function setDate(next: string) {
@@ -79,7 +79,7 @@ function AgendaPage() {
               view === 'day' ? 'bg-ink text-paper' : 'text-muted',
             )}
           >
-            {t('Dia')}
+            {t('Día')}
           </button>
           <button
             type="button"
@@ -168,7 +168,7 @@ function DayGrid({
   if (stylists.length === 0) {
     return (
       <div className="px-5 py-14 text-center text-[15px] text-muted">
-        {t('Encara no tens equip')}
+        {t('Aún no tienes equipo')}
       </div>
     );
   }
@@ -361,7 +361,7 @@ function BookingSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <button
         type="button"
-        aria-label={t('Tanca')}
+        aria-label={t('Cierra')}
         onClick={onClose}
         className="absolute inset-0 bg-ink/40"
       />
@@ -369,7 +369,7 @@ function BookingSheet({
         <button
           type="button"
           onClick={onClose}
-          aria-label={t('Tanca')}
+          aria-label={t('Cierra')}
           className="absolute right-4 top-4 text-muted hover:text-ink"
         >
           <X className="size-5" />
@@ -396,7 +396,7 @@ function BookingSheet({
               onClick={onCancel}
               className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
             >
-              {t('Cancel·la la cita')}
+              {t('Cancelar la cita')}
             </button>
           ) : booking.status === 'no_show' ? (
             <button
@@ -404,7 +404,7 @@ function BookingSheet({
               onClick={() => onNoShow(false)}
               className="h-11 rounded-full border border-hairline text-[15px] font-medium text-muted hover:bg-paper-soft"
             >
-              {t('Desfés')}
+              {t('Deshacer')}
             </button>
           ) : booking.status === 'confirmed' ? (
             <button
@@ -412,7 +412,7 @@ function BookingSheet({
               onClick={() => onNoShow(true)}
               className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
             >
-              {t('No s’ha presentat')}
+              {t('No se presentó')}
             </button>
           ) : null}
         </div>

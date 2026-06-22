@@ -45,7 +45,7 @@ function ManageBookingPage() {
       setConfirming(false);
       queryClient.invalidateQueries({ queryKey: ['booking', token] });
     },
-    onError: () => toast.error(tx('Hi ha hagut un error')),
+    onError: () => toast.error(tx('Ha habido un error')),
   });
 
   // Drive the document theme before any early return (rules of hooks). Only
@@ -65,7 +65,7 @@ function ManageBookingPage() {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="font-display text-5xl font-bold">404</p>
-        <p className="text-muted">{tx('No hem trobat aquesta reserva')}</p>
+        <p className="text-muted">{tx('No hemos encontrado esta reserva')}</p>
       </main>
     );
   }
@@ -107,15 +107,15 @@ function ManageBookingPage() {
               <Check className="size-8" strokeWidth={3} />
             </span>
             <h1 className="font-display text-4xl font-bold uppercase tracking-tight">
-              {t('Reserva confirmada!')}
+              {t('¡Reserva confirmada!')}
             </h1>
             <p className="max-w-xs text-sm text-muted">
-              {t('Guarda aquest enllaç per veure o cancel·lar la teva cita')}
+              {t('Guarda este enlace para ver o cancelar tu cita')}
             </p>
           </motion.div>
         ) : (
           <h1 className="mb-6 text-center font-display text-3xl font-bold uppercase tracking-tight">
-            {cancelled ? t('Cita cancel·lada') : t('La teva cita')}
+            {cancelled ? t('Cita cancelada') : t('Tu cita')}
           </h1>
         )}
 
@@ -171,7 +171,7 @@ function ManageBookingPage() {
                 <div>
                   <dd className="text-[15px] font-medium">{booking.service.name}</dd>
                   <dd className="text-sm text-muted">
-                    {booking.stylist ? `${t('amb')} ${booking.stylist.name} · ` : ''}
+                    {booking.stylist ? `${t('con')} ${booking.stylist.name} · ` : ''}
                     {formatPrice(booking.service.priceCents)}
                   </dd>
                 </div>
@@ -181,11 +181,11 @@ function ManageBookingPage() {
 
           {cancelled ? (
             <p className="mt-4 rounded-chip bg-coral-soft px-3 py-2 text-center text-sm font-bold text-coral">
-              {t('Cancel·lada')}
+              {t('Cancelada')}
             </p>
           ) : past ? (
             <p className="mt-4 rounded-chip bg-paper-soft px-3 py-2 text-center text-sm text-muted">
-              {t('Aquesta cita ja ha passat')}
+              {t('Esta cita ya ha pasado')}
             </p>
           ) : null}
         </motion.article>
@@ -200,7 +200,7 @@ function ManageBookingPage() {
                 )}
               >
                 <p className="text-center text-[15px] font-medium">
-                  {t('Segur que vols cancel·lar la cita?')}
+                  {t('¿Seguro que quieres cancelar la cita?')}
                 </p>
                 <div className="flex gap-2.5">
                   <Button
@@ -211,7 +211,7 @@ function ManageBookingPage() {
                     )}
                     onClick={() => setConfirming(false)}
                   >
-                    {t('No, torna')}
+                    {t('No, volver')}
                   </Button>
                   <Button
                     variant="danger"
@@ -219,13 +219,13 @@ function ManageBookingPage() {
                     disabled={cancelMutation.isPending}
                     onClick={() => cancelMutation.mutate()}
                   >
-                    {t('Sí, cancel·la')}
+                    {t('Sí, cancelar')}
                   </Button>
                 </div>
               </div>
             ) : (
               <Button variant="danger" className="w-full" onClick={() => setConfirming(true)}>
-                {t('Cancel·la la reserva')}
+                {t('Cancelar la reserva')}
               </Button>
             )}
           </div>
@@ -237,7 +237,7 @@ function ManageBookingPage() {
             params={{ slug: booking.salon.slug }}
             className="mt-5 flex h-12 items-center justify-center rounded-full bg-lime font-display font-bold tracking-tight text-on-lime hover:brightness-95"
           >
-            {t('Reserva una altra hora')}
+            {t('Reserva otra hora')}
           </Link>
         ) : null}
       </section>

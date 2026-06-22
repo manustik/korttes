@@ -34,7 +34,7 @@ function ServicesPage() {
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['services'] });
-  const onError = () => toast.error(tx('No s’ha pogut desar'));
+  const onError = () => toast.error(tx('No se ha podido guardar'));
 
   const setStylists = useMutation({
     mutationFn: ({ serviceId, stylistIds }: { serviceId: string; stylistIds: string[] }) =>
@@ -91,21 +91,21 @@ function ServicesPage() {
 
   return (
     <main className="safe-top px-5 pb-8">
-      <SettingsHeader title={t('Serveis')} />
+      <SettingsHeader title={t('Servicios')} />
 
       <form
         onSubmit={onAdd}
         className="mb-5 flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4"
       >
-        <Field label={t('Nom')} placeholder={t('Tall de cabell')}>
+        <Field label={t('Nombre')} placeholder={t('Corte de pelo')}>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={t('Tall de cabell')}
+            placeholder={t('Corte de pelo')}
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t('Durada (min)')}>
+          <Field label={t('Duración (min)')}>
             <select
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
@@ -118,7 +118,7 @@ function ServicesPage() {
               ))}
             </select>
           </Field>
-          <Field label={t('Preu (€)')}>
+          <Field label={t('Precio (€)')}>
             <Input
               inputMode="decimal"
               value={price}
@@ -132,7 +132,7 @@ function ServicesPage() {
           disabled={name.trim().length < 2 || !price.trim() || addMutation.isPending}
         >
           <Plus className="size-4" />
-          {t('Afegeix')}
+          {t('Añadir')}
         </Button>
       </form>
 
@@ -140,7 +140,7 @@ function ServicesPage() {
         <PageLoader />
       ) : services.length === 0 ? (
         <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-          {t('Encara no tens cap servei')}
+          {t('Aún no tienes ningún servicio')}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
@@ -176,9 +176,9 @@ function ServicesPage() {
                   </button>
                   <button
                     type="button"
-                    aria-label={t('Elimina')}
+                    aria-label={t('Eliminar')}
                     onClick={() => {
-                      if (window.confirm(`${t('Elimina')}: ${s.name}?`))
+                      if (window.confirm(`${t('Eliminar')}: ${s.name}?`))
                         deleteMutation.mutate(s.id);
                     }}
                     className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
@@ -191,7 +191,7 @@ function ServicesPage() {
                 {activeStylists.length > 1 ? (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     <ServiceChip
-                      label={t('Tots')}
+                      label={t('Todos')}
                       active={assigned.length === 0}
                       onClick={() => setStylists.mutate({ serviceId: s.id, stylistIds: [] })}
                     />

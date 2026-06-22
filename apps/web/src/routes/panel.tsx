@@ -33,11 +33,11 @@ function PanelLayout() {
             icon={<CalendarDays className="size-5" />}
             exact
           />
-          <TabLink to="/panel/stats" label={t('Resum')} icon={<BarChart3 className="size-5" />} />
-          <TabLink to="/panel/clients" label={t('Clients')} icon={<Users className="size-5" />} />
+          <TabLink to="/panel/stats" label={t('Resumen')} icon={<BarChart3 className="size-5" />} />
+          <TabLink to="/panel/clients" label={t('Clientes')} icon={<Users className="size-5" />} />
           <TabLink
             to="/panel/settings"
-            label={t('Ajustos')}
+            label={t('Ajustes')}
             icon={<Settings className="size-5" />}
           />
         </div>

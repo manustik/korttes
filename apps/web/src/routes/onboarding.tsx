@@ -93,10 +93,10 @@ function OnboardingPage() {
       navigate({ to: '/activate' }); // pay to activate before the panel unlocks
     } catch (err) {
       if (err instanceof ApiError && err.message === 'slug_taken') {
-        toast.error(t('Aquest enllaç ja està agafat'));
+        toast.error(t('Este enlace ya está cogido'));
         setStep(0);
       } else {
-        toast.error(t('Hi ha hagut un error'));
+        toast.error(t('Ha habido un error'));
       }
     } finally {
       setBusy(false);
@@ -135,10 +135,10 @@ function OnboardingPage() {
           {step === 0 ? (
             <>
               <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
-                {t('La teva perruqueria')}
+                {t('Tu peluquería')}
               </h1>
               <Field
-                label={t('Nom de la perruqueria')}
+                label={t('Nombre de la peluquería')}
                 required
                 value={name}
                 onChange={(e) => {
@@ -147,8 +147,8 @@ function OnboardingPage() {
                 }}
               />
               <Field
-                label={t('Enllaç públic')}
-                hint={`${window.location.origin}/${slug || '…'} — ${t('Els teus clients reservaran aquí')}`}
+                label={t('Enlace público')}
+                hint={`${window.location.origin}/${slug || '…'} — ${t('Tus clientes reservarán aquí')}`}
               >
                 <Input
                   value={slug}
@@ -159,12 +159,12 @@ function OnboardingPage() {
                 />
               </Field>
               <Field
-                label={t('Adreça')}
+                label={t('Dirección')}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
               <Field
-                label={t('Telèfon')}
+                label={t('Teléfono')}
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -173,31 +173,31 @@ function OnboardingPage() {
           ) : step === 1 ? (
             <>
               <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
-                {t('Horari setmanal')}
+                {t('Horario semanal')}
               </h1>
               <WeekHoursEditor value={week} onChange={setWeek} locale={currentLocale()} />
             </>
           ) : (
             <>
               <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
-                {t('Equip i serveis')}
+                {t('Equipo y servicios')}
               </h1>
               <Field
-                label={t('Primer perruquer/a')}
+                label={t('Primer peluquero/a')}
                 required
                 value={stylistName}
                 onChange={(e) => setStylistName(e.target.value)}
               />
               <div className="flex flex-col gap-4 rounded-card border border-hairline bg-surface p-4">
                 <Field
-                  label={t('Primer servei')}
+                  label={t('Primer servicio')}
                   required
-                  placeholder={t('Tall de cabell')}
+                  placeholder={t('Corte de pelo')}
                   value={serviceName}
                   onChange={(e) => setServiceName(e.target.value)}
                 />
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label={t('Durada (min)')}>
+                  <Field label={t('Duración (min)')}>
                     <select
                       value={serviceDuration}
                       onChange={(e) => setServiceDuration(Number(e.target.value))}
@@ -211,7 +211,7 @@ function OnboardingPage() {
                     </select>
                   </Field>
                   <Field
-                    label={t('Preu (€)')}
+                    label={t('Precio (€)')}
                     inputMode="decimal"
                     value={servicePrice}
                     onChange={(e) => setServicePrice(e.target.value)}
@@ -226,7 +226,7 @@ function OnboardingPage() {
       <footer className="sticky bottom-0 flex gap-2.5 bg-paper pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         {step > 0 ? (
           <Button variant="outline" size="lg" onClick={() => setStep(step - 1)} className="flex-1">
-            {t('Enrere')}
+            {t('Atrás')}
           </Button>
         ) : null}
         <Button
@@ -235,7 +235,11 @@ function OnboardingPage() {
           onClick={() => (step < STEPS - 1 ? setStep(step + 1) : finish())}
           className="flex-[2]"
         >
-          {step < STEPS - 1 ? t('Següent') : busy ? t('Configurant…') : t('Acaba la configuració')}
+          {step < STEPS - 1
+            ? t('Siguiente')
+            : busy
+              ? t('Configurando…')
+              : t('Terminar la configuración')}
         </Button>
       </footer>
     </main>

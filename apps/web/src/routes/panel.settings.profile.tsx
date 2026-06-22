@@ -51,13 +51,13 @@ function ProfilePage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['me'] });
-      toast.success(tx('Canvis desats'));
+      toast.success(tx('Cambios guardados'));
     },
     onError: (err) => {
       toast.error(
         err instanceof ApiError && err.message === 'slug_taken'
-          ? tx('Aquest enllaç ja està agafat')
-          : tx('No s’ha pogut desar'),
+          ? tx('Este enlace ya está cogido')
+          : tx('No se ha podido guardar'),
       );
     },
   });
@@ -84,11 +84,9 @@ function ProfilePage() {
 
       <div className="mb-5 rounded-card border border-lime/50 bg-lime/10 p-4">
         <p className="text-xs font-semibold tracking-wide text-ink uppercase">
-          {t('Enllaç públic')}
+          {t('Enlace público')}
         </p>
-        <p className="mt-1 text-xs text-muted">
-          {t('Comparteix aquest enllaç amb els teus clients')}
-        </p>
+        <p className="mt-1 text-xs text-muted">{t('Comparte este enlace con tus clientes')}</p>
         <div className="mt-2.5 flex items-center gap-2">
           <code className="flex-1 truncate rounded-lg bg-surface px-3 py-2 text-sm">
             {publicUrl}
@@ -99,7 +97,7 @@ function ProfilePage() {
             className="bg-surface"
             onClick={async () => {
               await navigator.clipboard.writeText(publicUrl);
-              toast.success(tx('Enllaç copiat'));
+              toast.success(tx('Enlace copiado'));
             }}
           >
             <Copy className="size-4" />
@@ -109,12 +107,12 @@ function ProfilePage() {
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4 pb-8">
         <Field
-          label={t('Nom de la perruqueria')}
+          label={t('Nombre de la peluquería')}
           required
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-        <Field label={t('Enllaç públic')}>
+        <Field label={t('Enlace público')}>
           <Input
             value={form.slug}
             onChange={(e) =>
@@ -123,18 +121,18 @@ function ProfilePage() {
           />
         </Field>
         <Field
-          label={t('Adreça')}
+          label={t('Dirección')}
           value={form.address}
           onChange={(e) => setForm({ ...form, address: e.target.value })}
         />
         <Field
-          label={t('Telèfon')}
+          label={t('Teléfono')}
           type="tel"
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
         />
         <Button type="submit" size="lg" disabled={saveMutation.isPending} className="mt-2">
-          {saveMutation.isPending ? t('Desant…') : t('Desa')}
+          {saveMutation.isPending ? t('Guardando…') : t('Guardar')}
         </Button>
       </form>
     </main>

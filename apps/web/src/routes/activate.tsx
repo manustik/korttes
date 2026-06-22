@@ -60,10 +60,10 @@ function postToRedsys(url: string, fields: Record<string, string>) {
 }
 
 const FEATURES = [
-  'Reserves online il·limitades',
-  'Peluquers i serveis il·limitats',
-  'Agenda i recordatoris per SMS',
-  'El teu enllaç públic per reservar',
+  'Reservas online ilimitadas',
+  'Peluqueros y servicios ilimitados',
+  'Agenda y recordatorios por SMS',
+  'Tu enlace público para reservar',
 ];
 
 function ActivatePage() {
@@ -87,12 +87,12 @@ function ActivatePage() {
     onSuccess: (res) => {
       if (res.valid) {
         setDiscount(res);
-        toast.success(tx('Codi aplicat'));
+        toast.success(tx('Código aplicado'));
       } else {
-        toast.error(tx('Codi no vàlid'));
+        toast.error(tx('Código no válido'));
       }
     },
-    onError: () => toast.error(tx('Codi no vàlid')),
+    onError: () => toast.error(tx('Código no válido')),
   });
 
   const payMutation = useMutation({
@@ -108,10 +108,10 @@ function ActivatePage() {
       }
       // Mockup: activated directly.
       clearMeCache();
-      toast.success(tx('Subscripció activada!'));
+      toast.success(tx('¡Suscripción activada!'));
       navigate({ to: '/panel' });
     },
-    onError: () => toast.error(tx('No s’ha pogut iniciar el pagament')),
+    onError: () => toast.error(tx('No se ha podido iniciar el pago')),
   });
 
   async function signOut() {
@@ -133,7 +133,7 @@ function ActivatePage() {
           <button
             type="button"
             onClick={signOut}
-            aria-label={t('Tanca la sessió')}
+            aria-label={t('Cerrar sesión')}
             className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
           >
             <LogOut className="size-4" />
@@ -143,10 +143,10 @@ function ActivatePage() {
 
       <section className="flex flex-1 flex-col justify-center pb-10">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
-          {pastDue ? t('Reactiva la subscripció') : t('Activa el teu compte')}
+          {pastDue ? t('Reactiva la suscripción') : t('Activa tu cuenta')}
         </h1>
         <p className="mt-3 text-[15px] text-muted">
-          {t('Un últim pas: activa la subscripció per començar a rebre reserves.')}
+          {t('Un último paso: activa la suscripción para empezar a recibir reservas.')}
         </p>
 
         {/* Price + description card */}
@@ -166,9 +166,7 @@ function ActivatePage() {
             )}
             <span className="text-muted">{t('/mes')}</span>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {t('Sense permanència. Cancel·la quan vulguis.')}
-          </p>
+          <p className="mt-1 text-sm text-muted">{t('Sin permanencia. Cancela cuando quieras.')}</p>
 
           {/* Discount code */}
           {discount?.valid ? (
@@ -176,8 +174,8 @@ function ActivatePage() {
               <span className="min-w-0 truncate font-medium">
                 {discount.code} · {discount.label}
                 {discount.durationMonths
-                  ? ` · ${discount.durationMonths} ${t('mesos')}`
-                  : ` · ${t('per sempre')}`}
+                  ? ` · ${discount.durationMonths} ${t('meses')}`
+                  : ` · ${t('para siempre')}`}
               </span>
               <button
                 type="button"
@@ -195,7 +193,7 @@ function ActivatePage() {
               <input
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                placeholder={t('Codi de descompte')}
+                placeholder={t('Código de descuento')}
                 className="h-10 min-w-0 flex-1 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
               />
               <Button
@@ -230,7 +228,7 @@ function ActivatePage() {
           disabled={payMutation.isPending}
           onClick={() => payMutation.mutate()}
         >
-          {payMutation.isPending ? t('Redirigint…') : t('Pagar')}
+          {payMutation.isPending ? t('Redirigiendo…') : t('Pagar')}
         </Button>
       </footer>
     </main>

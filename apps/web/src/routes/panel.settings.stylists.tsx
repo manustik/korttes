@@ -178,7 +178,7 @@ function StylistsPage() {
                 <p className="text-xs text-muted">{s.isActive ? t('Activo') : t('Inactivo')}</p>
               </div>
               <Link
-                to="/panel/settings/stylists/$id/hours"
+                to="/panel/settings/stylist-hours/$id"
                 params={{ id: s.id }}
                 aria-label={t('Horario')}
                 className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-paper-soft hover:text-ink"

@@ -17,7 +17,7 @@ import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import type { DayHoursDto, Stylist } from '@/lib/types';
 
-export const Route = createFileRoute('/panel/settings/stylists/$id/hours')({
+export const Route = createFileRoute('/panel/settings/stylist-hours/$id')({
   component: StylistHoursPage,
 });
 

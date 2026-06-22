@@ -75,6 +75,8 @@ export interface Service {
   priceCents: number;
   isActive: boolean;
   sortOrder: number;
+  /** Stylists who perform this service. Empty = every stylist does it. */
+  stylistIds?: string[];
 }
 
 export interface AgendaBooking {

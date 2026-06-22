@@ -4,6 +4,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   time,
@@ -93,6 +94,20 @@ export const workers = pgTable('workers', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type Worker = typeof workers.$inferSelect;
+
+/** Which stylists perform a given service. No rows for a service = every stylist does it. */
+export const serviceStylists = pgTable(
+  'service_stylists',
+  {
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    stylistId: uuid('stylist_id')
+      .notNull()
+      .references(() => stylists.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.serviceId, t.stylistId] })],
+);
 
 /** Customers a salon has blocked from online booking (auto after N no-shows, or manual). */
 export const salonBlocks = pgTable(

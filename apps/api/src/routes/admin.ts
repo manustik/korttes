@@ -7,6 +7,7 @@ import {
   openingHours,
   salonBlocks,
   salons,
+  serviceStylists,
   services,
   stylists,
   workers,
@@ -22,7 +23,7 @@ import {
   utcToLocalDateString,
   weeklyHoursSchema,
 } from '@korttes/shared';
-import { and, asc, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -148,12 +149,58 @@ app.delete('/stylists/:id', async (c) => {
 
 app.get('/services', async (c) => {
   const db = getDb();
+  const salonId = c.get('salon').id;
   const rows = await db.query.services.findMany({
-    where: eq(services.salonId, c.get('salon').id),
+    where: eq(services.salonId, salonId),
     orderBy: [asc(services.sortOrder), asc(services.createdAt)],
   });
-  return c.json({ services: rows });
+  // Attach the assigned stylist ids (empty array = every stylist does it).
+  const links = await db
+    .select({ serviceId: serviceStylists.serviceId, stylistId: serviceStylists.stylistId })
+    .from(serviceStylists)
+    .innerJoin(services, eq(serviceStylists.serviceId, services.id))
+    .where(eq(services.salonId, salonId));
+  const map = new Map<string, string[]>();
+  for (const l of links) {
+    const arr = map.get(l.serviceId) ?? [];
+    arr.push(l.stylistId);
+    map.set(l.serviceId, arr);
+  }
+  return c.json({ services: rows.map((s) => ({ ...s, stylistIds: map.get(s.id) ?? [] })) });
 });
+
+app.put(
+  '/services/:id/stylists',
+  zValidator('json', z.object({ stylistIds: z.array(z.string().uuid()) })),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const serviceId = c.req.param('id');
+    const svc = await db.query.services.findFirst({
+      where: and(eq(services.id, serviceId), eq(services.salonId, salonId)),
+    });
+    if (!svc) throw new HTTPException(404, { message: 'Service not found' });
+
+    const requested = c.req.valid('json').stylistIds;
+    const valid = requested.length
+      ? await db
+          .select({ id: stylists.id })
+          .from(stylists)
+          .where(and(eq(stylists.salonId, salonId), inArray(stylists.id, requested)))
+      : [];
+    const validIds = valid.map((v) => v.id);
+
+    await db.transaction(async (tx) => {
+      await tx.delete(serviceStylists).where(eq(serviceStylists.serviceId, serviceId));
+      if (validIds.length) {
+        await tx
+          .insert(serviceStylists)
+          .values(validIds.map((stylistId) => ({ serviceId, stylistId })));
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
 
 app.post('/services', zValidator('json', serviceSchema), async (c) => {
   const db = getDb();

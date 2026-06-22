@@ -7,6 +7,7 @@ import {
   type Salon,
   type Service,
   type Stylist,
+  serviceStylists,
   stylists,
 } from '@korttes/db';
 import {
@@ -36,7 +37,12 @@ function dayUtcRange(dateStr: string, timezone: string): { from: Date; to: Date 
   };
 }
 
-async function loadDayContext(salon: Salon, dateStr: string, stylistId?: string) {
+async function loadDayContext(
+  salon: Salon,
+  dateStr: string,
+  stylistId?: string,
+  allowedStylistIds?: Set<string> | null,
+) {
   const db = getDb();
   const weekday = localWeekday(dateStr);
 
@@ -44,12 +50,16 @@ async function loadDayContext(salon: Salon, dateStr: string, stylistId?: string)
     where: and(eq(openingHours.salonId, salon.id), eq(openingHours.weekday, weekday)),
   });
 
-  const candidates = await db.query.stylists.findMany({
+  const allCandidates = await db.query.stylists.findMany({
     where: stylistId
       ? and(eq(stylists.salonId, salon.id), eq(stylists.id, stylistId))
       : and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
     orderBy: (s, { asc }) => [asc(s.sortOrder)],
   });
+  // Restrict to the stylists that perform this service (null = all of them).
+  const candidates = allowedStylistIds
+    ? allCandidates.filter((s) => allowedStylistIds.has(s.id))
+    : allCandidates;
 
   const { from, to } = dayUtcRange(dateStr, salon.timezone);
   const dayBookings = candidates.length
@@ -68,6 +78,16 @@ async function loadDayContext(salon: Salon, dateStr: string, stylistId?: string)
     : [];
 
   return { hoursRow, candidates, dayBookings };
+}
+
+/** The stylists assigned to a service; null when none are (= every stylist does it). */
+async function serviceStylistSet(serviceId: string): Promise<Set<string> | null> {
+  const db = getDb();
+  const rows = await db
+    .select({ stylistId: serviceStylists.stylistId })
+    .from(serviceStylists)
+    .where(eq(serviceStylists.serviceId, serviceId));
+  return rows.length ? new Set(rows.map((r) => r.stylistId)) : null;
 }
 
 function busyFor(stylistId: string, dayBookings: Booking[], timezone: string): BusyInterval[] {
@@ -96,7 +116,13 @@ export async function getDayAvailability(
   dateStr: string,
   stylistId?: string,
 ): Promise<Slot[]> {
-  const { hoursRow, candidates, dayBookings } = await loadDayContext(salon, dateStr, stylistId);
+  const allowed = await serviceStylistSet(service.id);
+  const { hoursRow, candidates, dayBookings } = await loadDayContext(
+    salon,
+    dateStr,
+    stylistId,
+    allowed,
+  );
   if (!hoursRow || candidates.length === 0) return [];
 
   const hours = {

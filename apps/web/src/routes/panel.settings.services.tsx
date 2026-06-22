@@ -10,7 +10,7 @@ import { PageLoader } from '@/components/ui/spinner';
 import { adminApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { tx } from '@/lib/i18n-core';
-import type { Service } from '@/lib/types';
+import type { Service, Stylist } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
 
 export const Route = createFileRoute('/panel/settings/services')({
@@ -28,9 +28,23 @@ function ServicesPage() {
     queryKey: ['services'],
     queryFn: () => adminApi<{ services: Service[] }>('/services'),
   });
+  const stylistsQuery = useQuery({
+    queryKey: ['stylists'],
+    queryFn: () => adminApi<{ stylists: Stylist[] }>('/stylists'),
+  });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['services'] });
   const onError = () => toast.error(tx('No s’ha pogut desar'));
+
+  const setStylists = useMutation({
+    mutationFn: ({ serviceId, stylistIds }: { serviceId: string; stylistIds: string[] }) =>
+      adminApi(`/services/${serviceId}/stylists`, {
+        method: 'PUT',
+        body: JSON.stringify({ stylistIds }),
+      }),
+    onSuccess: invalidate,
+    onError,
+  });
 
   const addMutation = useMutation({
     mutationFn: () =>
@@ -73,6 +87,7 @@ function ServicesPage() {
   }
 
   const services = servicesQuery.data?.services ?? [];
+  const activeStylists = (stylistsQuery.data?.stylists ?? []).filter((s) => s.isActive);
 
   return (
     <main className="safe-top px-5 pb-8">
@@ -129,47 +144,105 @@ function ServicesPage() {
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
-          {services.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="flex-1">
-                <p className={cn('text-[15px] font-medium', !s.isActive && 'text-muted')}>
-                  {s.name}
-                </p>
-                <p className="text-xs text-muted">
-                  {s.durationMinutes} {t('min')} · {formatPrice(s.priceCents)}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={s.isActive}
-                onClick={() => toggleMutation.mutate(s)}
-                className={cn(
-                  'relative h-7 w-12 rounded-full transition-colors',
-                  s.isActive ? 'bg-lime' : 'bg-line',
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-1 size-5 rounded-full shadow transition-all',
-                    s.isActive ? 'left-6 bg-ink' : 'left-1 bg-white',
-                  )}
-                />
-              </button>
-              <button
-                type="button"
-                aria-label={t('Elimina')}
-                onClick={() => {
-                  if (window.confirm(`${t('Elimina')}: ${s.name}?`)) deleteMutation.mutate(s.id);
-                }}
-                className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            </li>
-          ))}
+          {services.map((s) => {
+            const assigned = s.stylistIds ?? [];
+            return (
+              <li key={s.id} className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <p className={cn('text-[15px] font-medium', !s.isActive && 'text-muted')}>
+                      {s.name}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {s.durationMinutes} {t('min')} · {formatPrice(s.priceCents)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={s.isActive}
+                    onClick={() => toggleMutation.mutate(s)}
+                    className={cn(
+                      'relative h-7 w-12 rounded-full transition-colors',
+                      s.isActive ? 'bg-lime' : 'bg-line',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'absolute top-1 size-5 rounded-full shadow transition-all',
+                        s.isActive ? 'left-6 bg-ink' : 'left-1 bg-white',
+                      )}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('Elimina')}
+                    onClick={() => {
+                      if (window.confirm(`${t('Elimina')}: ${s.name}?`))
+                        deleteMutation.mutate(s.id);
+                    }}
+                    className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+
+                {/* Which stylists perform this service (only when there's a team). */}
+                {activeStylists.length > 1 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <ServiceChip
+                      label={t('Tots')}
+                      active={assigned.length === 0}
+                      onClick={() => setStylists.mutate({ serviceId: s.id, stylistIds: [] })}
+                    />
+                    {activeStylists.map((st) => {
+                      const on = assigned.includes(st.id);
+                      return (
+                        <ServiceChip
+                          key={st.id}
+                          label={st.name}
+                          active={on}
+                          onClick={() =>
+                            setStylists.mutate({
+                              serviceId: s.id,
+                              stylistIds: on
+                                ? assigned.filter((id) => id !== st.id)
+                                : [...assigned, st.id],
+                            })
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>
+  );
+}
+
+function ServiceChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+        active ? 'border-ink bg-ink text-paper' : 'border-hairline bg-surface text-muted',
+      )}
+    >
+      {label}
+    </button>
   );
 }

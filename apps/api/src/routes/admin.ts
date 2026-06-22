@@ -307,6 +307,39 @@ app.get('/bookings', zValidator('query', z.object({ date: dateSchema })), async 
   return c.json({ date, bookings: rows });
 });
 
+// Booking counts per day for the month calendar.
+app.get(
+  '/bookings/month',
+  zValidator('query', z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) })),
+  async (c) => {
+    const db = getDb();
+    const salon = c.get('salon');
+    const { month } = c.req.valid('query');
+    const [y, m] = month.split('-').map(Number);
+    const next =
+      (m ?? 1) === 12 ? `${(y ?? 0) + 1}-01` : `${y}-${String((m ?? 1) + 1).padStart(2, '0')}`;
+    const from = new Date(localToUtcIso(`${month}-01`, 0, salon.timezone));
+    const to = new Date(localToUtcIso(`${next}-01`, 0, salon.timezone));
+    const rows = await db
+      .select({ startsAt: bookings.startsAt, status: bookings.status })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salon.id),
+          gte(bookings.startsAt, from),
+          lt(bookings.startsAt, to),
+        ),
+      );
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      if (r.status === 'cancelled') continue;
+      const d = utcToLocalDateString(r.startsAt, salon.timezone);
+      counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    return c.json({ days: [...counts.entries()].map(([date, count]) => ({ date, count })) });
+  },
+);
+
 app.post('/bookings/:id/cancel', async (c) => {
   const db = getDb();
   const [row] = await db

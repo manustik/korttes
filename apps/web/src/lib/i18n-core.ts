@@ -74,6 +74,8 @@ const ES: Record<string, string> = {
   Agenda: 'Agenda',
   Ajustos: 'Ajustes',
   Avui: 'Hoy',
+  Dia: 'Día',
+  Mes: 'Mes',
   // stats / resumen
   Resum: 'Resumen',
   Cites: 'Citas',

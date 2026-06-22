@@ -7,6 +7,7 @@ import {
   type Salon,
   type Service,
   type Stylist,
+  salonClosures,
   serviceStylists,
   stylists,
 } from '@korttes/db';
@@ -80,6 +81,17 @@ async function loadDayContext(
   return { hoursRow, candidates, dayBookings };
 }
 
+/** True when the salon has marked this date as closed (holiday). */
+async function isClosedDate(salonId: string, dateStr: string): Promise<boolean> {
+  const db = getDb();
+  const [row] = await db
+    .select({ id: salonClosures.id })
+    .from(salonClosures)
+    .where(and(eq(salonClosures.salonId, salonId), eq(salonClosures.date, dateStr)))
+    .limit(1);
+  return Boolean(row);
+}
+
 /** The stylists assigned to a service; null when none are (= every stylist does it). */
 async function serviceStylistSet(serviceId: string): Promise<Set<string> | null> {
   const db = getDb();
@@ -116,6 +128,7 @@ export async function getDayAvailability(
   dateStr: string,
   stylistId?: string,
 ): Promise<Slot[]> {
+  if (await isClosedDate(salon.id, dateStr)) return [];
   const allowed = await serviceStylistSet(service.id);
   const { hoursRow, candidates, dayBookings } = await loadDayContext(
     salon,

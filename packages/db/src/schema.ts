@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
@@ -94,6 +95,21 @@ export const workers = pgTable('workers', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type Worker = typeof workers.$inferSelect;
+
+/** Specific dates a salon is closed (holidays / one-off closures). */
+export const salonClosures = pgTable(
+  'salon_closures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    date: date('date').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('salon_closures_salon_date_idx').on(t.salonId, t.date)],
+);
+export type SalonClosure = typeof salonClosures.$inferSelect;
 
 /** Which stylists perform a given service. No rows for a service = every stylist does it. */
 export const serviceStylists = pgTable(

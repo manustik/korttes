@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
+  CalendarOff,
   ChevronRight,
   Clock,
   CreditCard,
@@ -22,6 +23,7 @@ const ITEMS = [
   { to: '/panel/settings/hours', label: 'Horari', icon: Clock },
   { to: '/panel/settings/stylists', label: 'Equip', icon: Users },
   { to: '/panel/settings/services', label: 'Serveis', icon: Scissors },
+  { to: '/panel/settings/festivos', label: 'Festius', icon: CalendarOff },
   { to: '/panel/settings/protection', label: 'Protecció', icon: Shield },
   { to: '/panel/settings/billing', label: 'Subscripció', icon: CreditCard },
 ] as const;

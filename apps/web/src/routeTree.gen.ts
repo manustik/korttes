@@ -38,6 +38,7 @@ import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settin
 import { Route as PanelSettingsProtectionRouteImport } from './routes/panel.settings.protection'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
 import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.hours'
+import { Route as PanelSettingsFestivosRouteImport } from './routes/panel.settings.festivos'
 import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
 import { Route as PanelClientsIdRouteImport } from './routes/panel.clients.$id'
 
@@ -186,6 +187,11 @@ const PanelSettingsHoursRoute = PanelSettingsHoursRouteImport.update({
   path: '/hours',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsFestivosRoute = PanelSettingsFestivosRouteImport.update({
+  id: '/festivos',
+  path: '/festivos',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 const PanelSettingsBillingRoute = PanelSettingsBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
+  '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/superadmin': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
+  '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
+  '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/superadmin/'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
+    | '/panel/settings/festivos'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
+    | '/panel/settings/festivos'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/superadmin/'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
+    | '/panel/settings/festivos'
     | '/panel/settings/hours'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
@@ -614,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsHoursRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/festivos': {
+      id: '/panel/settings/festivos'
+      path: '/festivos'
+      fullPath: '/panel/settings/festivos'
+      preLoaderRoute: typeof PanelSettingsFestivosRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
     '/panel/settings/billing': {
       id: '/panel/settings/billing'
       path: '/billing'
@@ -633,6 +652,7 @@ declare module '@tanstack/react-router' {
 
 interface PanelSettingsRouteChildren {
   PanelSettingsBillingRoute: typeof PanelSettingsBillingRoute
+  PanelSettingsFestivosRoute: typeof PanelSettingsFestivosRoute
   PanelSettingsHoursRoute: typeof PanelSettingsHoursRoute
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
@@ -643,6 +663,7 @@ interface PanelSettingsRouteChildren {
 
 const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsBillingRoute: PanelSettingsBillingRoute,
+  PanelSettingsFestivosRoute: PanelSettingsFestivosRoute,
   PanelSettingsHoursRoute: PanelSettingsHoursRoute,
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,

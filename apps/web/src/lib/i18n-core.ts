@@ -146,6 +146,9 @@ const ES: Record<string, string> = {
   'Afegit a l’equip': 'Añadido al equipo',
   'UID no trobat': 'UID no encontrado',
   'Ja és al teu equip': 'Ya está en tu equipo',
+  // closures / festivos
+  Festius: 'Festivos',
+  'Cap dia festiu': 'Sin días festivos',
   'Sense cites aquest dia': 'Sin citas este día',
   Tots: 'Todos',
   'Cancel·la la cita': 'Cancelar la cita',

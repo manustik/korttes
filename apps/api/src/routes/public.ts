@@ -4,6 +4,7 @@ import {
   getDb,
   openingHours,
   salonBlocks,
+  salonClosures,
   salons,
   services,
   stylists,
@@ -60,6 +61,10 @@ export const publicRoutes = new Hono()
         orderBy: [asc(openingHours.weekday)],
       }),
     ]);
+    const today = utcToLocalDateString(new Date(), salon.timezone);
+    const closures = await db.query.salonClosures.findMany({
+      where: and(eq(salonClosures.salonId, salon.id), gte(salonClosures.date, today)),
+    });
     return c.json({
       salon: {
         name: salon.name,
@@ -68,6 +73,7 @@ export const publicRoutes = new Hono()
         phone: salon.phone,
         timezone: salon.timezone,
       },
+      closedDates: closures.map((cl) => cl.date),
       services: salonServices.map((s) => ({
         id: s.id,
         name: s.name,

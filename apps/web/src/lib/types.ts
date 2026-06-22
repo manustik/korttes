@@ -33,6 +33,8 @@ export interface PublicSalonResponse {
   services: PublicService[];
   stylists: PublicStylist[];
   openingHours: DayHoursDto[];
+  /** Specific dates the salon is closed (holidays), 'YYYY-MM-DD'. */
+  closedDates?: string[];
 }
 
 export interface AvailabilityResponse {

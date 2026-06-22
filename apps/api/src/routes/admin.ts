@@ -6,6 +6,7 @@ import {
   getDb,
   openingHours,
   salonBlocks,
+  salonClosures,
   salons,
   serviceStylists,
   services,
@@ -742,6 +743,37 @@ app.post('/worker-invite/regenerate', async (c) => {
     .set({ workerInviteCode: code })
     .where(eq(salons.id, c.get('salon').id));
   return c.json({ code });
+});
+
+// ── Closures (holidays) ─────────────────────────────────────────────────────
+app.get('/closures', async (c) => {
+  const db = getDb();
+  const today = utcToLocalDateString(new Date(), c.get('salon').timezone);
+  const rows = await db
+    .select({ id: salonClosures.id, date: salonClosures.date })
+    .from(salonClosures)
+    .where(and(eq(salonClosures.salonId, c.get('salon').id), gte(salonClosures.date, today)))
+    .orderBy(asc(salonClosures.date));
+  return c.json({ closures: rows });
+});
+
+app.post('/closures', zValidator('json', z.object({ date: dateSchema })), async (c) => {
+  const db = getDb();
+  await db
+    .insert(salonClosures)
+    .values({ salonId: c.get('salon').id, date: c.req.valid('json').date })
+    .onConflictDoNothing();
+  return c.json({ ok: true }, 201);
+});
+
+app.delete('/closures/:id', async (c) => {
+  const db = getDb();
+  await db
+    .delete(salonClosures)
+    .where(
+      and(eq(salonClosures.id, c.req.param('id')), eq(salonClosures.salonId, c.get('salon').id)),
+    );
+  return c.json({ ok: true });
 });
 
 export const adminRoutes = app;

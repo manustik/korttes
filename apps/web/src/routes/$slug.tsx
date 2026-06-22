@@ -128,6 +128,7 @@ function BookingWizardPage() {
   const { salon, services, stylists, openingHours } = salonQuery.data;
   const service = services.find((s) => s.id === serviceId) ?? null;
   const openWeekdays = new Set(openingHours.map((h) => h.weekday));
+  const closedDates = new Set(salonQuery.data.closedDates ?? []);
   const selectedSlot = availabilityQuery.data?.slots.find((s) => s.time === time) ?? null;
   const availableStylists = selectedSlot
     ? stylists.filter((s) => selectedSlot.stylistIds.includes(s.id))
@@ -241,7 +242,7 @@ function BookingWizardPage() {
               <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
                 {Array.from({ length: 14 }, (_, i) => addDays(todayDateString(), i)).map((d) => {
                   const dayDate = new Date(`${d}T12:00:00`);
-                  const closed = !openWeekdays.has(dayDate.getDay());
+                  const closed = !openWeekdays.has(dayDate.getDay()) || closedDates.has(d);
                   return (
                     <button
                       key={d}

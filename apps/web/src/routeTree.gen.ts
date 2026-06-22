@@ -41,6 +41,7 @@ import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.
 import { Route as PanelSettingsFestivosRouteImport } from './routes/panel.settings.festivos'
 import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
 import { Route as PanelClientsIdRouteImport } from './routes/panel.clients.$id'
+import { Route as PanelSettingsStylistsIdHoursRouteImport } from './routes/panel.settings.stylists.$id.hours'
 
 const TrabajadorRoute = TrabajadorRouteImport.update({
   id: '/trabajador',
@@ -202,6 +203,12 @@ const PanelClientsIdRoute = PanelClientsIdRouteImport.update({
   path: '/clients/$id',
   getParentRoute: () => PanelRoute,
 } as any)
+const PanelSettingsStylistsIdHoursRoute =
+  PanelSettingsStylistsIdHoursRouteImport.update({
+    id: '/$id/hours',
+    path: '/$id/hours',
+    getParentRoute: () => PanelSettingsStylistsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -232,10 +239,11 @@ export interface FileRoutesByFullPath {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
-  '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
+  '/panel/settings/stylists': typeof PanelSettingsStylistsRouteWithChildren
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
   '/panel/clients/': typeof PanelClientsIndexRoute
   '/panel/settings/': typeof PanelSettingsIndexRoute
+  '/panel/settings/stylists/$id/hours': typeof PanelSettingsStylistsIdHoursRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -263,10 +271,11 @@ export interface FileRoutesByTo {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
-  '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
+  '/panel/settings/stylists': typeof PanelSettingsStylistsRouteWithChildren
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
   '/panel/clients': typeof PanelClientsIndexRoute
   '/panel/settings': typeof PanelSettingsIndexRoute
+  '/panel/settings/stylists/$id/hours': typeof PanelSettingsStylistsIdHoursRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -298,10 +307,11 @@ export interface FileRoutesById {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
-  '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
+  '/panel/settings/stylists': typeof PanelSettingsStylistsRouteWithChildren
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
   '/panel/clients/': typeof PanelClientsIndexRoute
   '/panel/settings/': typeof PanelSettingsIndexRoute
+  '/panel/settings/stylists/$id/hours': typeof PanelSettingsStylistsIdHoursRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/superadmin/salones/$id'
     | '/panel/clients/'
     | '/panel/settings/'
+    | '/panel/settings/stylists/$id/hours'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/superadmin/salones/$id'
     | '/panel/clients'
     | '/panel/settings'
+    | '/panel/settings/stylists/$id/hours'
   id:
     | '__root__'
     | '/'
@@ -403,6 +415,7 @@ export interface FileRouteTypes {
     | '/superadmin/salones/$id'
     | '/panel/clients/'
     | '/panel/settings/'
+    | '/panel/settings/stylists/$id/hours'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -647,8 +660,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelClientsIdRouteImport
       parentRoute: typeof PanelRoute
     }
+    '/panel/settings/stylists/$id/hours': {
+      id: '/panel/settings/stylists/$id/hours'
+      path: '/$id/hours'
+      fullPath: '/panel/settings/stylists/$id/hours'
+      preLoaderRoute: typeof PanelSettingsStylistsIdHoursRouteImport
+      parentRoute: typeof PanelSettingsStylistsRoute
+    }
   }
 }
+
+interface PanelSettingsStylistsRouteChildren {
+  PanelSettingsStylistsIdHoursRoute: typeof PanelSettingsStylistsIdHoursRoute
+}
+
+const PanelSettingsStylistsRouteChildren: PanelSettingsStylistsRouteChildren = {
+  PanelSettingsStylistsIdHoursRoute: PanelSettingsStylistsIdHoursRoute,
+}
+
+const PanelSettingsStylistsRouteWithChildren =
+  PanelSettingsStylistsRoute._addFileChildren(
+    PanelSettingsStylistsRouteChildren,
+  )
 
 interface PanelSettingsRouteChildren {
   PanelSettingsBillingRoute: typeof PanelSettingsBillingRoute
@@ -657,7 +690,7 @@ interface PanelSettingsRouteChildren {
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
   PanelSettingsServicesRoute: typeof PanelSettingsServicesRoute
-  PanelSettingsStylistsRoute: typeof PanelSettingsStylistsRoute
+  PanelSettingsStylistsRoute: typeof PanelSettingsStylistsRouteWithChildren
   PanelSettingsIndexRoute: typeof PanelSettingsIndexRoute
 }
 
@@ -668,7 +701,7 @@ const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,
   PanelSettingsServicesRoute: PanelSettingsServicesRoute,
-  PanelSettingsStylistsRoute: PanelSettingsStylistsRoute,
+  PanelSettingsStylistsRoute: PanelSettingsStylistsRouteWithChildren,
   PanelSettingsIndexRoute: PanelSettingsIndexRoute,
 }
 

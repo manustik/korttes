@@ -96,6 +96,24 @@ export const workers = pgTable('workers', {
 });
 export type Worker = typeof workers.$inferSelect;
 
+/** Per-stylist weekly hours. No rows for a stylist = they follow the salon hours. */
+export const stylistHours = pgTable(
+  'stylist_hours',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    stylistId: uuid('stylist_id')
+      .notNull()
+      .references(() => stylists.id, { onDelete: 'cascade' }),
+    weekday: smallint('weekday').notNull(),
+    opensAt: time('opens_at').notNull(),
+    closesAt: time('closes_at').notNull(),
+    breakStartsAt: time('break_starts_at'),
+    breakEndsAt: time('break_ends_at'),
+  },
+  (t) => [uniqueIndex('stylist_hours_stylist_weekday_idx').on(t.stylistId, t.weekday)],
+);
+export type StylistHour = typeof stylistHours.$inferSelect;
+
 /** Specific dates a salon is closed (holidays / one-off closures). */
 export const salonClosures = pgTable(
   'salon_closures',

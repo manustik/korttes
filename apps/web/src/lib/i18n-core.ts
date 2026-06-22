@@ -149,6 +149,8 @@ const ES: Record<string, string> = {
   // closures / festivos
   Festius: 'Festivos',
   'Cap dia festiu': 'Sin días festivos',
+  'Si no defineixes res, segueix l’horari del saló.':
+    'Si no defines nada, sigue el horario del salón.',
   'Sense cites aquest dia': 'Sin citas este día',
   Tots: 'Todos',
   'Cancel·la la cita': 'Cancelar la cita',

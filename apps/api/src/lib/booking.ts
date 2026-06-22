@@ -9,6 +9,7 @@ import {
   type Stylist,
   salonClosures,
   serviceStylists,
+  stylistHours,
   stylists,
 } from '@korttes/db';
 import {
@@ -92,6 +93,48 @@ async function isClosedDate(salonId: string, dateStr: string): Promise<boolean> 
   return Boolean(row);
 }
 
+interface DayHours {
+  opensAt: string;
+  closesAt: string;
+  breakStartsAt: string | null;
+  breakEndsAt: string | null;
+}
+
+/**
+ * Per-stylist hours for a weekday. `custom` = stylists with their own schedule
+ * (those NOT in it follow the salon); `byStylist` = the hours of those who work
+ * this weekday (a custom stylist missing here is off that day).
+ */
+async function loadStylistHours(stylistIds: string[], weekday: number) {
+  const db = getDb();
+  const empty = { custom: new Set<string>(), byStylist: new Map<string, DayHours>() };
+  if (!stylistIds.length) return empty;
+  const rows = await db
+    .select({
+      stylistId: stylistHours.stylistId,
+      weekday: stylistHours.weekday,
+      opensAt: stylistHours.opensAt,
+      closesAt: stylistHours.closesAt,
+      breakStartsAt: stylistHours.breakStartsAt,
+      breakEndsAt: stylistHours.breakEndsAt,
+    })
+    .from(stylistHours)
+    .where(inArray(stylistHours.stylistId, stylistIds));
+  const custom = new Set(rows.map((r) => r.stylistId));
+  const byStylist = new Map<string, DayHours>();
+  for (const r of rows) {
+    if (r.weekday === weekday) {
+      byStylist.set(r.stylistId, {
+        opensAt: r.opensAt,
+        closesAt: r.closesAt,
+        breakStartsAt: r.breakStartsAt,
+        breakEndsAt: r.breakEndsAt,
+      });
+    }
+  }
+  return { custom, byStylist };
+}
+
 /** The stylists assigned to a service; null when none are (= every stylist does it). */
 async function serviceStylistSet(serviceId: string): Promise<Set<string> | null> {
   const db = getDb();
@@ -138,16 +181,28 @@ export async function getDayAvailability(
   );
   if (!hoursRow || candidates.length === 0) return [];
 
-  const hours = {
+  const salonHours: DayHours = {
     opensAt: hoursRow.opensAt,
     closesAt: hoursRow.closesAt,
     breakStartsAt: hoursRow.breakStartsAt,
     breakEndsAt: hoursRow.breakEndsAt,
   };
+  const stylistHrs = await loadStylistHours(
+    candidates.map((s) => s.id),
+    localWeekday(dateStr),
+  );
   const minStartMin = minStartForToday(salon, dateStr);
 
   const byTime = new Map<number, string[]>();
   for (const stylist of candidates) {
+    // Effective hours: a stylist's own schedule overrides the salon's; a stylist
+    // with a custom schedule but no row for this weekday simply doesn't work it.
+    let hours = salonHours;
+    if (stylistHrs.custom.has(stylist.id)) {
+      const own = stylistHrs.byStylist.get(stylist.id);
+      if (!own) continue;
+      hours = own;
+    }
     const starts = computeAvailableStartTimes({
       hours,
       durationMinutes: service.durationMinutes,

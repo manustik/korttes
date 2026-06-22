@@ -10,6 +10,7 @@ import {
   salons,
   serviceStylists,
   services,
+  stylistHours,
   stylists,
   workers,
 } from '@korttes/db';
@@ -146,6 +147,40 @@ app.delete('/stylists/:id', async (c) => {
   }
   await db.delete(stylists).where(eq(stylists.id, id));
   return c.json({ deleted: true, deactivated: false });
+});
+
+// Per-stylist weekly hours (no rows = the stylist follows the salon's hours).
+app.get('/stylists/:id/hours', async (c) => {
+  const db = getDb();
+  const id = c.req.param('id');
+  const st = await db.query.stylists.findFirst({
+    where: and(eq(stylists.id, id), eq(stylists.salonId, c.get('salon').id)),
+  });
+  if (!st) throw new HTTPException(404, { message: 'Stylist not found' });
+  const hours = await db.query.stylistHours.findMany({
+    where: eq(stylistHours.stylistId, id),
+    orderBy: [asc(stylistHours.weekday)],
+  });
+  return c.json({ openingHours: hours });
+});
+
+app.put('/stylists/:id/hours', zValidator('json', weeklyHoursSchema), async (c) => {
+  const db = getDb();
+  const id = c.req.param('id');
+  const st = await db.query.stylists.findFirst({
+    where: and(eq(stylists.id, id), eq(stylists.salonId, c.get('salon').id)),
+  });
+  if (!st) throw new HTTPException(404, { message: 'Stylist not found' });
+  const days = c.req.valid('json');
+  const replaced = await db.transaction(async (tx) => {
+    await tx.delete(stylistHours).where(eq(stylistHours.stylistId, id));
+    if (days.length === 0) return [];
+    return tx
+      .insert(stylistHours)
+      .values(days.map((d) => ({ ...d, stylistId: id })))
+      .returning();
+  });
+  return c.json({ openingHours: replaced });
 });
 
 app.get('/services', async (c) => {

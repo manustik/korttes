@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { Plus, Trash2 } from 'lucide-react';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { Clock, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { SettingsHeader } from '@/components/panel/settings-header';
@@ -176,6 +176,14 @@ function StylistsPage() {
                 </p>
                 <p className="text-xs text-muted">{s.isActive ? t('Actiu') : t('Inactiu')}</p>
               </div>
+              <Link
+                to="/panel/settings/stylists/$id/hours"
+                params={{ id: s.id }}
+                aria-label={t('Horari')}
+                className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-paper-soft hover:text-ink"
+              >
+                <Clock className="size-4" />
+              </Link>
               <button
                 type="button"
                 role="switch"

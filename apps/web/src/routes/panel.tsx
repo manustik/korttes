@@ -22,12 +22,12 @@ export const Route = createFileRoute('/panel')({
 function PanelLayout() {
   const { t } = useI18n();
   return (
-    <div className="mx-auto flex min-h-svh w-full md:max-w-md flex-col">
-      <div className="flex-1 pb-24">
+    <div className="mx-auto flex h-dvh w-full flex-col md:max-w-md">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex w-full md:max-w-md items-stretch pb-[env(safe-area-inset-bottom)]">
+      <nav className="shrink-0 border-t border-hairline bg-paper/95 backdrop-blur">
+        <div className="flex items-stretch pb-[env(safe-area-inset-bottom)]">
           <TabLink
             to="/panel"
             label={t('Agenda')}

@@ -11,6 +11,9 @@ import type { AgendaBooking, Stylist } from '@/lib/types';
 import { addDays, cn, formatTime, todayDateString } from '@/lib/utils';
 
 const HOUR_PX = 56;
+// Breathing room above the first hour line and below the last so the
+// vertically-centred hour labels aren't clipped at the grid edges.
+const GRID_PAD = 12;
 
 export const Route = createFileRoute('/panel/')({
   validateSearch: (search: Record<string, unknown>): { date?: string } => ({
@@ -67,7 +70,7 @@ function AgendaPage() {
   }).format(new Date(`${date}T12:00:00`));
 
   return (
-    <main className="safe-top flex h-svh flex-col">
+    <main className="safe-top flex h-full flex-col overflow-hidden">
       <header className="flex items-center justify-between px-5 py-4">
         <h1 className="font-display text-3xl font-bold tracking-tight">{t('Agenda')}</h1>
         <div className="flex rounded-full border border-hairline p-0.5 text-xs font-semibold">
@@ -184,17 +187,19 @@ function DayGrid({
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
   const totalH = (endHour - startHour) * HOUR_PX;
 
+  const bodyH = totalH + GRID_PAD * 2;
+
   return (
-    <div className="flex-1 overflow-auto">
-      <div className="flex" style={{ minWidth: 44 + stylists.length * 110 }}>
-        <div className="sticky left-0 z-20 w-11 shrink-0 bg-paper">
+    <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <div className="flex" style={{ minWidth: 48 + stylists.length * 110 }}>
+        <div className="sticky left-0 z-20 w-12 shrink-0 bg-paper">
           <div className="sticky top-0 z-20 h-9 bg-paper" />
-          <div className="relative" style={{ height: totalH }}>
+          <div className="relative" style={{ height: bodyH }}>
             {hours.map((h) => (
               <div
                 key={h}
-                className="absolute right-1 -translate-y-1/2 text-[10px] tabular-nums text-muted"
-                style={{ top: (h - startHour) * HOUR_PX }}
+                className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-muted"
+                style={{ top: GRID_PAD + (h - startHour) * HOUR_PX }}
               >
                 {h}:00
               </div>
@@ -207,12 +212,12 @@ function DayGrid({
             <div className="sticky top-0 z-10 flex h-9 items-center justify-center truncate border-b border-hairline bg-paper px-1 text-xs font-semibold">
               {st.name}
             </div>
-            <div className="relative" style={{ height: totalH }}>
+            <div className="relative" style={{ height: bodyH }}>
               {hours.map((h) => (
                 <div
                   key={h}
                   className="absolute inset-x-0 border-t border-hairline/60"
-                  style={{ top: (h - startHour) * HOUR_PX }}
+                  style={{ top: GRID_PAD + (h - startHour) * HOUR_PX }}
                 />
               ))}
               {visible
@@ -221,6 +226,7 @@ function DayGrid({
                   const s = new Date(b.startsAt);
                   const e = new Date(b.endsAt);
                   const top =
+                    GRID_PAD +
                     ((s.getHours() * 60 + s.getMinutes() - startHour * 60) / 60) * HOUR_PX;
                   const height = Math.max(18, ((e.getTime() - s.getTime()) / 60000 / 60) * HOUR_PX);
                   const noShow = b.status === 'no_show';

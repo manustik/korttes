@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { BarChart3, CalendarDays, Settings, Users } from 'lucide-react';
+import { motion } from 'motion/react';
 import { getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -58,14 +59,32 @@ function TabLink({
   exact?: boolean;
 }) {
   return (
-    <Link
-      to={to}
-      activeOptions={{ exact }}
-      className="flex flex-1 flex-col items-center gap-1 py-2.5 text-muted"
-      activeProps={{ className: cn('text-ink') }}
-    >
-      {icon}
-      <span className="text-[11px] font-semibold tracking-wide">{label}</span>
+    <Link to={to} activeOptions={{ exact }} className="relative flex flex-1 flex-col items-center">
+      {({ isActive }) => (
+        <span className="relative flex w-full flex-col items-center gap-1 py-2.5">
+          {/* iOS-style bubble that slides to the active tab (shared layoutId). */}
+          {isActive ? (
+            <motion.span
+              layoutId="nav-bubble"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              className="absolute inset-x-3 inset-y-1 rounded-2xl bg-lime/25"
+            />
+          ) : null}
+          <span
+            className={cn('relative z-10 transition-colors', isActive ? 'text-ink' : 'text-muted')}
+          >
+            {icon}
+          </span>
+          <span
+            className={cn(
+              'relative z-10 text-[11px] font-semibold tracking-wide transition-colors',
+              isActive ? 'text-ink' : 'text-muted',
+            )}
+          >
+            {label}
+          </span>
+        </span>
+      )}
     </Link>
   );
 }

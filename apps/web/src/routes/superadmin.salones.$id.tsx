@@ -37,7 +37,6 @@ interface Detail {
     createdAt: string;
     paidAt: string | null;
   }[];
-  sms: { total: number; sent: number; failed: number; last30d: number; estCostCents: number };
 }
 
 export const Route = createFileRoute('/superadmin/salones/$id')({
@@ -64,7 +63,7 @@ function SalonDetailPage() {
   });
 
   if (query.isLoading || !query.data) return <PageLoader />;
-  const { salon, counts, payments, sms } = query.data;
+  const { salon, counts, payments } = query.data;
   const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('es-ES') : '—');
 
   return (
@@ -143,11 +142,6 @@ function SalonDetailPage() {
         />
         <Stat label="Canceladas" value={counts.bookingsCancelled} />
         <Stat label="Equipo / servicios" value={`${counts.stylists} / ${counts.services}`} />
-        <Stat
-          label="SMS"
-          value={sms.total}
-          sub={`${eur(sms.estCostCents)} · ${sms.failed} fallidos`}
-        />
       </div>
 
       {/* Payments */}

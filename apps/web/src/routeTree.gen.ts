@@ -23,7 +23,6 @@ import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
-import { Route as SuperadminSmsRouteImport } from './routes/superadmin.sms'
 import { Route as SuperadminSalonesRouteImport } from './routes/superadmin.salones'
 import { Route as SuperadminIngresosRouteImport } from './routes/superadmin.ingresos'
 import { Route as SuperadminDescuentosRouteImport } from './routes/superadmin.descuentos'
@@ -112,11 +111,6 @@ const PanelIndexRoute = PanelIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => PanelRoute,
-} as any)
-const SuperadminSmsRoute = SuperadminSmsRouteImport.update({
-  id: '/sms',
-  path: '/sms',
-  getParentRoute: () => SuperadminRoute,
 } as any)
 const SuperadminSalonesRoute = SuperadminSalonesRouteImport.update({
   id: '/salones',
@@ -229,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
-  '/superadmin/sms': typeof SuperadminSmsRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -261,7 +254,6 @@ export interface FileRoutesByTo {
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
-  '/superadmin/sms': typeof SuperadminSmsRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -297,7 +289,6 @@ export interface FileRoutesById {
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
-  '/superadmin/sms': typeof SuperadminSmsRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -334,7 +325,6 @@ export interface FileRouteTypes {
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
-    | '/superadmin/sms'
     | '/panel/'
     | '/superadmin/'
     | '/panel/clients/$id'
@@ -366,7 +356,6 @@ export interface FileRouteTypes {
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
-    | '/superadmin/sms'
     | '/panel'
     | '/superadmin'
     | '/panel/clients/$id'
@@ -401,7 +390,6 @@ export interface FileRouteTypes {
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
-    | '/superadmin/sms'
     | '/panel/'
     | '/superadmin/'
     | '/panel/clients/$id'
@@ -533,13 +521,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/panel/'
       preLoaderRoute: typeof PanelIndexRouteImport
       parentRoute: typeof PanelRoute
-    }
-    '/superadmin/sms': {
-      id: '/superadmin/sms'
-      path: '/sms'
-      fullPath: '/superadmin/sms'
-      preLoaderRoute: typeof SuperadminSmsRouteImport
-      parentRoute: typeof SuperadminRoute
     }
     '/superadmin/salones': {
       id: '/superadmin/salones'
@@ -731,7 +712,6 @@ interface SuperadminRouteChildren {
   SuperadminDescuentosRoute: typeof SuperadminDescuentosRoute
   SuperadminIngresosRoute: typeof SuperadminIngresosRoute
   SuperadminSalonesRoute: typeof SuperadminSalonesRouteWithChildren
-  SuperadminSmsRoute: typeof SuperadminSmsRoute
   SuperadminIndexRoute: typeof SuperadminIndexRoute
 }
 
@@ -739,7 +719,6 @@ const SuperadminRouteChildren: SuperadminRouteChildren = {
   SuperadminDescuentosRoute: SuperadminDescuentosRoute,
   SuperadminIngresosRoute: SuperadminIngresosRoute,
   SuperadminSalonesRoute: SuperadminSalonesRouteWithChildren,
-  SuperadminSmsRoute: SuperadminSmsRoute,
   SuperadminIndexRoute: SuperadminIndexRoute,
 }
 

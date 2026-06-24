@@ -6,7 +6,6 @@ import {
   payments,
   salons,
   services,
-  smsMessages,
   stylists,
 } from '@korttes/db';
 import { discountCodeSchema } from '@korttes/shared';
@@ -30,7 +29,6 @@ import { z } from 'zod';
 import { type AuthVariables, requireAuth, requireSuperadmin } from '../middleware/auth.js';
 
 const PRICE = env.SUBSCRIPTION_PRICE_CENTS;
-const SMS_COST = env.SMS_COST_CENTS_PER_SEGMENT;
 
 const app = new Hono<{ Variables: AuthVariables }>();
 app.use('*', requireAuth);
@@ -52,7 +50,7 @@ app.get('/overview', async (c) => {
   const db = getDb();
   const since30 = daysAgo(30);
 
-  const [byStatus, salonTotal, newThisMonth, book30, pay30, smsAgg] = await Promise.all([
+  const [byStatus, salonTotal, newThisMonth, book30, pay30] = await Promise.all([
     db
       .select({ status: salons.subscriptionStatus, n: count() })
       .from(salons)
@@ -70,16 +68,10 @@ app.get('/overview', async (c) => {
       .select({ paid: sum(payments.amountCents) })
       .from(payments)
       .where(and(eq(payments.status, 'paid'), gte(payments.createdAt, since30))),
-    db
-      .select({ status: smsMessages.status, n: count(), segs: sum(smsMessages.segments) })
-      .from(smsMessages)
-      .where(gte(smsMessages.createdAt, since30))
-      .groupBy(smsMessages.status),
   ]);
 
   const statusMap = { none: 0, active: 0, past_due: 0, canceled: 0 };
   for (const r of byStatus) statusMap[r.status] = num(r.n);
-  const sentSegments = num(smsAgg.find((s) => s.status === 'sent')?.segs);
 
   return c.json({
     salons: {
@@ -91,11 +83,6 @@ app.get('/overview', async (c) => {
     mrrCents: statusMap.active * PRICE,
     bookings: { last30d: num(book30[0]?.total), cancelledLast30d: num(book30[0]?.cancelled) },
     revenue: { paidLast30dCents: num(pay30[0]?.paid) },
-    sms: {
-      last30dSent: num(smsAgg.find((s) => s.status === 'sent')?.n),
-      last30dFailed: num(smsAgg.find((s) => s.status === 'failed')?.n),
-      last30dCostCents: num(sentSegments) * SMS_COST,
-    },
     churnRate:
       statusMap.canceled + statusMap.active > 0
         ? statusMap.canceled / (statusMap.canceled + statusMap.active)
@@ -139,24 +126,14 @@ app.get('/salons', zValidator('query', listQuery), async (c) => {
   const total = num(totalRows[0]?.total);
 
   const ids = rows.map((r) => r.id);
-  const [bookingCounts, smsCounts] = await Promise.all([
-    ids.length
-      ? db
-          .select({ salonId: bookings.salonId, n: count() })
-          .from(bookings)
-          .where(inArray(bookings.salonId, ids))
-          .groupBy(bookings.salonId)
-      : Promise.resolve([]),
-    ids.length
-      ? db
-          .select({ salonId: smsMessages.salonId, n: count() })
-          .from(smsMessages)
-          .where(inArray(smsMessages.salonId, ids))
-          .groupBy(smsMessages.salonId)
-      : Promise.resolve([]),
-  ]);
+  const bookingCounts = ids.length
+    ? await db
+        .select({ salonId: bookings.salonId, n: count() })
+        .from(bookings)
+        .where(inArray(bookings.salonId, ids))
+        .groupBy(bookings.salonId)
+    : [];
   const bMap = new Map(bookingCounts.map((r) => [r.salonId, num(r.n)]));
-  const sMap = new Map(smsCounts.map((r) => [r.salonId, num(r.n)]));
 
   return c.json({
     total,
@@ -165,7 +142,6 @@ app.get('/salons', zValidator('query', listQuery), async (c) => {
     salons: rows.map((r) => ({
       ...r,
       bookingsCount: bMap.get(r.id) ?? 0,
-      smsCount: sMap.get(r.id) ?? 0,
     })),
   });
 });
@@ -178,7 +154,7 @@ app.get('/salons/:id', async (c) => {
   if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
   const since30 = daysAgo(30);
 
-  const [stylistN, serviceN, bookAll, book30, recentPayments, smsAll, sms30] = await Promise.all([
+  const [stylistN, serviceN, bookAll, book30, recentPayments] = await Promise.all([
     db.select({ n: count() }).from(stylists).where(eq(stylists.salonId, id)),
     db.select({ n: count() }).from(services).where(eq(services.salonId, id)),
     db
@@ -206,19 +182,6 @@ app.get('/salons/:id', async (c) => {
       .where(eq(payments.salonId, id))
       .orderBy(desc(payments.createdAt))
       .limit(20),
-    db
-      .select({
-        total: count(),
-        sent: sql<number>`count(*) filter (where ${smsMessages.status} = 'sent')`,
-        failed: sql<number>`count(*) filter (where ${smsMessages.status} = 'failed')`,
-        segs: sum(smsMessages.segments),
-      })
-      .from(smsMessages)
-      .where(eq(smsMessages.salonId, id)),
-    db
-      .select({ n: count() })
-      .from(smsMessages)
-      .where(and(eq(smsMessages.salonId, id), gte(smsMessages.createdAt, since30))),
   ]);
 
   return c.json({
@@ -231,13 +194,6 @@ app.get('/salons/:id', async (c) => {
       bookingsLast30d: num(book30[0]?.n),
     },
     payments: recentPayments,
-    sms: {
-      total: num(smsAll[0]?.total),
-      sent: num(smsAll[0]?.sent),
-      failed: num(smsAll[0]?.failed),
-      last30d: num(sms30[0]?.n),
-      estCostCents: num(smsAll[0]?.segs) * SMS_COST,
-    },
   });
 });
 
@@ -254,7 +210,7 @@ app.get(
     const from = daysAgo(days - 1);
     const day = (col: AnyColumn) => sql<string>`to_char(date_trunc('day', ${col}), 'YYYY-MM-DD')`;
 
-    const [bookRows, salonRows, payRows, smsRows] = await Promise.all([
+    const [bookRows, salonRows, payRows] = await Promise.all([
       db
         .select({ d: day(bookings.createdAt), n: count() })
         .from(bookings)
@@ -270,11 +226,6 @@ app.get(
         .from(payments)
         .where(and(eq(payments.status, 'paid'), gte(payments.paidAt, from)))
         .groupBy(day(payments.paidAt)),
-      db
-        .select({ d: day(smsMessages.createdAt), n: count() })
-        .from(smsMessages)
-        .where(gte(smsMessages.createdAt, from))
-        .groupBy(day(smsMessages.createdAt)),
     ]);
 
     const toMap = (rows: { d: string; n?: unknown; v?: unknown }[], key: 'n' | 'v') =>
@@ -282,14 +233,12 @@ app.get(
     const bM = toMap(bookRows, 'n');
     const sM = toMap(salonRows, 'n');
     const pM = toMap(payRows, 'v');
-    const smM = toMap(smsRows, 'n');
 
     const buckets: {
       date: string;
       bookings: number;
       newSalons: number;
       revenueCents: number;
-      sms: number;
     }[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const date = daysAgo(i).toISOString().slice(0, 10);
@@ -298,7 +247,6 @@ app.get(
         bookings: bM.get(date) ?? 0,
         newSalons: sM.get(date) ?? 0,
         revenueCents: pM.get(date) ?? 0,
-        sms: smM.get(date) ?? 0,
       });
     }
     return c.json({ range, buckets });
@@ -342,51 +290,6 @@ app.get(
     return c.json({ total: num(totalRows[0]?.total), page, pageSize, payments: rows });
   },
 );
-
-// ── SMS (cross-tenant + per-salon aggregate) ─────────────────────────────────
-app.get('/sms', async (c) => {
-  const db = getDb();
-  const [recent, perSalon] = await Promise.all([
-    db
-      .select({
-        id: smsMessages.id,
-        salonId: smsMessages.salonId,
-        salonName: salons.name,
-        to: smsMessages.to,
-        kind: smsMessages.kind,
-        status: smsMessages.status,
-        segments: smsMessages.segments,
-        createdAt: smsMessages.createdAt,
-      })
-      .from(smsMessages)
-      .innerJoin(salons, eq(smsMessages.salonId, salons.id))
-      .orderBy(desc(smsMessages.createdAt))
-      .limit(50),
-    db
-      .select({
-        salonId: smsMessages.salonId,
-        salonName: salons.name,
-        sent: sql<number>`count(*) filter (where ${smsMessages.status} = 'sent')`,
-        failed: sql<number>`count(*) filter (where ${smsMessages.status} = 'failed')`,
-        disabled: sql<number>`count(*) filter (where ${smsMessages.status} = 'disabled')`,
-        totalSegments: sum(smsMessages.segments),
-      })
-      .from(smsMessages)
-      .innerJoin(salons, eq(smsMessages.salonId, salons.id))
-      .groupBy(smsMessages.salonId, salons.name),
-  ]);
-  return c.json({
-    recent,
-    perSalon: perSalon.map((r) => ({
-      ...r,
-      sent: num(r.sent),
-      failed: num(r.failed),
-      disabled: num(r.disabled),
-      totalSegments: num(r.totalSegments),
-      estCostCents: num(r.totalSegments) * SMS_COST,
-    })),
-  });
-});
 
 // ── Control: subscription comp / suspend ─────────────────────────────────────
 app.post(

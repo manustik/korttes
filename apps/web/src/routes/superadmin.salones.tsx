@@ -14,7 +14,6 @@ interface SalonRow {
   currentPeriodEnd: string | null;
   createdAt: string;
   bookingsCount: number;
-  smsCount: number;
 }
 interface SalonList {
   total: number;
@@ -99,7 +98,6 @@ function SalonesPage() {
                 <Th>Salón</Th>
                 <Th>Estado</Th>
                 <Th className="text-right">Reservas</Th>
-                <Th className="text-right">SMS</Th>
                 <Th>Alta</Th>
                 <Th>Renueva</Th>
               </tr>
@@ -121,7 +119,6 @@ function SalonesPage() {
                     <SubscriptionBadge status={s.subscriptionStatus} />
                   </Td>
                   <Td className="text-right tabular-nums">{s.bookingsCount}</Td>
-                  <Td className="text-right tabular-nums">{s.smsCount}</Td>
                   <Td className="text-muted">{fmtDate(s.createdAt)}</Td>
                   <Td className="text-muted">
                     {s.currentPeriodEnd ? fmtDate(s.currentPeriodEnd) : '—'}

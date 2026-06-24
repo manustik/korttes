@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router';
-import { BarChart3, CreditCard, LogOut, MessageSquare, Store, Ticket } from 'lucide-react';
+import { BarChart3, CreditCard, LogOut, Store, Ticket } from 'lucide-react';
 import { superadminApi } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,6 @@ const NAV = [
   { to: '/superadmin', label: 'Resumen', icon: BarChart3 },
   { to: '/superadmin/salones', label: 'Salones', icon: Store },
   { to: '/superadmin/ingresos', label: 'Ingresos', icon: CreditCard },
-  { to: '/superadmin/sms', label: 'SMS', icon: MessageSquare },
   { to: '/superadmin/descuentos', label: 'Descuentos', icon: Ticket },
 ] as const;
 

@@ -12,7 +12,6 @@ interface Overview {
   mrrCents: number;
   bookings: { last30d: number; cancelledLast30d: number };
   revenue: { paidLast30dCents: number };
-  sms: { last30dSent: number; last30dFailed: number; last30dCostCents: number };
   churnRate: number;
 }
 interface Timeseries {
@@ -22,11 +21,10 @@ interface Timeseries {
     bookings: number;
     newSalons: number;
     revenueCents: number;
-    sms: number;
   }[];
 }
 type Range = '7d' | '30d' | '90d';
-type Series = 'bookings' | 'revenueCents' | 'sms' | 'newSalons';
+type Series = 'bookings' | 'revenueCents' | 'newSalons';
 
 export const Route = createFileRoute('/superadmin/')({
   component: OverviewPage,
@@ -51,7 +49,6 @@ function OverviewPage() {
   const seriesMeta: Record<Series, { label: string; fmt: (n: number) => string }> = {
     bookings: { label: 'Reservas', fmt: (n) => String(n) },
     revenueCents: { label: 'Ingresos', fmt: (n) => eur(n) },
-    sms: { label: 'SMS', fmt: (n) => String(n) },
     newSalons: { label: 'Altas', fmt: (n) => String(n) },
   };
 
@@ -74,11 +71,6 @@ function OverviewPage() {
           label="Reservas (30d)"
           value={o.bookings.last30d}
           sub={`${o.bookings.cancelledLast30d} canceladas`}
-        />
-        <KpiCard
-          label="SMS (30d)"
-          value={o.sms.last30dSent}
-          sub={`${eur(o.sms.last30dCostCents)} coste · ${o.sms.last30dFailed} fallidos`}
         />
         <KpiCard label="Ingresos (30d)" value={eur(o.revenue.paidLast30dCents)} />
         <KpiCard label="Impagadas" value={o.salons.byStatus.past_due ?? 0} />

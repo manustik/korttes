@@ -23,8 +23,6 @@ export const subscriptionStatus = pgEnum('subscription_status', [
 ]);
 export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed']);
 export const paymentKind = pgEnum('payment_kind', ['initial', 'recurring']);
-export const smsKind = pgEnum('sms_kind', ['confirmation', 'reminder', 'other']);
-export const smsStatus = pgEnum('sms_status', ['sent', 'failed', 'disabled']);
 export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
 
 /** Discount codes created by the superadmin, applied at checkout before Redsys. */
@@ -278,9 +276,9 @@ export const bookings = pgTable(
     customerName: text('customer_name').notNull(),
     customerPhone: text('customer_phone').notNull(),
     customerEmail: text('customer_email'),
-    /** Language the customer used while booking; drives SMS copy. */
+    /** Language the customer used while booking; drives notification copy. */
     customerLang: text('customer_lang').notNull().default('ca'),
-    /** Set when the 24h reminder SMS has been sent (idempotency guard). */
+    /** Set when the 24h reminder has been sent (idempotency guard). */
     reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
     /** Optional account link; guests keep it null. Claimed via cancelToken. */
     customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
@@ -296,33 +294,9 @@ export const bookings = pgTable(
   ],
 );
 
-/** One row per SMS send attempt — powers per-salon SMS counts in the superadmin. */
-export const smsMessages = pgTable(
-  'sms_messages',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    salonId: uuid('salon_id')
-      .notNull()
-      .references(() => salons.id, { onDelete: 'cascade' }),
-    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
-    to: text('to').notNull(),
-    kind: smsKind('kind').notNull().default('other'),
-    status: smsStatus('status').notNull(),
-    segments: integer('segments').notNull().default(1),
-    provider: text('provider').notNull().default('afilnet'),
-    error: text('error'),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    index('sms_messages_salon_idx').on(t.salonId),
-    index('sms_messages_salon_created_idx').on(t.salonId, t.createdAt),
-  ],
-);
-
 export type Salon = typeof salons.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type DiscountCode = typeof discountCodes.$inferSelect;
-export type SmsMessage = typeof smsMessages.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type Stylist = typeof stylists.$inferSelect;
 export type Service = typeof services.$inferSelect;

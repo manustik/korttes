@@ -17,17 +17,20 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as NegocioRouteImport } from './routes/negocio'
 import { Route as MisReservasRouteImport } from './routes/mis-reservas'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperadminIndexRouteImport } from './routes/superadmin.index'
 import { Route as PanelIndexRouteImport } from './routes/panel.index'
+import { Route as LegalIndexRouteImport } from './routes/legal.index'
 import { Route as SuperadminSalonesRouteImport } from './routes/superadmin.salones'
 import { Route as SuperadminIngresosRouteImport } from './routes/superadmin.ingresos'
 import { Route as SuperadminDescuentosRouteImport } from './routes/superadmin.descuentos'
 import { Route as PanelStatsRouteImport } from './routes/panel.stats'
 import { Route as PanelSettingsRouteImport } from './routes/panel.settings'
+import { Route as LegalDocRouteImport } from './routes/legal.$doc'
 import { Route as BTokenRouteImport } from './routes/b.$token'
 import { Route as PanelSettingsIndexRouteImport } from './routes/panel.settings.index'
 import { Route as PanelClientsIndexRouteImport } from './routes/panel.clients.index'
@@ -82,6 +85,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClienteRoute = ClienteRouteImport.update({
   id: '/cliente',
   path: '/cliente',
@@ -112,6 +120,11 @@ const PanelIndexRoute = PanelIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PanelRoute,
 } as any)
+const LegalIndexRoute = LegalIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LegalRoute,
+} as any)
 const SuperadminSalonesRoute = SuperadminSalonesRouteImport.update({
   id: '/salones',
   path: '/salones',
@@ -136,6 +149,11 @@ const PanelSettingsRoute = PanelSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => PanelRoute,
+} as any)
+const LegalDocRoute = LegalDocRouteImport.update({
+  id: '/$doc',
+  path: '/$doc',
+  getParentRoute: () => LegalRoute,
 } as any)
 const BTokenRoute = BTokenRouteImport.update({
   id: '/b/$token',
@@ -209,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
+  '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
@@ -218,11 +237,13 @@ export interface FileRoutesByFullPath {
   '/superadmin': typeof SuperadminRouteWithChildren
   '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
+  '/legal/': typeof LegalIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -250,10 +271,12 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
   '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
+  '/legal': typeof LegalIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -275,6 +298,7 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
+  '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
@@ -284,11 +308,13 @@ export interface FileRoutesById {
   '/superadmin': typeof SuperadminRouteWithChildren
   '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
   '/panel/settings': typeof PanelSettingsRouteWithChildren
   '/panel/stats': typeof PanelStatsRoute
   '/superadmin/descuentos': typeof SuperadminDescuentosRoute
   '/superadmin/ingresos': typeof SuperadminIngresosRoute
   '/superadmin/salones': typeof SuperadminSalonesRouteWithChildren
+  '/legal/': typeof LegalIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
@@ -311,6 +337,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/activate'
     | '/cliente'
+    | '/legal'
     | '/login'
     | '/mis-reservas'
     | '/negocio'
@@ -320,11 +347,13 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/trabajador'
     | '/b/$token'
+    | '/legal/$doc'
     | '/panel/settings'
     | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
+    | '/legal/'
     | '/panel/'
     | '/superadmin/'
     | '/panel/clients/$id'
@@ -352,10 +381,12 @@ export interface FileRouteTypes {
     | '/register'
     | '/trabajador'
     | '/b/$token'
+    | '/legal/$doc'
     | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
+    | '/legal'
     | '/panel'
     | '/superadmin'
     | '/panel/clients/$id'
@@ -376,6 +407,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/activate'
     | '/cliente'
+    | '/legal'
     | '/login'
     | '/mis-reservas'
     | '/negocio'
@@ -385,11 +417,13 @@ export interface FileRouteTypes {
     | '/superadmin'
     | '/trabajador'
     | '/b/$token'
+    | '/legal/$doc'
     | '/panel/settings'
     | '/panel/stats'
     | '/superadmin/descuentos'
     | '/superadmin/ingresos'
     | '/superadmin/salones'
+    | '/legal/'
     | '/panel/'
     | '/superadmin/'
     | '/panel/clients/$id'
@@ -411,6 +445,7 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   ActivateRoute: typeof ActivateRoute
   ClienteRoute: typeof ClienteRoute
+  LegalRoute: typeof LegalRouteWithChildren
   LoginRoute: typeof LoginRoute
   MisReservasRoute: typeof MisReservasRoute
   NegocioRoute: typeof NegocioRoute
@@ -480,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cliente': {
       id: '/cliente'
       path: '/cliente'
@@ -522,6 +564,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelIndexRouteImport
       parentRoute: typeof PanelRoute
     }
+    '/legal/': {
+      id: '/legal/'
+      path: '/'
+      fullPath: '/legal/'
+      preLoaderRoute: typeof LegalIndexRouteImport
+      parentRoute: typeof LegalRoute
+    }
     '/superadmin/salones': {
       id: '/superadmin/salones'
       path: '/salones'
@@ -556,6 +605,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/panel/settings'
       preLoaderRoute: typeof PanelSettingsRouteImport
       parentRoute: typeof PanelRoute
+    }
+    '/legal/$doc': {
+      id: '/legal/$doc'
+      path: '/$doc'
+      fullPath: '/legal/$doc'
+      preLoaderRoute: typeof LegalDocRouteImport
+      parentRoute: typeof LegalRoute
     }
     '/b/$token': {
       id: '/b/$token'
@@ -651,6 +707,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LegalRouteChildren {
+  LegalDocRoute: typeof LegalDocRoute
+  LegalIndexRoute: typeof LegalIndexRoute
+}
+
+const LegalRouteChildren: LegalRouteChildren = {
+  LegalDocRoute: LegalDocRoute,
+  LegalIndexRoute: LegalIndexRoute,
+}
+
+const LegalRouteWithChildren = LegalRoute._addFileChildren(LegalRouteChildren)
+
 interface PanelSettingsRouteChildren {
   PanelSettingsBillingRoute: typeof PanelSettingsBillingRoute
   PanelSettingsFestivosRoute: typeof PanelSettingsFestivosRoute
@@ -731,6 +799,7 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   ActivateRoute: ActivateRoute,
   ClienteRoute: ClienteRoute,
+  LegalRoute: LegalRouteWithChildren,
   LoginRoute: LoginRoute,
   MisReservasRoute: MisReservasRoute,
   NegocioRoute: NegocioRoute,

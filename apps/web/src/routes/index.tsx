@@ -60,6 +60,12 @@ function ChooserPage() {
         >
           {t('Soy trabajador')}
         </Link>
+        <Link
+          to="/legal"
+          className="mt-3 text-center text-xs text-muted/70 underline-offset-2 hover:text-muted hover:underline"
+        >
+          {t('Legal')}
+        </Link>
       </motion.footer>
     </main>
   );

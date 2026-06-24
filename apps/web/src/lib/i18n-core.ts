@@ -24,6 +24,18 @@ const CA: Record<string, string> = {
   'para peluquerías': 'per a perruqueries',
   '¿Cómo quieres empezar?': 'Com vols començar?',
   'Para tu negocio': 'Per al teu negoci',
+  Legal: 'Legal',
+  'Documentos legales': 'Documents legals',
+  'Política de privacidad': 'Política de privacitat',
+  'Términos y condiciones': 'Termes i condicions',
+  'Aviso legal': 'Avís legal',
+  'Última actualización': 'Última actualització',
+  'Documento no encontrado': 'Document no trobat',
+  'He leído y acepto los': 'He llegit i accepto els',
+  Términos: 'Termes',
+  'y la': 'i la',
+  'Al continuar con Google aceptas los Términos y la Política de privacidad.':
+    'En continuar amb Google acceptes els Termes i la Política de privacitat.',
   'Reserva en tu peluquería en 30 segundos': 'Reserva a la teva perruqueria en 30 segons',
   'Sin llamadas ni esperas.': 'Sense trucades ni esperes.',
   'Para reservar, abre el enlace o escanea el QR de tu peluquería.':

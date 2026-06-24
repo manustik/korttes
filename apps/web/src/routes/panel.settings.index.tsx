@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  FileText,
   LogOut,
   Scissors,
   Shield,
@@ -26,6 +27,7 @@ const ITEMS = [
   { to: '/panel/settings/festivos', label: 'Festivos', icon: CalendarOff },
   { to: '/panel/settings/protection', label: 'Protección', icon: Shield },
   { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },
+  { to: '/legal', label: 'Legal', icon: FileText },
 ] as const;
 
 function SettingsIndexPage() {

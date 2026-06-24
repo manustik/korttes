@@ -30,10 +30,12 @@ function RegisterPage() {
   const isClient = Boolean(next) && !isWorker;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!accepted) return;
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({ email, password });
     setBusy(false);
@@ -89,12 +91,42 @@ function RegisterPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" size="lg" disabled={busy} className="mt-2">
+          <label className="flex items-start gap-2.5 text-sm text-muted">
+            <input
+              type="checkbox"
+              required
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-lime"
+            />
+            <span>
+              {t('He leído y acepto los')}{' '}
+              <Link
+                to="/legal/$doc"
+                params={{ doc: 'terminos' }}
+                className="font-semibold text-ink underline underline-offset-2"
+              >
+                {t('Términos')}
+              </Link>{' '}
+              {t('y la')}{' '}
+              <Link
+                to="/legal/$doc"
+                params={{ doc: 'privacidad' }}
+                className="font-semibold text-ink underline underline-offset-2"
+              >
+                {t('Política de privacidad')}
+              </Link>
+            </span>
+          </label>
+          <Button type="submit" size="lg" disabled={busy || !accepted} className="mt-2">
             {busy ? t('Creando…') : t('Crear la cuenta')}
           </Button>
         </form>
         <AuthDivider />
         <GoogleSignInButton next={next} />
+        <p className="mt-3 text-center text-xs text-muted">
+          {t('Al continuar con Google aceptas los Términos y la Política de privacidad.')}
+        </p>
         <p className="mt-6 text-center text-sm text-muted">
           {t('¿Ya tienes cuenta?')}{' '}
           <Link

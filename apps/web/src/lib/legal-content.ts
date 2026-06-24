@@ -1,0 +1,351 @@
+// Legal documents for korttes (operated by Nodecodex, Andorra). Castellano-first
+// with a Catalan translation. ⚠️ DRAFT — to be reviewed by counsel before launch.
+// Company identifiers marked with [—] must be filled in with Nodecodex's real
+// legal name, NRT and registered address.
+
+export type LegalSection = { h: string; p: string[] };
+export type LegalDoc = { title: string; updated: string; intro?: string; sections: LegalSection[] };
+export type LegalKey = 'privacy' | 'terms' | 'notice';
+
+/** URL slug ↔ document key. Slugs are stable (linked from registration/footer). */
+export const LEGAL_SLUGS: Record<string, LegalKey> = {
+  privacidad: 'privacy',
+  terminos: 'terms',
+  'aviso-legal': 'notice',
+};
+
+const UPDATED = '2026-06-22';
+const OWNER = 'Nodecodex';
+const OWNER_LONG = 'Nodecodex [forma jurídica], con NRT [—] y domicilio en [—], Andorra';
+const CONTACT = 'legal@korttes.com';
+
+export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
+  privacy: {
+    es: {
+      title: 'Política de privacidad',
+      updated: UPDATED,
+      intro: `En ${OWNER} nos tomamos en serio tu privacidad. Esta política explica qué datos tratamos cuando usas korttes, con qué finalidad y qué derechos tienes.`,
+      sections: [
+        {
+          h: '1. Responsable del tratamiento',
+          p: [
+            `El responsable es ${OWNER_LONG}, titular de la plataforma korttes.`,
+            `Para cualquier cuestión sobre tus datos puedes escribir a ${CONTACT}.`,
+          ],
+        },
+        {
+          h: '2. Qué datos tratamos',
+          p: [
+            'De los profesionales y salones: correo electrónico, nombre del salón, datos de contacto, datos de facturación y datos de uso del servicio.',
+            'De los clientes que reservan: nombre, teléfono, correo (opcional) y el historial de sus reservas.',
+            'Datos técnicos mínimos necesarios para prestar el servicio (identificadores de sesión, idioma).',
+          ],
+        },
+        {
+          h: '3. Finalidad y base legal',
+          p: [
+            'Prestar el servicio de reservas y gestión de agenda (ejecución del contrato).',
+            'Enviar avisos y recordatorios de citas (consentimiento e interés legítimo en la prestación del servicio).',
+            'Gestionar la suscripción y los pagos (obligación contractual y legal).',
+            'Prevenir el abuso de la plataforma, como las ausencias reiteradas (interés legítimo).',
+          ],
+        },
+        {
+          h: '4. Encargados del tratamiento',
+          p: [
+            'Para prestar el servicio usamos proveedores que tratan datos por cuenta nuestra: Supabase (alojamiento y base de datos), Resend (envío de correos) y la pasarela de pago (Redsys a través de Crèdit Andorrà).',
+            'Estos proveedores pueden alojar datos en la Unión Europea. No vendemos tus datos a terceros.',
+          ],
+        },
+        {
+          h: '5. Conservación',
+          p: [
+            'Conservamos los datos mientras la cuenta esté activa y, después, el tiempo necesario para cumplir obligaciones legales y contables.',
+            'Puedes solicitar la supresión de tu cuenta y datos en cualquier momento.',
+          ],
+        },
+        {
+          h: '6. Tus derechos',
+          p: [
+            'Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ' + CONTACT + '.',
+            'Si resides en Andorra, puedes reclamar ante la Agència Andorrana de Protecció de Dades (APDA). Si resides en España, ante la Agencia Española de Protección de Datos (AEPD).',
+          ],
+        },
+        {
+          h: '7. Seguridad',
+          p: [
+            'Aplicamos medidas técnicas y organizativas razonables para proteger tus datos. El acceso a la base de datos está restringido y las contraseñas nunca se almacenan en claro.',
+          ],
+        },
+        {
+          h: '8. Cambios',
+          p: [
+            'Podemos actualizar esta política. Publicaremos la versión vigente en esta página con su fecha de actualización.',
+          ],
+        },
+      ],
+    },
+    ca: {
+      title: 'Política de privacitat',
+      updated: UPDATED,
+      intro: `A ${OWNER} ens prenem seriosament la teva privacitat. Aquesta política explica quines dades tractem quan fas servir korttes, amb quina finalitat i quins drets tens.`,
+      sections: [
+        {
+          h: '1. Responsable del tractament',
+          p: [
+            `El responsable és ${OWNER_LONG}, titular de la plataforma korttes.`,
+            `Per a qualsevol qüestió sobre les teves dades pots escriure a ${CONTACT}.`,
+          ],
+        },
+        {
+          h: '2. Quines dades tractem',
+          p: [
+            'Dels professionals i salons: correu electrònic, nom del saló, dades de contacte, dades de facturació i dades d’ús del servei.',
+            'Dels clients que reserven: nom, telèfon, correu (opcional) i l’historial de les seves reserves.',
+            'Dades tècniques mínimes necessàries per prestar el servei (identificadors de sessió, idioma).',
+          ],
+        },
+        {
+          h: '3. Finalitat i base legal',
+          p: [
+            'Prestar el servei de reserves i gestió d’agenda (execució del contracte).',
+            'Enviar avisos i recordatoris de cites (consentiment i interès legítim en la prestació del servei).',
+            'Gestionar la subscripció i els pagaments (obligació contractual i legal).',
+            'Prevenir l’abús de la plataforma, com les absències reiterades (interès legítim).',
+          ],
+        },
+        {
+          h: '4. Encarregats del tractament',
+          p: [
+            'Per prestar el servei fem servir proveïdors que tracten dades per compte nostre: Supabase (allotjament i base de dades), Resend (enviament de correus) i la passarel·la de pagament (Redsys a través de Crèdit Andorrà).',
+            'Aquests proveïdors poden allotjar dades a la Unió Europea. No venem les teves dades a tercers.',
+          ],
+        },
+        {
+          h: '5. Conservació',
+          p: [
+            'Conservem les dades mentre el compte estigui actiu i, després, el temps necessari per complir obligacions legals i comptables.',
+            'Pots sol·licitar la supressió del teu compte i dades en qualsevol moment.',
+          ],
+        },
+        {
+          h: '6. Els teus drets',
+          p: [
+            'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a ' + CONTACT + '.',
+            'Si resideixes a Andorra, pots reclamar davant l’Agència Andorrana de Protecció de Dades (APDA). Si resideixes a Espanya, davant l’Agència Espanyola de Protecció de Dades (AEPD).',
+          ],
+        },
+        {
+          h: '7. Seguretat',
+          p: [
+            'Apliquem mesures tècniques i organitzatives raonables per protegir les teves dades. L’accés a la base de dades està restringit i les contrasenyes mai s’emmagatzemen en clar.',
+          ],
+        },
+        {
+          h: '8. Canvis',
+          p: [
+            'Podem actualitzar aquesta política. Publicarem la versió vigent en aquesta pàgina amb la seva data d’actualització.',
+          ],
+        },
+      ],
+    },
+  },
+  terms: {
+    es: {
+      title: 'Términos y condiciones',
+      updated: UPDATED,
+      intro: `Estas condiciones regulan el uso de korttes, la plataforma de reservas operada por ${OWNER}. Al crear una cuenta aceptas estos términos.`,
+      sections: [
+        {
+          h: '1. Objeto',
+          p: [
+            'korttes es una herramienta que permite a las peluquerías gestionar su agenda y recibir reservas online, y a los clientes reservar cita.',
+          ],
+        },
+        {
+          h: '2. Cuenta y registro',
+          p: [
+            'Para usar korttes debes crear una cuenta con datos veraces y mantenerlos actualizados.',
+            'Eres responsable de la confidencialidad de tus credenciales y de la actividad de tu cuenta.',
+          ],
+        },
+        {
+          h: '3. Suscripción y pagos',
+          p: [
+            'El acceso al panel del salón requiere una suscripción de pago. El precio vigente se muestra en la app, impuestos incluidos.',
+            'La suscripción se renueva automáticamente por periodos mensuales hasta que la canceles. Puedes cancelar en cualquier momento; el acceso se mantiene hasta el final del periodo ya pagado.',
+            'Salvo obligación legal, los importes ya cobrados no son reembolsables de forma proporcional.',
+          ],
+        },
+        {
+          h: '4. Relación entre salón y cliente',
+          p: [
+            `korttes es un intermediario tecnológico: la prestación del servicio de peluquería y la relación con el cliente corresponden exclusivamente al salón. ${OWNER} no es parte de esa relación.`,
+          ],
+        },
+        {
+          h: '5. Uso aceptable',
+          p: [
+            'No puedes usar korttes para fines ilícitos, ni intentar dañar, sobrecargar o acceder sin autorización a la plataforma o a datos de terceros.',
+          ],
+        },
+        {
+          h: '6. Disponibilidad y garantías',
+          p: [
+            'Hacemos esfuerzos razonables para mantener el servicio disponible, pero se presta "tal cual", sin garantía de funcionamiento ininterrumpido.',
+            'En la medida permitida por la ley, nuestra responsabilidad se limita a los importes pagados por la suscripción en los últimos doce meses.',
+          ],
+        },
+        {
+          h: '7. Suspensión y baja',
+          p: [
+            'Podemos suspender o cancelar cuentas que incumplan estas condiciones. Tú puedes darte de baja en cualquier momento.',
+          ],
+        },
+        {
+          h: '8. Ley aplicable',
+          p: [
+            'Estas condiciones se rigen por la legislación del Principado de Andorra y se someten a sus tribunales, salvo que una norma imperativa de protección al consumidor disponga otra cosa.',
+            `Para cualquier consulta: ${CONTACT}.`,
+          ],
+        },
+      ],
+    },
+    ca: {
+      title: 'Termes i condicions',
+      updated: UPDATED,
+      intro: `Aquestes condicions regulen l’ús de korttes, la plataforma de reserves operada per ${OWNER}. En crear un compte acceptes aquests termes.`,
+      sections: [
+        {
+          h: '1. Objecte',
+          p: [
+            'korttes és una eina que permet a les perruqueries gestionar la seva agenda i rebre reserves en línia, i als clients reservar cita.',
+          ],
+        },
+        {
+          h: '2. Compte i registre',
+          p: [
+            'Per fer servir korttes has de crear un compte amb dades veraces i mantenir-les actualitzades.',
+            'Ets responsable de la confidencialitat de les teves credencials i de l’activitat del teu compte.',
+          ],
+        },
+        {
+          h: '3. Subscripció i pagaments',
+          p: [
+            'L’accés al panell del saló requereix una subscripció de pagament. El preu vigent es mostra a l’app, impostos inclosos.',
+            'La subscripció es renova automàticament per períodes mensuals fins que la cancel·lis. Pots cancel·lar en qualsevol moment; l’accés es manté fins al final del període ja pagat.',
+            'Llevat d’obligació legal, els imports ja cobrats no són reemborsables de manera proporcional.',
+          ],
+        },
+        {
+          h: '4. Relació entre saló i client',
+          p: [
+            `korttes és un intermediari tecnològic: la prestació del servei de perruqueria i la relació amb el client corresponen exclusivament al saló. ${OWNER} no és part d’aquesta relació.`,
+          ],
+        },
+        {
+          h: '5. Ús acceptable',
+          p: [
+            'No pots fer servir korttes per a finalitats il·lícites, ni intentar danyar, sobrecarregar o accedir sense autorització a la plataforma o a dades de tercers.',
+          ],
+        },
+        {
+          h: '6. Disponibilitat i garanties',
+          p: [
+            'Fem esforços raonables per mantenir el servei disponible, però es presta "tal qual", sense garantia de funcionament ininterromput.',
+            'En la mesura permesa per la llei, la nostra responsabilitat es limita als imports pagats per la subscripció en els últims dotze mesos.',
+          ],
+        },
+        {
+          h: '7. Suspensió i baixa',
+          p: [
+            'Podem suspendre o cancel·lar comptes que incompleixin aquestes condicions. Tu pots donar-te de baixa en qualsevol moment.',
+          ],
+        },
+        {
+          h: '8. Llei aplicable',
+          p: [
+            'Aquestes condicions es regeixen per la legislació del Principat d’Andorra i se sotmeten als seus tribunals, llevat que una norma imperativa de protecció al consumidor disposi una altra cosa.',
+            `Per a qualsevol consulta: ${CONTACT}.`,
+          ],
+        },
+      ],
+    },
+  },
+  notice: {
+    es: {
+      title: 'Aviso legal',
+      updated: UPDATED,
+      sections: [
+        {
+          h: '1. Titular',
+          p: [
+            `Este sitio y la aplicación korttes son titularidad de ${OWNER_LONG}.`,
+            `Contacto: ${CONTACT}.`,
+          ],
+        },
+        {
+          h: '2. Objeto',
+          p: [
+            'korttes ofrece un servicio de reservas y gestión de agenda para peluquerías y barberías.',
+          ],
+        },
+        {
+          h: '3. Propiedad intelectual e industrial',
+          p: [
+            `Los contenidos, marca, logotipos y software de korttes pertenecen a ${OWNER} o a sus licenciantes. Queda prohibida su reproducción sin autorización.`,
+          ],
+        },
+        {
+          h: '4. Responsabilidad',
+          p: [
+            'No nos responsabilizamos del uso que los salones o clientes hagan del servicio ni del contenido que publiquen, sin perjuicio de las obligaciones legales aplicables.',
+          ],
+        },
+        {
+          h: '5. Legislación aplicable',
+          p: [
+            'Este aviso legal se rige por la legislación del Principado de Andorra.',
+          ],
+        },
+      ],
+    },
+    ca: {
+      title: 'Avís legal',
+      updated: UPDATED,
+      sections: [
+        {
+          h: '1. Titular',
+          p: [
+            `Aquest lloc i l’aplicació korttes són titularitat de ${OWNER_LONG}.`,
+            `Contacte: ${CONTACT}.`,
+          ],
+        },
+        {
+          h: '2. Objecte',
+          p: [
+            'korttes ofereix un servei de reserves i gestió d’agenda per a perruqueries i barberies.',
+          ],
+        },
+        {
+          h: '3. Propietat intel·lectual i industrial',
+          p: [
+            `Els continguts, marca, logotips i programari de korttes pertanyen a ${OWNER} o als seus llicenciants. Queda prohibida la seva reproducció sense autorització.`,
+          ],
+        },
+        {
+          h: '4. Responsabilitat',
+          p: [
+            'No ens responsabilitzem de l’ús que els salons o clients facin del servei ni del contingut que publiquin, sens perjudici de les obligacions legals aplicables.',
+          ],
+        },
+        {
+          h: '5. Legislació aplicable',
+          p: [
+            'Aquest avís legal es regeix per la legislació del Principat d’Andorra.',
+          ],
+        },
+      ],
+    },
+  },
+};

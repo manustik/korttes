@@ -9,7 +9,7 @@ import { Field } from '@/components/ui/field';
 import { GoogleSignInButton } from '@/components/ui/google-signin';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader, Spinner } from '@/components/ui/spinner';
-import { ApiError, publicApi, publicApiMaybeAuth } from '@/lib/api';
+import { ApiError, meApi, publicApi, publicApiMaybeAuth } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
@@ -43,10 +43,14 @@ function BookingWizardPage() {
   // Booking requires login; track the session reactively so a Google one-tap
   // at the last step swaps the login prompt for the details form in place.
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    function applySession(session: { user: { user_metadata?: Record<string, unknown> } } | null) {
+    function applySession(
+      session: { user: { email?: string; user_metadata?: Record<string, unknown> } } | null,
+    ) {
       setAuthed(Boolean(session));
+      setAuthEmail(session?.user?.email ?? null);
       const meta = session?.user?.user_metadata;
       const fullName = (meta?.full_name ?? meta?.name) as string | undefined;
       if (fullName) setCustomerName((prev) => prev || fullName);
@@ -55,6 +59,31 @@ function BookingWizardPage() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => applySession(session));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Prefill name/phone from the saved profile so a returning customer doesn't
+  // re-type them (registration only captures email — name/phone first arrive
+  // with the first booking and are persisted on the customer).
+  const profileQuery = useQuery({
+    queryKey: ['me-profile'],
+    queryFn: () => meApi<{ customer: { name: string | null; phone: string | null } }>(''),
+    enabled: authed === true,
+  });
+  useEffect(() => {
+    const c = profileQuery.data?.customer;
+    if (!c) return;
+    if (c.name) setCustomerName((prev) => prev || c.name || '');
+    if (c.phone) setCustomerPhone((prev) => prev || c.phone || '');
+  }, [profileQuery.data]);
+
+  async function switchAccount() {
+    await supabase.auth.signOut();
+    // onAuthStateChange flips authed to false; drop the prefilled details so the
+    // next account doesn't inherit them.
+    setCustomerName('');
+    setCustomerPhone('');
+  }
+
+  const identityLabel = profileQuery.data?.customer?.name || authEmail || '';
 
   // Union availability ("any stylist"): each slot carries the ids of the
   // stylists free at that time, which drives the stylist step afterwards.
@@ -348,6 +377,20 @@ function BookingWizardPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
+              {/* Who's booking — let them switch to a different account. */}
+              <div className="rounded-card border border-hairline bg-surface px-4 py-3">
+                <p className="text-sm text-muted">
+                  {t('Reservando como')}{' '}
+                  <span className="font-semibold text-ink">{identityLabel}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={switchAccount}
+                  className="mt-1 text-sm font-bold text-ink underline underline-offset-2"
+                >
+                  {t('¿No eres tú? Usa otra cuenta')}
+                </button>
+              </div>
               <Field
                 label={t('Nombre')}
                 required

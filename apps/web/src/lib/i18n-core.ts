@@ -179,6 +179,8 @@ const CA: Record<string, string> = {
   'Para reservar necesitas una cuenta. Es rápido con Google.':
     'Per reservar necessites un compte. És ràpid amb Google.',
   'o entra con email': 'o entra amb correu',
+  'Reservando como': 'Reservant com a',
+  '¿No eres tú? Usa otra cuenta': 'No ets tu? Fes servir un altre compte',
   'Correo (opcional)': 'Correu (opcional)',
   'Te enviaremos la confirmación y un recordatorio': 'Hi enviarem la confirmació i un recordatori',
   'Te enviaremos un SMS con el enlace para gestionar la cita':

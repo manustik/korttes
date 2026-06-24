@@ -22,9 +22,9 @@ export const Route = createFileRoute('/b/$token')({
 });
 
 /**
- * Public booking-management screen reached via the unique SMS link.
- * Clients don't have accounts — possession of the token is enough to
- * view and cancel the booking.
+ * Public booking-management screen reached via the unique cancel-token link
+ * shown right after booking. Possession of the token is enough to view and
+ * cancel the booking without going through the account.
  */
 function ManageBookingPage() {
   const { token } = Route.useParams();

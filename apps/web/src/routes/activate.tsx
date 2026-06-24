@@ -62,7 +62,7 @@ function postToRedsys(url: string, fields: Record<string, string>) {
 const FEATURES = [
   'Reservas online ilimitadas',
   'Peluqueros y servicios ilimitados',
-  'Agenda y recordatorios por SMS',
+  'Agenda y recordatorios automáticos',
   'Tu enlace público para reservar',
 ];
 

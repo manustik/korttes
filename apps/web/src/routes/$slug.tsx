@@ -403,7 +403,7 @@ function BookingWizardPage() {
                 type="tel"
                 required
                 autoComplete="tel"
-                hint={t('Te enviaremos un SMS con el enlace para gestionar la cita')}
+                hint={t('Por si el salón necesita contactarte')}
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
               />

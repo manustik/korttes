@@ -183,8 +183,7 @@ const CA: Record<string, string> = {
   '¿No eres tú? Usa otra cuenta': 'No ets tu? Fes servir un altre compte',
   'Correo (opcional)': 'Correu (opcional)',
   'Te enviaremos la confirmación y un recordatorio': 'Hi enviarem la confirmació i un recordatori',
-  'Te enviaremos un SMS con el enlace para gestionar la cita':
-    'Hi enviarem un SMS amb l’enllaç per gestionar la cita',
+  'Por si el salón necesita contactarte': 'Per si el saló necessita contactar-te',
   'Confirmar la reserva': 'Confirma la reserva',
   'Reservando…': 'Reservant…',
   'No hay horas disponibles': 'No hi ha hores disponibles',
@@ -211,7 +210,7 @@ const CA: Record<string, string> = {
   'Sin permanencia. Cancela cuando quieras.': 'Sense permanència. Cancel·la quan vulguis.',
   'Reservas online ilimitadas': 'Reserves online il·limitades',
   'Peluqueros y servicios ilimitados': 'Peluquers i serveis il·limitats',
-  'Agenda y recordatorios por SMS': 'Agenda i recordatoris per SMS',
+  'Agenda y recordatorios automáticos': 'Agenda i recordatoris automàtics',
   'Tu enlace público para reservar': 'El teu enllaç públic per reservar',
   Pagar: 'Pagar',
   '¡Suscripción activada!': 'Subscripció activada!',

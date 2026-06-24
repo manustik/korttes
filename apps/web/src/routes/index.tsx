@@ -52,7 +52,7 @@ function ChooserPage() {
           to="/cliente"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold tracking-tight text-surface transition-colors hover:bg-white/5"
         >
-          {t('Quiero reservar')}
+          {t('Clientes')}
         </Link>
         <Link
           to="/trabajador"

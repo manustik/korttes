@@ -24,7 +24,6 @@ const CA: Record<string, string> = {
   'para peluquerías': 'per a perruqueries',
   '¿Cómo quieres empezar?': 'Com vols començar?',
   'Para tu negocio': 'Per al teu negoci',
-  'Quiero reservar': 'Vull reservar',
   'Reserva en tu peluquería en 30 segundos': 'Reserva a la teva perruqueria en 30 segons',
   'Sin llamadas ni esperas.': 'Sense trucades ni esperes.',
   'Para reservar, abre el enlace o escanea el QR de tu peluquería.':

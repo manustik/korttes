@@ -57,6 +57,22 @@ body {
   display: none;
 }
 
+/* iOS 26-style "Liquid Glass" floating navigation bar. A translucent material
+   that blurs and saturates the content scrolling behind it, with specular edge
+   highlights and a soft elevation shadow. SVG refraction is Chrome-only, so we
+   rely on backdrop blur — which works in Safari/iOS via the -webkit- prefix. */
+.liquid-nav {
+  background: color-mix(in srgb, var(--color-paper) 52%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 10px 30px -8px rgba(17, 17, 16, 0.28),
+    0 2px 8px -2px rgba(17, 17, 16, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -10px 14px -12px rgba(255, 255, 255, 0.5);
+}
+
 /* Safe-area helpers (notch / home indicator). */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);

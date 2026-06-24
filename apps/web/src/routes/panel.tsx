@@ -22,12 +22,21 @@ export const Route = createFileRoute('/panel')({
 function PanelLayout() {
   const { t } = useI18n();
   return (
-    <div className="mx-auto flex h-dvh w-full flex-col md:max-w-md">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="relative mx-auto h-dvh w-full overflow-hidden md:max-w-md">
+      {/* Content scrolls full-height so it passes behind the floating glass bar
+          (the iOS 26 Liquid Glass look); the bottom inset keeps the last items
+          clear of the bar. */}
+      <div className="h-full overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
         <Outlet />
       </div>
-      <nav className="shrink-0 border-t border-hairline bg-paper/95 backdrop-blur">
-        <div className="flex items-stretch pb-[env(safe-area-inset-bottom)]">
+      {/* Wrapper is click-through; only the capsule itself is interactive. */}
+      <nav className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+        <div className="liquid-nav pointer-events-auto relative mx-auto flex max-w-md items-stretch overflow-hidden rounded-[26px]">
+          {/* Top specular sheen catching the light, like real glass. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/55 to-transparent"
+          />
           <TabLink
             to="/panel"
             label={t('Agenda')}
@@ -62,12 +71,12 @@ function TabLink({
     <Link to={to} activeOptions={{ exact }} className="relative flex flex-1 flex-col items-center">
       {({ isActive }) => (
         <span className="relative flex w-full flex-col items-center gap-1 py-2.5">
-          {/* iOS-style bubble that slides to the active tab (shared layoutId). */}
+          {/* Liquid-glass pill that slides to the active tab (shared layoutId). */}
           {isActive ? (
             <motion.span
               layoutId="nav-bubble"
-              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-              className="absolute inset-x-3 inset-y-1 rounded-2xl bg-lime/25"
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              className="absolute inset-x-2.5 inset-y-1 rounded-[18px] bg-lime/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_2px_8px_-2px_rgba(15,18,20,0.18)] ring-1 ring-inset ring-white/40"
             />
           ) : null}
           <span

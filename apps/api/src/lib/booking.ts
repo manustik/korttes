@@ -7,10 +7,12 @@ import {
   type Salon,
   type Service,
   type Stylist,
+  type TimeBlock,
   salonClosures,
   serviceStylists,
   stylistHours,
   stylists,
+  timeBlocks,
 } from '@korttes/db';
 import {
   BOOKING_LEAD_TIME_MINUTES,
@@ -24,7 +26,7 @@ import {
   utcToLocalDateString,
   utcToLocalMinutes,
 } from '@korttes/shared';
-import { and, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm';
 
 export interface Slot {
   /** "HH:mm" local salon time. */
@@ -79,7 +81,16 @@ async function loadDayContext(
       })
     : [];
 
-  return { hoursRow, candidates, dayBookings };
+  // Ad-hoc time blocks overlapping the day (salon-wide or per-stylist).
+  const dayBlocks = await db.query.timeBlocks.findMany({
+    where: and(
+      eq(timeBlocks.salonId, salon.id),
+      lt(timeBlocks.startsAt, to),
+      gt(timeBlocks.endsAt, from),
+    ),
+  });
+
+  return { hoursRow, candidates, dayBookings, dayBlocks };
 }
 
 /** True when the salon has marked this date as closed (holiday). */
@@ -154,6 +165,16 @@ function busyFor(stylistId: string, dayBookings: Booking[], timezone: string): B
     }));
 }
 
+/** Time blocks affecting a stylist: their own + salon-wide (stylistId null). */
+function blocksFor(stylistId: string, dayBlocks: TimeBlock[], timezone: string): BusyInterval[] {
+  return dayBlocks
+    .filter((b) => b.stylistId === stylistId || b.stylistId === null)
+    .map((b) => ({
+      startMin: utcToLocalMinutes(b.startsAt, timezone),
+      endMin: utcToLocalMinutes(b.endsAt, timezone),
+    }));
+}
+
 function minStartForToday(salon: Salon, dateStr: string): number | undefined {
   const now = new Date();
   if (utcToLocalDateString(now, salon.timezone) !== dateStr) return undefined;
@@ -173,7 +194,7 @@ export async function getDayAvailability(
 ): Promise<Slot[]> {
   if (await isClosedDate(salon.id, dateStr)) return [];
   const allowed = await serviceStylistSet(service.id);
-  const { hoursRow, candidates, dayBookings } = await loadDayContext(
+  const { hoursRow, candidates, dayBookings, dayBlocks } = await loadDayContext(
     salon,
     dateStr,
     stylistId,
@@ -206,7 +227,10 @@ export async function getDayAvailability(
     const starts = computeAvailableStartTimes({
       hours,
       durationMinutes: service.durationMinutes,
-      busy: busyFor(stylist.id, dayBookings, salon.timezone),
+      busy: [
+        ...busyFor(stylist.id, dayBookings, salon.timezone),
+        ...blocksFor(stylist.id, dayBlocks, salon.timezone),
+      ],
       granularityMinutes: salon.slotGranularityMinutes,
       minStartMin,
     });

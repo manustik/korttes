@@ -100,3 +100,13 @@ export interface AgendaBooking {
   serviceName: string;
   priceCents: number;
 }
+
+export interface TimeBlockDto {
+  id: string;
+  /** null = the whole salon is blocked. */
+  stylistId: string | null;
+  stylistName: string | null;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+}

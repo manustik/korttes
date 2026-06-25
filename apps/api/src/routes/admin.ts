@@ -12,6 +12,7 @@ import {
   services,
   stylistHours,
   stylists,
+  timeBlocks,
   workers,
 } from '@korttes/db';
 import {
@@ -26,7 +27,7 @@ import {
   utcToLocalDateString,
   weeklyHoursSchema,
 } from '@korttes/shared';
-import { and, asc, count, desc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -494,6 +495,91 @@ app.patch(
     }
   },
 );
+
+// ── Agenda time blocks (one-off; recurring breaks live in per-stylist hours) ──
+app.get('/time-blocks', zValidator('query', z.object({ date: dateSchema })), async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  const { date } = c.req.valid('query');
+  const from = new Date(localToUtcIso(date, 0, salon.timezone));
+  const to = new Date(localToUtcIso(date, MINUTES_IN_DAY, salon.timezone));
+  const rows = await db
+    .select({
+      id: timeBlocks.id,
+      stylistId: timeBlocks.stylistId,
+      stylistName: stylists.name,
+      startsAt: timeBlocks.startsAt,
+      endsAt: timeBlocks.endsAt,
+      reason: timeBlocks.reason,
+    })
+    .from(timeBlocks)
+    .leftJoin(stylists, eq(timeBlocks.stylistId, stylists.id))
+    .where(
+      and(eq(timeBlocks.salonId, salon.id), lt(timeBlocks.startsAt, to), gt(timeBlocks.endsAt, from)),
+    )
+    .orderBy(asc(timeBlocks.startsAt));
+  return c.json({ blocks: rows });
+});
+
+app.post(
+  '/time-blocks',
+  zValidator(
+    'json',
+    z.object({
+      stylistId: z.string().uuid().optional(),
+      date: dateSchema,
+      startTime: z.string().regex(timeRe),
+      endTime: z.string().regex(timeRe),
+      reason: z.string().trim().max(80).optional().nullable(),
+    }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salon = c.get('salon');
+    const body = c.req.valid('json');
+    const toMin = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return (h ?? 0) * 60 + (m ?? 0);
+    };
+    const startMin = toMin(body.startTime);
+    const endMin = toMin(body.endTime);
+    if (endMin <= startMin) throw new HTTPException(400, { message: 'bad_range' });
+    const startsAt = new Date(localToUtcIso(body.date, startMin, salon.timezone));
+    const endsAt = new Date(localToUtcIso(body.date, endMin, salon.timezone));
+    // Don't block over an existing appointment — ask to move/cancel it first.
+    const overlap = await db.query.bookings.findFirst({
+      where: and(
+        eq(bookings.salonId, salon.id),
+        eq(bookings.status, 'confirmed'),
+        lt(bookings.startsAt, endsAt),
+        gt(bookings.endsAt, startsAt),
+        body.stylistId ? eq(bookings.stylistId, body.stylistId) : undefined,
+      ),
+    });
+    if (overlap) throw new HTTPException(409, { message: 'has_bookings' });
+    const [created] = await db
+      .insert(timeBlocks)
+      .values({
+        salonId: salon.id,
+        stylistId: body.stylistId ?? null,
+        startsAt,
+        endsAt,
+        reason: body.reason?.trim() || null,
+      })
+      .returning();
+    return c.json({ block: created }, 201);
+  },
+);
+
+app.delete('/time-blocks/:id', async (c) => {
+  const db = getDb();
+  const [deleted] = await db
+    .delete(timeBlocks)
+    .where(and(eq(timeBlocks.id, c.req.param('id')), eq(timeBlocks.salonId, c.get('salon').id)))
+    .returning({ id: timeBlocks.id });
+  if (!deleted) throw new HTTPException(404, { message: 'Block not found' });
+  return c.json({ deleted: true });
+});
 
 app.post('/bookings/:id/cancel', async (c) => {
   const db = getDb();

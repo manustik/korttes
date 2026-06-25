@@ -9,7 +9,7 @@ import { PageLoader } from '@/components/ui/spinner';
 import { adminApi, ApiError } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
-import type { AgendaBooking, Service, Stylist } from '@/lib/types';
+import type { AgendaBooking, Service, Stylist, TimeBlockDto } from '@/lib/types';
 import { addDays, cn, formatTime, todayDateString } from '@/lib/utils';
 
 const HOUR_PX = 56;
@@ -32,6 +32,8 @@ function AgendaPage() {
   const [view, setView] = useState<'day' | 'month'>('day');
   const [sheet, setSheet] = useState<AgendaBooking | null>(null);
   const [newSlot, setNewSlot] = useState<{ stylistId: string; time: string } | null>(null);
+  const [slotMenu, setSlotMenu] = useState<{ stylistId: string; time: string } | null>(null);
+  const [blockSlot, setBlockSlot] = useState<{ stylistId: string; time: string } | null>(null);
   const [moving, setMoving] = useState<AgendaBooking | null>(null);
   const qc = useQueryClient();
 
@@ -42,6 +44,10 @@ function AgendaPage() {
   const bookingsQuery = useQuery({
     queryKey: ['bookings', date],
     queryFn: () => adminApi<{ bookings: AgendaBooking[] }>(`/bookings?date=${date}`),
+  });
+  const blocksQuery = useQuery({
+    queryKey: ['time-blocks', date],
+    queryFn: () => adminApi<{ blocks: TimeBlockDto[] }>(`/time-blocks?date=${date}`),
   });
 
   const cancelMutation = useMutation({
@@ -101,12 +107,33 @@ function AgendaPage() {
       ),
   });
 
+  const blockCreateMutation = useMutation({
+    mutationFn: (b: { stylistId?: string; startTime: string; endTime: string; reason?: string }) =>
+      adminApi('/time-blocks', { method: 'POST', body: JSON.stringify({ ...b, date }) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['time-blocks', date] });
+      setBlockSlot(null);
+      toast.success(tx('Hueco bloqueado'));
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError && err.message === 'has_bookings'
+          ? tx('Hay una cita en ese hueco')
+          : tx('Ha habido un error'),
+      ),
+  });
+  const blockDeleteMutation = useMutation({
+    mutationFn: (id: string) => adminApi(`/time-blocks/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['time-blocks', date] }),
+    onError: () => toast.error(tx('Ha habido un error')),
+  });
+
   function onEmptyTap(stylistId: string, time: string) {
     if (moving) {
       moveMutation.mutate({ id: moving.id, stylistId, time });
       return;
     }
-    setNewSlot({ stylistId, time });
+    setSlotMenu({ stylistId, time });
   }
 
   function setDate(next: string) {
@@ -201,13 +228,46 @@ function AgendaPage() {
             <DayGrid
               stylists={stylists}
               bookings={bookingsQuery.data?.bookings ?? []}
+              blocks={blocksQuery.data?.blocks ?? []}
               onSelect={setSheet}
               onEmptyTap={onEmptyTap}
+              onBlockTap={(b) => {
+                if (window.confirm(tx('¿Quitar este bloqueo?'))) blockDeleteMutation.mutate(b.id);
+              }}
               moving={Boolean(moving)}
             />
           )}
         </>
       )}
+
+      {slotMenu ? (
+        <SlotMenuSheet
+          onClose={() => setSlotMenu(null)}
+          onNew={() => {
+            setNewSlot(slotMenu);
+            setSlotMenu(null);
+          }}
+          onBlock={() => {
+            setBlockSlot(slotMenu);
+            setSlotMenu(null);
+          }}
+        />
+      ) : null}
+
+      {blockSlot ? (
+        <BlockSheet
+          stylists={stylists}
+          slot={blockSlot}
+          pending={blockCreateMutation.isPending}
+          onClose={() => setBlockSlot(null)}
+          onCreate={(data) =>
+            blockCreateMutation.mutate({
+              startTime: blockSlot.time,
+              ...data,
+            })
+          }
+        />
+      ) : null}
 
       {sheet ? (
         <BookingSheet
@@ -238,14 +298,18 @@ function AgendaPage() {
 function DayGrid({
   stylists,
   bookings,
+  blocks,
   onSelect,
   onEmptyTap,
+  onBlockTap,
   moving,
 }: {
   stylists: Stylist[];
   bookings: AgendaBooking[];
+  blocks: TimeBlockDto[];
   onSelect: (b: AgendaBooking) => void;
   onEmptyTap: (stylistId: string, time: string) => void;
+  onBlockTap: (b: TimeBlockDto) => void;
   moving: boolean;
 }) {
   const { t } = useI18n();
@@ -261,7 +325,7 @@ function DayGrid({
 
   let startHour = 8;
   let endHour = 21;
-  for (const b of visible) {
+  for (const b of [...visible, ...blocks]) {
     const s = new Date(b.startsAt);
     const e = new Date(b.endsAt);
     startHour = Math.min(startHour, s.getHours());
@@ -350,6 +414,40 @@ function DayGrid({
                         {formatTime(b.startsAt)}
                       </span>
                       <span className="block truncate">{b.customerName}</span>
+                    </button>
+                  );
+                })}
+              {blocks
+                .filter((blk) => blk.stylistId === st.id || blk.stylistId === null)
+                .map((blk) => {
+                  const s = new Date(blk.startsAt);
+                  const e = new Date(blk.endsAt);
+                  const top =
+                    GRID_PAD +
+                    ((s.getHours() * 60 + s.getMinutes() - startHour * 60) / 60) * HOUR_PX;
+                  const height = Math.max(
+                    18,
+                    ((e.getTime() - s.getTime()) / 60000 / 60) * HOUR_PX,
+                  );
+                  return (
+                    <button
+                      type="button"
+                      key={blk.id}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onBlockTap(blk);
+                      }}
+                      style={{
+                        top,
+                        height,
+                        backgroundImage:
+                          'repeating-linear-gradient(45deg, rgba(110,110,103,0.14) 0 6px, transparent 6px 12px)',
+                      }}
+                      className="absolute inset-x-0.5 overflow-hidden rounded-md border border-hairline bg-paper-soft px-1 py-0.5 text-left text-[11px] leading-tight text-muted"
+                    >
+                      <span className="block truncate font-medium">
+                        {blk.reason || t('Bloqueado')}
+                      </span>
                     </button>
                   );
                 })}
@@ -619,6 +717,155 @@ function NewBookingSheet({
             }
           >
             {pending ? t('Creando…') : t('Crear la cita')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SlotMenuSheet({
+  onClose,
+  onNew,
+  onBlock,
+}: {
+  onClose: () => void;
+  onNew: () => void;
+  onBlock: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label={t('Cierra')}
+        onClick={onClose}
+        className="absolute inset-0 bg-ink/40"
+      />
+      <div className="relative w-full max-w-md rounded-t-card bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <div className="flex flex-col gap-2">
+          <Button size="lg" onClick={onNew}>
+            {t('Nueva cita')}
+          </Button>
+          <button
+            type="button"
+            onClick={onBlock}
+            className="h-11 rounded-full border border-hairline text-[15px] font-medium text-ink hover:bg-paper-soft"
+          >
+            {t('Bloquear hueco')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BlockSheet({
+  stylists,
+  slot,
+  pending,
+  onClose,
+  onCreate,
+}: {
+  stylists: Stylist[];
+  slot: { stylistId: string; time: string };
+  pending: boolean;
+  onClose: () => void;
+  onCreate: (data: { stylistId?: string; endTime: string; reason?: string }) => void;
+}) {
+  const { t } = useI18n();
+  const [minutes, setMinutes] = useState(60);
+  const [reason, setReason] = useState('');
+  const [wholeSalon, setWholeSalon] = useState(false);
+  const stylistName = stylists.find((s) => s.id === slot.stylistId)?.name ?? '';
+
+  const [h, m] = slot.time.split(':').map(Number);
+  const endTotal = (h ?? 0) * 60 + (m ?? 0) + minutes;
+  const endTime = `${String(Math.floor(endTotal / 60) % 24).padStart(2, '0')}:${String(
+    endTotal % 60,
+  ).padStart(2, '0')}`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label={t('Cierra')}
+        onClick={onClose}
+        className="absolute inset-0 bg-ink/40"
+      />
+      <div className="relative w-full max-w-md rounded-t-card bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('Cierra')}
+          className="absolute right-4 top-4 text-muted hover:text-ink"
+        >
+          <X className="size-5" />
+        </button>
+        <p className="font-display text-xl font-bold">{t('Bloquear hueco')}</p>
+        <p className="mt-0.5 text-sm tabular-nums text-muted">
+          {slot.time} – {endTime} · {wholeSalon ? t('Todo el salón') : stylistName}
+        </p>
+
+        <div className="mt-4 flex flex-col gap-3">
+          <div>
+            <p className="mb-1.5 text-sm font-medium">{t('Duración')}</p>
+            <div className="flex gap-2">
+              {[30, 60, 90, 120].map((min) => (
+                <button
+                  key={min}
+                  type="button"
+                  onClick={() => setMinutes(min)}
+                  className={cn(
+                    'flex-1 rounded-chip border py-2 text-sm font-semibold transition-colors',
+                    minutes === min ? 'border-ink bg-ink text-paper' : 'border-hairline text-muted',
+                  )}
+                >
+                  {min < 60 ? `${min}m` : `${min / 60}h`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Field
+            label={t('Motivo (opcional)')}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={wholeSalon}
+            onClick={() => setWholeSalon(!wholeSalon)}
+            className="flex items-center justify-between gap-3 rounded-card border border-hairline bg-surface px-4 py-3"
+          >
+            <span className="text-[15px] font-medium">{t('Bloquear todo el salón')}</span>
+            <span
+              className={cn(
+                'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                wholeSalon ? 'bg-lime' : 'bg-line',
+              )}
+            >
+              <span
+                className={cn(
+                  'absolute top-1 size-5 rounded-full shadow transition-all',
+                  wholeSalon ? 'left-6 bg-ink' : 'left-1 bg-white',
+                )}
+              />
+            </span>
+          </button>
+          <Button
+            size="lg"
+            className="mt-1"
+            disabled={pending}
+            onClick={() =>
+              onCreate({
+                stylistId: wholeSalon ? undefined : slot.stylistId,
+                endTime,
+                reason: reason.trim() || undefined,
+              })
+            }
+          >
+            {pending ? t('Guardando…') : t('Bloquear')}
           </Button>
         </div>
       </div>

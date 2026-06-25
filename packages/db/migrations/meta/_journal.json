@@ -155,6 +155,13 @@
       "when": 1782382000470,
       "tag": "0021_cultured_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1782386084625,
+      "tag": "0022_freezing_dreadnoughts",
+      "breakpoints": true
     }
   ]
 }

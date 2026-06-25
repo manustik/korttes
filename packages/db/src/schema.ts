@@ -124,6 +124,25 @@ export const workers = pgTable('workers', {
 });
 export type Worker = typeof workers.$inferSelect;
 
+/** Ad-hoc time blocks on the agenda (one-off; recurring breaks live in
+ *  stylist_hours). stylistId null = the whole salon is blocked. */
+export const timeBlocks = pgTable(
+  'time_blocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    stylistId: uuid('stylist_id').references(() => stylists.id, { onDelete: 'cascade' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    reason: text('reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('time_blocks_salon_starts_idx').on(t.salonId, t.startsAt)],
+);
+export type TimeBlock = typeof timeBlocks.$inferSelect;
+
 /** Web Push subscriptions — one row per browser/device for an auth user. */
 export const pushSubscriptions = pgTable(
   'push_subscriptions',

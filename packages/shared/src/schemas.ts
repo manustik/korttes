@@ -72,6 +72,7 @@ export const salonSchema = z.object({
   publicNotice: z.string().trim().max(280).optional().nullable(),
   instagram: z.string().trim().max(40).optional().nullable(),
   isPublic: z.boolean().optional(),
+  googleReviewUrl: z.string().trim().url().max(300).optional().nullable(),
 });
 
 export const salonUpdateSchema = salonSchema.partial();

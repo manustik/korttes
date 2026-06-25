@@ -11,6 +11,7 @@ import {
   Scissors,
   Shield,
   Stamp,
+  Star,
   Store,
   Users,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ const ITEMS = [
   { to: '/panel/settings/festivos', label: 'Festivos', icon: CalendarOff },
   { to: '/panel/settings/protection', label: 'Protección', icon: Shield },
   { to: '/panel/settings/loyalty', label: 'Fidelización', icon: Stamp },
+  { to: '/panel/settings/reviews', label: 'Reseñas', icon: Star },
   { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },
   { to: '/panel/settings/referral', label: 'Invita y gana', icon: Gift },
   { to: '/legal', label: 'Legal', icon: FileText },

@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
-import { Gift, LogOut } from 'lucide-react';
+import { Gift, LogOut, Star } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
@@ -16,7 +18,14 @@ interface CustomerBooking {
   startsAt: string;
   endsAt: string;
   status: 'confirmed' | 'cancelled' | 'no_show';
-  salon: { name: string; slug: string; address: string | null; timezone: string } | null;
+  reviewed?: boolean;
+  salon: {
+    name: string;
+    slug: string;
+    address: string | null;
+    timezone: string;
+    googleReviewUrl?: string | null;
+  } | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
   stylist: { name: string } | null;
 }
@@ -86,6 +95,14 @@ function MisReservasPage() {
   const past = all
     .filter((b) => !(b.status === 'confirmed' && new Date(b.startsAt).getTime() >= now))
     .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+  // Most recent completed, unreviewed visit → ask for a rating.
+  const toReview = past.find(
+    (b) =>
+      b.status === 'confirmed' &&
+      new Date(b.startsAt).getTime() < now &&
+      !b.reviewed &&
+      Boolean(b.salon),
+  );
 
   return (
     <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full flex-col px-6 md:max-w-md">
@@ -149,6 +166,13 @@ function MisReservasPage() {
             </div>
           );
         })}
+
+        {toReview ? (
+          <ReviewPrompt
+            booking={toReview}
+            onReviewed={() => qc.invalidateQueries({ queryKey: ['my-bookings'] })}
+          />
+        ) : null}
 
         {all.length === 0 ? (
           <p className="mt-8 text-[15px] text-muted">{t('Aún no tienes ninguna cita')}</p>
@@ -238,6 +262,97 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
           </button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Post-visit rating: ≥4★ funnels to Google, ≤3★ collects private feedback. */
+function ReviewPrompt({
+  booking,
+  onReviewed,
+}: {
+  booking: CustomerBooking;
+  onReviewed: () => void;
+}) {
+  const { t } = useI18n();
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [done, setDone] = useState(false);
+  const googleUrl = booking.salon?.googleReviewUrl;
+
+  const submit = useMutation({
+    mutationFn: (r: number) =>
+      meApi('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({
+          bookingId: booking.id,
+          rating: r,
+          comment: r <= 3 ? comment.trim() || null : null,
+        }),
+      }),
+    onSuccess: () => {
+      setDone(true);
+      onReviewed();
+    },
+    onError: () => toast.error(tx('No se ha podido guardar')),
+  });
+
+  function pick(n: number) {
+    setRating(n);
+    if (n >= 4) submit.mutate(n);
+  }
+
+  if (done) {
+    return (
+      <div className="mt-6 rounded-card border border-lime/50 bg-lime/10 p-4">
+        {rating >= 4 && googleUrl ? (
+          <>
+            <p className="text-[15px] font-medium">{t('¡Gracias por tu valoración!')}</p>
+            <a
+              href={googleUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block font-bold text-ink underline underline-offset-2"
+            >
+              {t('Déjanos una reseña en Google')}
+            </a>
+          </>
+        ) : (
+          <p className="text-[15px] font-medium">{t('¡Gracias por tu opinión!')}</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6 rounded-card border border-hairline bg-surface p-4">
+      <p className="text-[15px] font-medium">
+        {t('¿Qué tal tu visita en {salon}?').replace('{salon}', booking.salon?.name ?? '')}
+      </p>
+      <div className="mt-3 flex gap-1.5">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => pick(n)} aria-label={`${n}`}>
+            <Star
+              className={`size-8 ${n <= rating ? 'fill-lime text-lime' : 'text-hairline'}`}
+            />
+          </button>
+        ))}
+      </div>
+      {rating > 0 && rating <= 3 ? (
+        <div className="mt-3 flex flex-col gap-2">
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder={t('Cuéntanos qué podemos mejorar')}
+            className="w-full rounded-xl border border-hairline bg-surface p-3 text-[15px] outline-none focus:border-ink"
+          />
+          <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate(rating)}>
+            {t('Enviar')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

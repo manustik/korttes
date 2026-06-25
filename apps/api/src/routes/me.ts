@@ -1,7 +1,10 @@
-import { bookings, getDb, salons, services, stylists } from '@korttes/db';
+import { zValidator } from '@hono/zod-validator';
+import { bookings, getDb, reviews, salons, services, stylists } from '@korttes/db';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+import { pgErrorCode } from '../lib/booking.js';
 import { ensureCustomer } from '../lib/customer.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
@@ -40,6 +43,11 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       db.query.services.findMany({ where: inArray(services.id, serviceIds) }),
       db.query.stylists.findMany({ where: inArray(stylists.id, stylistIds) }),
     ]);
+    const reviewedRows = await db
+      .select({ bookingId: reviews.bookingId })
+      .from(reviews)
+      .where(eq(reviews.customerId, customer.id));
+    const reviewed = new Set(reviewedRows.map((r) => r.bookingId));
     const salonById = new Map(salonRows.map((s) => [s.id, s]));
     const serviceById = new Map(serviceRows.map((s) => [s.id, s]));
     const stylistById = new Map(stylistRows.map((s) => [s.id, s]));
@@ -55,12 +63,14 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
           endsAt: r.endsAt,
           status: r.status,
           cancelToken: r.cancelToken,
+          reviewed: reviewed.has(r.id),
           salon: salon
             ? {
                 name: salon.name,
                 slug: salon.slug,
                 address: salon.address,
                 timezone: salon.timezone,
+                googleReviewUrl: salon.googleReviewUrl,
               }
             : null,
           service: service
@@ -75,6 +85,42 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       }),
     });
   })
+  .post(
+    '/reviews',
+    zValidator(
+      'json',
+      z.object({
+        bookingId: z.string().uuid(),
+        rating: z.number().int().min(1).max(5),
+        comment: z.string().trim().max(500).optional().nullable(),
+      }),
+    ),
+    async (c) => {
+      const db = getDb();
+      const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+      const body = c.req.valid('json');
+      const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, body.bookingId) });
+      if (!booking || booking.customerId !== customer.id) {
+        throw new HTTPException(404, { message: 'Booking not found' });
+      }
+      if (!(booking.status === 'confirmed' && booking.startsAt.getTime() < Date.now())) {
+        throw new HTTPException(400, { message: 'not_completed' });
+      }
+      try {
+        await db.insert(reviews).values({
+          salonId: booking.salonId,
+          customerId: customer.id,
+          bookingId: booking.id,
+          rating: body.rating,
+          comment: body.comment?.trim() || null,
+        });
+      } catch (err) {
+        if (pgErrorCode(err) === '23505') throw new HTTPException(409, { message: 'already' });
+        throw err;
+      }
+      return c.json({ ok: true });
+    },
+  )
   .get('/loyalty', async (c) => {
     const db = getDb();
     const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });

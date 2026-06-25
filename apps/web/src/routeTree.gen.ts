@@ -37,6 +37,7 @@ import { Route as PanelClientsIndexRouteImport } from './routes/panel.clients.in
 import { Route as SuperadminSalonesIdRouteImport } from './routes/superadmin.salones.$id'
 import { Route as PanelSettingsStylistsRouteImport } from './routes/panel.settings.stylists'
 import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settings.services'
+import { Route as PanelSettingsReviewsRouteImport } from './routes/panel.settings.reviews'
 import { Route as PanelSettingsReferralRouteImport } from './routes/panel.settings.referral'
 import { Route as PanelSettingsProtectionRouteImport } from './routes/panel.settings.protection'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
@@ -188,6 +189,11 @@ const PanelSettingsServicesRoute = PanelSettingsServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsReviewsRoute = PanelSettingsReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 const PanelSettingsReferralRoute = PanelSettingsReferralRouteImport.update({
   id: '/referral',
   path: '/referral',
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
+  '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -310,6 +317,7 @@ export interface FileRoutesByTo {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
+  '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -351,6 +359,7 @@ export interface FileRoutesById {
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
+  '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
   '/panel/settings/stylists': typeof PanelSettingsStylistsRoute
   '/superadmin/salones/$id': typeof SuperadminSalonesIdRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
+    | '/panel/settings/reviews'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
+    | '/panel/settings/reviews'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -469,6 +480,7 @@ export interface FileRouteTypes {
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
+    | '/panel/settings/reviews'
     | '/panel/settings/services'
     | '/panel/settings/stylists'
     | '/superadmin/salones/$id'
@@ -692,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsServicesRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/reviews': {
+      id: '/panel/settings/reviews'
+      path: '/reviews'
+      fullPath: '/panel/settings/reviews'
+      preLoaderRoute: typeof PanelSettingsReviewsRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
     '/panel/settings/referral': {
       id: '/panel/settings/referral'
       path: '/referral'
@@ -786,6 +805,7 @@ interface PanelSettingsRouteChildren {
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
   PanelSettingsReferralRoute: typeof PanelSettingsReferralRoute
+  PanelSettingsReviewsRoute: typeof PanelSettingsReviewsRoute
   PanelSettingsServicesRoute: typeof PanelSettingsServicesRoute
   PanelSettingsStylistsRoute: typeof PanelSettingsStylistsRoute
   PanelSettingsIndexRoute: typeof PanelSettingsIndexRoute
@@ -801,6 +821,7 @@ const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,
   PanelSettingsReferralRoute: PanelSettingsReferralRoute,
+  PanelSettingsReviewsRoute: PanelSettingsReviewsRoute,
   PanelSettingsServicesRoute: PanelSettingsServicesRoute,
   PanelSettingsStylistsRoute: PanelSettingsStylistsRoute,
   PanelSettingsIndexRoute: PanelSettingsIndexRoute,

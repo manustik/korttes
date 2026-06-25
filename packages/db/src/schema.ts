@@ -100,6 +100,8 @@ export const salons = pgTable('salons', {
   loyaltyThreshold: integer('loyalty_threshold'),
   /** Free-text reward the salon grants (e.g. "Un corte gratis"). */
   loyaltyReward: text('loyalty_reward'),
+  /** Salon's Google review link; happy customers are funneled here. */
+  googleReviewUrl: text('google_review_url'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
   maxNoShows: integer('max_no_shows'),
@@ -196,6 +198,29 @@ export const loyaltyRedemptions = pgTable(
   (t) => [index('loyalty_redemptions_salon_customer_idx').on(t.salonId, t.customerId)],
 );
 export type LoyaltyRedemption = typeof loyaltyRedemptions.$inferSelect;
+
+/** Customer ratings after a visit (≥4 funneled to Google; ≤3 kept private). */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .unique()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    rating: smallint('rating').notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('reviews_salon_idx').on(t.salonId)],
+);
+export type Review = typeof reviews.$inferSelect;
 
 /** Per-stylist weekly hours. No rows for a stylist = they follow the salon hours. */
 export const stylistHours = pgTable(

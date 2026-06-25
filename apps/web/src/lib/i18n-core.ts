@@ -81,6 +81,18 @@ const CA: Record<string, string> = {
   'Ese hueco no está disponible': 'Aquest buit no està disponible',
   Servicio: 'Servei',
   Fidelización: 'Fidelització',
+  Reseñas: 'Ressenyes',
+  reseñas: 'ressenyes',
+  'Sin reseñas todavía': 'Encara sense ressenyes',
+  'Enlace de reseñas de Google': 'Enllaç de ressenyes de Google',
+  'Añade tu enlace de Google en Perfil para enviar a los clientes contentos a dejar reseña.':
+    'Afegeix el teu enllaç de Google a Perfil per enviar els clients contents a deixar ressenya.',
+  '¿Qué tal tu visita en {salon}?': 'Què tal la teva visita a {salon}?',
+  '¡Gracias por tu valoración!': 'Gràcies per la teva valoració!',
+  'Déjanos una reseña en Google': 'Deixa’ns una ressenya a Google',
+  '¡Gracias por tu opinión!': 'Gràcies per la teva opinió!',
+  'Cuéntanos qué podemos mejorar': 'Explica’ns què podem millorar',
+  Enviar: 'Envia',
   'Premia a tus clientes recurrentes con la recompensa que tú decidas.':
     'Premia els teus clients recurrents amb la recompensa que tu decideixis.',
   'Activar tarjeta de fidelidad': 'Activa la targeta de fidelitat',

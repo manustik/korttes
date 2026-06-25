@@ -35,6 +35,7 @@ function ProfilePage() {
     phone: '',
     instagram: '',
     publicNotice: '',
+    googleReviewUrl: '',
     isPublic: true,
   });
   const salon = meQuery.data?.salon;
@@ -48,6 +49,7 @@ function ProfilePage() {
         phone: salon.phone ?? '',
         instagram: salon.instagram ?? '',
         publicNotice: salon.publicNotice ?? '',
+        googleReviewUrl: salon.googleReviewUrl ?? '',
         isPublic: salon.isPublic,
       });
     }
@@ -64,6 +66,7 @@ function ProfilePage() {
           phone: form.phone.trim() || null,
           instagram: form.instagram.trim() || null,
           publicNotice: form.publicNotice.trim() || null,
+          googleReviewUrl: form.googleReviewUrl.trim() || null,
           isPublic: form.isPublic,
         }),
       }),
@@ -219,6 +222,14 @@ function ProfilePage() {
             />
           </div>
         </Field>
+
+        <Field
+          label={t('Enlace de reseñas de Google')}
+          type="url"
+          placeholder="https://g.page/..."
+          value={form.googleReviewUrl}
+          onChange={(e) => setForm({ ...form, googleReviewUrl: e.target.value })}
+        />
 
         {/* Public notice */}
         <Field label={t('Aviso para clientes')}>

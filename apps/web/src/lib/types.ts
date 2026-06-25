@@ -68,6 +68,7 @@ export interface Salon {
   publicNotice: string | null;
   instagram: string | null;
   isPublic: boolean;
+  googleReviewUrl: string | null;
 }
 
 export interface Stylist {

@@ -6,6 +6,7 @@ import {
   getDb,
   loyaltyRedemptions,
   openingHours,
+  reviews,
   salonBlocks,
   salonClosures,
   salons,
@@ -1084,6 +1085,29 @@ app.post('/customers/:customerId/redeem-loyalty', async (c) => {
   if (status.rewardsAvailable < 1) throw new HTTPException(409, { message: 'no_reward' });
   await db.insert(loyaltyRedemptions).values({ salonId: salon.id, customerId });
   return c.json({ ok: true });
+});
+
+// Customer reviews (rating + optional comment). googleReviewUrl is set via the
+// profile (salonSchema), the funnel itself lives on the customer side.
+app.get('/reviews', async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  const rows = await db
+    .select({
+      id: reviews.id,
+      rating: reviews.rating,
+      comment: reviews.comment,
+      createdAt: reviews.createdAt,
+      customerName: customers.name,
+    })
+    .from(reviews)
+    .leftJoin(customers, eq(reviews.customerId, customers.id))
+    .where(eq(reviews.salonId, salon.id))
+    .orderBy(desc(reviews.createdAt))
+    .limit(100);
+  const count = rows.length;
+  const average = count ? rows.reduce((acc, r) => acc + r.rating, 0) / count : 0;
+  return c.json({ googleReviewUrl: salon.googleReviewUrl, average, count, reviews: rows });
 });
 
 // ── Workers (team) — add by UID + invitation link ───────────────────────────

@@ -52,6 +52,7 @@ export async function ensureCustomer(
       email: profile.email ?? null,
       name: profile.name ?? null,
       phone: profile.phone ?? null,
+      acceptedTermsAt: new Date(),
     })
     .returning();
   if (!created) throw new Error('Failed to create customer');

@@ -100,6 +100,8 @@ export const salons = pgTable('salons', {
   sanctionMessage: text('sanction_message'),
   /** Random code for the worker invitation link (regeneratable, null = none). */
   workerInviteCode: text('worker_invite_code'),
+  /** When the owner accepted the terms & privacy policy (set at signup). */
+  acceptedTermsAt: timestamp('accepted_terms_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -111,6 +113,8 @@ export const workers = pgTable('workers', {
   uid: text('uid').notNull().unique(),
   name: text('name'),
   photoUrl: text('photo_url'),
+  /** When the worker accepted the terms & privacy policy (set at signup). */
+  acceptedTermsAt: timestamp('accepted_terms_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type Worker = typeof workers.$inferSelect;
@@ -254,13 +258,15 @@ export const services = pgTable(
   (t) => [index('services_salon_idx').on(t.salonId)],
 );
 
-/** End clients with an account (optional — guests book without one). */
+/** End clients — each has an account (booking requires login). */
 export const customers = pgTable('customers', {
   id: uuid('id').primaryKey().defaultRandom(),
   authUserId: uuid('auth_user_id').notNull().unique(),
   name: text('name'),
   email: text('email'),
   phone: text('phone'),
+  /** When the client accepted the terms & privacy policy (set at signup). */
+  acceptedTermsAt: timestamp('accepted_terms_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -36,7 +36,12 @@ export async function ensureWorker(
     try {
       const [created] = await db
         .insert(workers)
-        .values({ authUserId, uid: generateUid(), name: profile.name ?? null })
+        .values({
+          authUserId,
+          uid: generateUid(),
+          name: profile.name ?? null,
+          acceptedTermsAt: new Date(),
+        })
         .returning();
       if (created) return created;
     } catch {

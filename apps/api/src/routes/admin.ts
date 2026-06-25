@@ -53,7 +53,7 @@ app.post('/salon', zValidator('json', salonSchema), async (c) => {
   try {
     const [salon] = await db
       .insert(salons)
-      .values({ ...c.req.valid('json'), authUserId: c.get('authUserId') })
+      .values({ ...c.req.valid('json'), authUserId: c.get('authUserId'), acceptedTermsAt: new Date() })
       .returning();
     return c.json({ salon }, 201);
   } catch (err) {

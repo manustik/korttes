@@ -3,7 +3,7 @@ import { desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ensureCustomer } from '../lib/customer.js';
-import { sendPush } from '../lib/push.js';
+import { formatWhen, sendPush } from '../lib/push.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
 /** Customer-facing account routes. Any authenticated user is a customer here. */
@@ -95,7 +95,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       if (salon) {
         await sendPush(salon.authUserId, {
           title: 'Reserva cancelada',
-          body: `${customer.name ?? 'Un cliente'} ha cancelado su cita.`,
+          body: `${customer.name ?? 'Un cliente'}\n${formatWhen(row.startsAt, salon.timezone)} · cancelada`,
           url: '/panel',
         });
       }

@@ -24,6 +24,22 @@ export interface PushPayload {
   url?: string;
 }
 
+/** Human-friendly date+time for notifications, e.g. "jue, 25 jun · 17:30". */
+export function formatWhen(date: Date, timezone: string, locale = 'es-ES'): string {
+  const parts = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: timezone,
+  }).format(date);
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: timezone,
+  }).format(date);
+  return `${parts} · ${time}`;
+}
+
 /**
  * Send a push notification to every device of an auth user. Prunes
  * subscriptions the push service reports as gone (404/410). Never throws —

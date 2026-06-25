@@ -31,7 +31,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { pgErrorCode } from '../lib/booking.js';
-import { sendPush } from '../lib/push.js';
+import { formatWhen, sendPush } from '../lib/push.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { generateUid } from '../lib/worker.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
@@ -417,9 +417,10 @@ app.post('/bookings/:id/cancel', async (c) => {
         where: eq(customers.id, row.customerId as string),
       });
       if (customer) {
+        const salon = c.get('salon');
         await sendPush(customer.authUserId, {
           title: 'Cita cancelada',
-          body: 'El salón ha cancelado tu cita.',
+          body: `${salon.name}\n${formatWhen(row.startsAt, salon.timezone)} · cancelada por el salón`,
           url: '/mis-reservas',
         });
       }

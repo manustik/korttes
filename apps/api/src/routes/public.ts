@@ -21,7 +21,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
-import { sendPush } from '../lib/push.js';
+import { formatWhen, sendPush } from '../lib/push.js';
 
 async function getSalonBySlug(slug: string) {
   const db = getDb();
@@ -178,7 +178,8 @@ export const publicRoutes = new Hono()
       // Notify the salon owner (and the assigned worker, if linked). Fire-and-
       // forget: a push failure must never break the booking.
       void (async () => {
-        const summary = `${body.customerName} · ${service.name} · ${body.date} ${body.time}`;
+        const when = formatWhen(booking.startsAt, salon.timezone);
+        const summary = `${body.customerName}\n${service.name} · ${when}`;
         await sendPush(salon.authUserId, {
           title: 'Nueva reserva',
           body: summary,

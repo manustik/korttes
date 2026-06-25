@@ -30,7 +30,7 @@ import { and, asc, count, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { pgErrorCode } from '../lib/booking.js';
+import { createBooking, pgErrorCode, SlotTakenError } from '../lib/booking.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
@@ -409,6 +409,89 @@ app.get(
       counts.set(d, (counts.get(d) ?? 0) + 1);
     }
     return c.json({ days: [...counts.entries()].map(([date, count]) => ({ date, count })) });
+  },
+);
+
+// Owner-created booking (walk-in / phone). No customer account needed.
+const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+app.post(
+  '/bookings',
+  zValidator(
+    'json',
+    z.object({
+      serviceId: z.string().uuid(),
+      stylistId: z.string().uuid().optional(),
+      date: dateSchema,
+      time: z.string().regex(timeRe),
+      customerName: z.string().trim().min(1).max(80),
+      customerPhone: z.string().trim().min(3).max(32),
+    }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salon = c.get('salon');
+    const body = c.req.valid('json');
+    const service = await db.query.services.findFirst({
+      where: and(eq(services.id, body.serviceId), eq(services.salonId, salon.id)),
+    });
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+    try {
+      const booking = await createBooking({
+        salon,
+        service,
+        dateStr: body.date,
+        time: body.time,
+        stylistId: body.stylistId ?? null,
+        customerName: body.customerName,
+        customerPhone: body.customerPhone,
+        customerEmail: null,
+        customerLang: 'es',
+        customerId: null,
+      });
+      return c.json({ booking }, 201);
+    } catch (err) {
+      if (err instanceof SlotTakenError) throw new HTTPException(409, { message: 'slot_taken' });
+      throw err;
+    }
+  },
+);
+
+// Reschedule a booking to a new time/stylist (same service & duration).
+app.patch(
+  '/bookings/:id',
+  zValidator(
+    'json',
+    z.object({ date: dateSchema, time: z.string().regex(timeRe), stylistId: z.string().uuid() }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salon = c.get('salon');
+    const existing = await db.query.bookings.findFirst({
+      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salon.id)),
+    });
+    if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
+    const service = await db.query.services.findFirst({
+      where: eq(services.id, existing.serviceId),
+    });
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+    const body = c.req.valid('json');
+    const [h, m] = body.time.split(':').map(Number);
+    const startMin = (h ?? 0) * 60 + (m ?? 0);
+    const startsAt = new Date(localToUtcIso(body.date, startMin, salon.timezone));
+    const endsAt = new Date(
+      localToUtcIso(body.date, startMin + service.durationMinutes, salon.timezone),
+    );
+    try {
+      const [updated] = await db
+        .update(bookings)
+        .set({ startsAt, endsAt, stylistId: body.stylistId })
+        .where(eq(bookings.id, existing.id))
+        .returning();
+      return c.json({ booking: updated });
+    } catch (err) {
+      if (pgErrorCode(err) === '23P01') throw new HTTPException(409, { message: 'slot_taken' });
+      throw err;
+    }
   },
 );
 

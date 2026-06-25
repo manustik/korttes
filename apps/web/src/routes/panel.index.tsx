@@ -3,11 +3,13 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Phone, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
 import { PageLoader } from '@/components/ui/spinner';
-import { adminApi } from '@/lib/api';
+import { adminApi, ApiError } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
-import type { AgendaBooking, Stylist } from '@/lib/types';
+import type { AgendaBooking, Service, Stylist } from '@/lib/types';
 import { addDays, cn, formatTime, todayDateString } from '@/lib/utils';
 
 const HOUR_PX = 56;
@@ -29,6 +31,8 @@ function AgendaPage() {
   const date = dateParam ?? todayDateString();
   const [view, setView] = useState<'day' | 'month'>('day');
   const [sheet, setSheet] = useState<AgendaBooking | null>(null);
+  const [newSlot, setNewSlot] = useState<{ stylistId: string; time: string } | null>(null);
+  const [moving, setMoving] = useState<AgendaBooking | null>(null);
   const qc = useQueryClient();
 
   const stylistsQuery = useQuery({
@@ -57,6 +61,53 @@ function AgendaPage() {
     },
     onError: () => toast.error(tx('Ha habido un error')),
   });
+
+  const createMutation = useMutation({
+    mutationFn: (b: {
+      serviceId: string;
+      stylistId: string;
+      time: string;
+      customerName: string;
+      customerPhone: string;
+    }) => adminApi('/bookings', { method: 'POST', body: JSON.stringify({ ...b, date }) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['bookings', date] });
+      setNewSlot(null);
+      toast.success(tx('Cita creada'));
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError && err.message === 'slot_taken'
+          ? tx('Ese hueco no está disponible')
+          : tx('Ha habido un error'),
+      ),
+  });
+  const moveMutation = useMutation({
+    mutationFn: ({ id, stylistId, time }: { id: string; stylistId: string; time: string }) =>
+      adminApi(`/bookings/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ date, time, stylistId }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['bookings', date] });
+      setMoving(null);
+      toast.success(tx('Cita movida'));
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof ApiError && err.message === 'slot_taken'
+          ? tx('Ese hueco no está disponible')
+          : tx('Ha habido un error'),
+      ),
+  });
+
+  function onEmptyTap(stylistId: string, time: string) {
+    if (moving) {
+      moveMutation.mutate({ id: moving.id, stylistId, time });
+      return;
+    }
+    setNewSlot({ stylistId, time });
+  }
 
   function setDate(next: string) {
     navigate({ search: { date: next } });
@@ -132,6 +183,18 @@ function AgendaPage() {
               <ChevronRight className="size-5" />
             </button>
           </div>
+          {moving ? (
+            <div className="mx-5 mt-2 flex items-center justify-between gap-2 rounded-card bg-ink px-4 py-2.5 text-paper">
+              <span className="text-sm font-medium">{t('Toca un hueco para mover la cita')}</span>
+              <button
+                type="button"
+                onClick={() => setMoving(null)}
+                className="shrink-0 text-sm font-semibold underline"
+              >
+                {t('Cancelar')}
+              </button>
+            </div>
+          ) : null}
           {bookingsQuery.isLoading ? (
             <PageLoader />
           ) : (
@@ -139,6 +202,8 @@ function AgendaPage() {
               stylists={stylists}
               bookings={bookingsQuery.data?.bookings ?? []}
               onSelect={setSheet}
+              onEmptyTap={onEmptyTap}
+              moving={Boolean(moving)}
             />
           )}
         </>
@@ -150,6 +215,20 @@ function AgendaPage() {
           onClose={() => setSheet(null)}
           onCancel={() => cancelMutation.mutate(sheet.id)}
           onNoShow={(v) => noShowMutation.mutate({ id: sheet.id, value: v })}
+          onMove={() => {
+            setMoving(sheet);
+            setSheet(null);
+          }}
+        />
+      ) : null}
+
+      {newSlot ? (
+        <NewBookingSheet
+          stylists={stylists}
+          slot={newSlot}
+          pending={createMutation.isPending}
+          onClose={() => setNewSlot(null)}
+          onCreate={(data) => createMutation.mutate({ ...data, ...newSlot })}
         />
       ) : null}
     </main>
@@ -160,10 +239,14 @@ function DayGrid({
   stylists,
   bookings,
   onSelect,
+  onEmptyTap,
+  moving,
 }: {
   stylists: Stylist[];
   bookings: AgendaBooking[];
   onSelect: (b: AgendaBooking) => void;
+  onEmptyTap: (stylistId: string, time: string) => void;
+  moving: boolean;
 }) {
   const { t } = useI18n();
   const visible = bookings.filter((b) => b.status !== 'cancelled');
@@ -189,6 +272,16 @@ function DayGrid({
 
   const bodyH = totalH + GRID_PAD * 2;
 
+  // Map a vertical tap inside a column body to a 15-min slot time ("HH:MM").
+  function tapTime(clientY: number, bodyTop: number): string {
+    const y = clientY - bodyTop - GRID_PAD;
+    let total = startHour * 60 + Math.round((y / HOUR_PX) * 4) * 15;
+    total = Math.max(startHour * 60, Math.min(endHour * 60 - 15, total));
+    const hh = Math.floor(total / 60);
+    const mm = total % 60;
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+
   return (
     <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
       <div className="flex" style={{ minWidth: 48 + stylists.length * 110 }}>
@@ -212,7 +305,14 @@ function DayGrid({
             <div className="sticky top-0 z-10 flex h-9 items-center justify-center truncate border-b border-hairline bg-paper px-1 text-xs font-semibold">
               {st.name}
             </div>
-            <div className="relative" style={{ height: bodyH }}>
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: tap-to-create on the grid; bookings inside stay keyboard-accessible */}
+            <div
+              className={cn('relative cursor-pointer', moving && 'bg-lime/5')}
+              style={{ height: bodyH }}
+              onClick={(e) =>
+                onEmptyTap(st.id, tapTime(e.clientY, e.currentTarget.getBoundingClientRect().top))
+              }
+            >
               {hours.map((h) => (
                 <div
                   key={h}
@@ -234,7 +334,10 @@ function DayGrid({
                     <button
                       type="button"
                       key={b.id}
-                      onClick={() => onSelect(b)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelect(b);
+                      }}
                       style={{ top, height }}
                       className={cn(
                         'absolute inset-x-0.5 overflow-hidden rounded-md border px-1 py-0.5 text-left text-[11px] leading-tight',
@@ -355,11 +458,13 @@ function BookingSheet({
   onClose,
   onCancel,
   onNoShow,
+  onMove,
 }: {
   booking: AgendaBooking;
   onClose: () => void;
   onCancel: () => void;
   onNoShow: (value: boolean) => void;
+  onMove: () => void;
 }) {
   const { t } = useI18n();
   const future = new Date(booking.startsAt).getTime() > Date.now();
@@ -397,13 +502,22 @@ function BookingSheet({
             {booking.customerPhone}
           </a>
           {future ? (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
-            >
-              {t('Cancelar la cita')}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onMove}
+                className="h-11 rounded-full border border-hairline text-[15px] font-medium text-ink hover:bg-paper-soft"
+              >
+                {t('Mover cita')}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
+              >
+                {t('Cancelar la cita')}
+              </button>
+            </>
           ) : booking.status === 'no_show' ? (
             <button
               type="button"
@@ -421,6 +535,91 @@ function BookingSheet({
               {t('No se presentó')}
             </button>
           ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NewBookingSheet({
+  stylists,
+  slot,
+  pending,
+  onClose,
+  onCreate,
+}: {
+  stylists: Stylist[];
+  slot: { stylistId: string; time: string };
+  pending: boolean;
+  onClose: () => void;
+  onCreate: (data: { serviceId: string; customerName: string; customerPhone: string }) => void;
+}) {
+  const { t } = useI18n();
+  const [serviceId, setServiceId] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const servicesQuery = useQuery({
+    queryKey: ['services'],
+    queryFn: () => adminApi<{ services: Service[] }>('/services'),
+  });
+  const services = (servicesQuery.data?.services ?? []).filter((s) => s.isActive);
+  const stylistName = stylists.find((s) => s.id === slot.stylistId)?.name ?? '';
+  const valid = serviceId && name.trim().length >= 2 && phone.trim().length >= 6;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label={t('Cierra')}
+        onClick={onClose}
+        className="absolute inset-0 bg-ink/40"
+      />
+      <div className="relative w-full max-w-md rounded-t-card bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('Cierra')}
+          className="absolute right-4 top-4 text-muted hover:text-ink"
+        >
+          <X className="size-5" />
+        </button>
+        <p className="font-display text-xl font-bold">{t('Nueva cita')}</p>
+        <p className="mt-0.5 text-sm tabular-nums text-muted">
+          {slot.time} · {stylistName}
+        </p>
+
+        <div className="mt-4 flex flex-col gap-3">
+          <Field label={t('Servicio')}>
+            <select
+              className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+              value={serviceId}
+              onChange={(e) => setServiceId(e.target.value)}
+            >
+              <option value="">{t('Selecciona…')}</option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} · {s.durationMinutes} min
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('Nombre')} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field
+            label={t('Teléfono')}
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <Button
+            size="lg"
+            className="mt-1"
+            disabled={!valid || pending}
+            onClick={() =>
+              onCreate({ serviceId, customerName: name.trim(), customerPhone: phone.trim() })
+            }
+          >
+            {pending ? t('Creando…') : t('Crear la cita')}
+          </Button>
         </div>
       </div>
     </div>

@@ -30,6 +30,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { pgErrorCode } from '../lib/booking.js';
+import { getSupabaseAdmin } from '../lib/supabase.js';
 import { generateUid } from '../lib/worker.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
 
@@ -76,6 +77,41 @@ app.patch('/salon', zValidator('json', salonUpdateSchema), async (c) => {
     if (isUniqueViolation(err)) throw new HTTPException(409, { message: 'slug_taken' });
     throw err;
   }
+});
+
+// Logo upload → Supabase Storage (public bucket), then save the URL on the salon.
+const LOGO_TYPES: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/svg+xml': 'svg',
+};
+app.post('/logo', async (c) => {
+  const body = await c.req.parseBody();
+  const file = body.file;
+  if (!(file instanceof File)) throw new HTTPException(400, { message: 'no_file' });
+  const ext = LOGO_TYPES[file.type];
+  if (!ext) throw new HTTPException(400, { message: 'bad_type' });
+  if (file.size > 2 * 1024 * 1024) throw new HTTPException(400, { message: 'too_large' });
+
+  const salon = c.get('salon');
+  const path = `${salon.id}/logo-${Date.now()}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const storage = getSupabaseAdmin().storage.from('salon-logos');
+  const { error } = await storage.upload(path, buffer, {
+    contentType: file.type,
+    upsert: true,
+  });
+  if (error) throw new HTTPException(500, { message: 'upload_failed' });
+  const logoUrl = storage.getPublicUrl(path).data.publicUrl;
+
+  const db = getDb();
+  const [updated] = await db
+    .update(salons)
+    .set({ logoUrl })
+    .where(eq(salons.id, salon.id))
+    .returning();
+  return c.json({ salon: updated });
 });
 
 app.get('/opening-hours', async (c) => {

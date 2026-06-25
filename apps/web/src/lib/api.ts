@@ -63,6 +63,32 @@ export function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/admin', path, init);
 }
 
+/** Salon admin multipart upload (e.g. logo). The browser sets the multipart
+ * boundary, so we must NOT force a JSON Content-Type here. */
+export async function adminUpload<T>(path: string, file: File): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new ApiError(401, 'No session');
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch(`${API_BASE}/admin${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: fd,
+  });
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const body = await res.json();
+      message = body.message ?? body.error ?? message;
+    } catch {
+      // keep statusText
+    }
+    throw new ApiError(res.status, message);
+  }
+  return res.json() as Promise<T>;
+}
+
 /** Subscription/billing endpoints — injects the Supabase session token. */
 export function billingApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/billing', path, init);

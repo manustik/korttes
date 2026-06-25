@@ -68,6 +68,10 @@ export const salonSchema = z.object({
   slug: slugSchema,
   address: z.string().trim().max(160).optional().nullable(),
   phone: z.string().trim().max(32).optional().nullable(),
+  // Public profile extras. logoUrl is set by the upload endpoint, not here.
+  publicNotice: z.string().trim().max(280).optional().nullable(),
+  instagram: z.string().trim().max(40).optional().nullable(),
+  isPublic: z.boolean().optional(),
 });
 
 export const salonUpdateSchema = salonSchema.partial();

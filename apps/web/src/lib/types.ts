@@ -6,6 +6,9 @@ export interface PublicSalon {
   address: string | null;
   phone: string | null;
   timezone: string;
+  logoUrl?: string | null;
+  publicNotice?: string | null;
+  instagram?: string | null;
 }
 
 export interface PublicService {
@@ -61,6 +64,10 @@ export interface Salon {
   phone: string | null;
   timezone: string;
   slotGranularityMinutes: number;
+  logoUrl: string | null;
+  publicNotice: string | null;
+  instagram: string | null;
+  isPublic: boolean;
 }
 
 export interface Stylist {

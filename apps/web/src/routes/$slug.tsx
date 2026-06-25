@@ -184,19 +184,55 @@ function BookingWizardPage() {
     <main className="safe-top mx-auto flex min-h-svh w-full md:max-w-md flex-col">
       <header className="px-5 pt-5 pb-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
-              {salon.name}
-            </h1>
-            {salon.address ? (
-              <p className="mt-1 flex items-center gap-1 text-sm text-muted">
-                <MapPin className="size-3.5" />
-                {salon.address}
-              </p>
+          <div className="flex items-start gap-3">
+            {salon.logoUrl ? (
+              <img
+                src={salon.logoUrl}
+                alt=""
+                className="size-12 shrink-0 rounded-card border border-hairline object-cover"
+              />
             ) : null}
+            <div>
+              <h1 className="font-display text-3xl font-bold uppercase tracking-tight">
+                {salon.name}
+              </h1>
+              {salon.address ? (
+                <p className="mt-1 flex items-center gap-1 text-sm text-muted">
+                  <MapPin className="size-3.5" />
+                  {salon.address}
+                </p>
+              ) : null}
+              {salon.instagram ? (
+                <a
+                  href={`https://instagram.com/${salon.instagram}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-0.5 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <rect x="2" y="2" width="20" height="20" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                  @{salon.instagram}
+                </a>
+              ) : null}
+            </div>
           </div>
           <LangToggle />
         </div>
+        {salon.publicNotice && step === 0 ? (
+          <p className="mt-4 rounded-card border border-lime/40 bg-lime/10 px-4 py-2.5 text-sm text-ink">
+            {salon.publicNotice}
+          </p>
+        ) : null}
         <div className="mt-4 flex items-center gap-2">
           {step > 0 ? (
             <button

@@ -50,6 +50,15 @@ export const salons = pgTable('salons', {
   slug: text('slug').notNull().unique(),
   address: text('address'),
   phone: text('phone'),
+  // ── Public profile (shown on the booking page) ──────────────────────────────
+  /** Logo URL (uploaded to Supabase Storage via POST /admin/logo). */
+  logoUrl: text('logo_url'),
+  /** Optional notice shown to clients on the public page (e.g. "no card payments"). */
+  publicNotice: text('public_notice'),
+  /** Instagram handle (without @). */
+  instagram: text('instagram'),
+  /** Owner can hide the public booking page even while subscribed. */
+  isPublic: boolean('is_public').notNull().default(true),
   timezone: text('timezone').notNull().default('Europe/Madrid'),
   slotGranularityMinutes: integer('slot_granularity_minutes').notNull().default(15),
   // ── Billing (Redsys subscription) ──────────────────────────────────────────

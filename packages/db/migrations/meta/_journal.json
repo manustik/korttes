@@ -120,6 +120,13 @@
       "when": 1782328076015,
       "tag": "0016_unique_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1782368962490,
+      "tag": "0017_fast_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }

@@ -25,8 +25,8 @@ async function getSalonBySlug(slug: string) {
   const db = getDb();
   const salon = await db.query.salons.findFirst({ where: eq(salons.slug, slug) });
   if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
-  // Public booking link only works while the subscription is active.
-  if (salon.subscriptionStatus !== 'active') {
+  // Public booking link only works while subscribed AND not manually hidden.
+  if (salon.subscriptionStatus !== 'active' || !salon.isPublic) {
     throw new HTTPException(404, { message: 'Salon not available' });
   }
   return salon;
@@ -71,6 +71,9 @@ export const publicRoutes = new Hono()
         address: salon.address,
         phone: salon.phone,
         timezone: salon.timezone,
+        logoUrl: salon.logoUrl,
+        publicNotice: salon.publicNotice,
+        instagram: salon.instagram,
       },
       closedDates: closures.map((cl) => cl.date),
       services: salonServices.map((s) => ({

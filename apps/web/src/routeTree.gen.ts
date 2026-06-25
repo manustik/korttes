@@ -39,6 +39,7 @@ import { Route as PanelSettingsStylistsRouteImport } from './routes/panel.settin
 import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settings.services'
 import { Route as PanelSettingsReviewsRouteImport } from './routes/panel.settings.reviews'
 import { Route as PanelSettingsReferralRouteImport } from './routes/panel.settings.referral'
+import { Route as PanelSettingsRebookRouteImport } from './routes/panel.settings.rebook'
 import { Route as PanelSettingsProtectionRouteImport } from './routes/panel.settings.protection'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
 import { Route as PanelSettingsLoyaltyRouteImport } from './routes/panel.settings.loyalty'
@@ -199,6 +200,11 @@ const PanelSettingsReferralRoute = PanelSettingsReferralRouteImport.update({
   path: '/referral',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsRebookRoute = PanelSettingsRebookRouteImport.update({
+  id: '/rebook',
+  path: '/rebook',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 const PanelSettingsProtectionRoute = PanelSettingsProtectionRouteImport.update({
   id: '/protection',
   path: '/protection',
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
+  '/panel/settings/rebook': typeof PanelSettingsRebookRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
   '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -316,6 +323,7 @@ export interface FileRoutesByTo {
   '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
+  '/panel/settings/rebook': typeof PanelSettingsRebookRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
   '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -358,6 +366,7 @@ export interface FileRoutesById {
   '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
+  '/panel/settings/rebook': typeof PanelSettingsRebookRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
   '/panel/settings/reviews': typeof PanelSettingsReviewsRoute
   '/panel/settings/services': typeof PanelSettingsServicesRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
+    | '/panel/settings/rebook'
     | '/panel/settings/referral'
     | '/panel/settings/reviews'
     | '/panel/settings/services'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
+    | '/panel/settings/rebook'
     | '/panel/settings/referral'
     | '/panel/settings/reviews'
     | '/panel/settings/services'
@@ -479,6 +490,7 @@ export interface FileRouteTypes {
     | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
+    | '/panel/settings/rebook'
     | '/panel/settings/referral'
     | '/panel/settings/reviews'
     | '/panel/settings/services'
@@ -718,6 +730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsReferralRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/rebook': {
+      id: '/panel/settings/rebook'
+      path: '/rebook'
+      fullPath: '/panel/settings/rebook'
+      preLoaderRoute: typeof PanelSettingsRebookRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
     '/panel/settings/protection': {
       id: '/panel/settings/protection'
       path: '/protection'
@@ -804,6 +823,7 @@ interface PanelSettingsRouteChildren {
   PanelSettingsLoyaltyRoute: typeof PanelSettingsLoyaltyRoute
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
+  PanelSettingsRebookRoute: typeof PanelSettingsRebookRoute
   PanelSettingsReferralRoute: typeof PanelSettingsReferralRoute
   PanelSettingsReviewsRoute: typeof PanelSettingsReviewsRoute
   PanelSettingsServicesRoute: typeof PanelSettingsServicesRoute
@@ -820,6 +840,7 @@ const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsLoyaltyRoute: PanelSettingsLoyaltyRoute,
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,
+  PanelSettingsRebookRoute: PanelSettingsRebookRoute,
   PanelSettingsReferralRoute: PanelSettingsReferralRoute,
   PanelSettingsReviewsRoute: PanelSettingsReviewsRoute,
   PanelSettingsServicesRoute: PanelSettingsServicesRoute,

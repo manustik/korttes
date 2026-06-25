@@ -82,6 +82,13 @@ const CA: Record<string, string> = {
   Servicio: 'Servei',
   Fidelización: 'Fidelització',
   Reseñas: 'Ressenyes',
+  'Recordar a clientes': 'Recordar als clients',
+  'Activar recordatorios': 'Activa els recordatoris',
+  'Semanas desde la última visita': 'Setmanes des de l’última visita',
+  'Detecta a los clientes que llevan tiempo sin volver para que no se te escapen.':
+    'Detecta els clients que fa temps que no tornen perquè no se t’escapin.',
+  'Hace {n} semanas de tu última cita en {salon}':
+    'Fa {n} setmanes de la teva última cita a {salon}',
   reseñas: 'ressenyes',
   'Sin reseñas todavía': 'Encara sense ressenyes',
   'Enlace de reseñas de Google': 'Enllaç de ressenyes de Google',

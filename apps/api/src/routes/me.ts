@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { bookings, getDb, reviews, salons, services, stylists } from '@korttes/db';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -121,6 +121,53 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       return c.json({ ok: true });
     },
   )
+  .get('/rebook', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    const now = new Date();
+    const lastVisits = await db
+      .select({ salonId: bookings.salonId, lastVisit: sql<string>`max(${bookings.startsAt})` })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.customerId, customer.id),
+          eq(bookings.status, 'confirmed'),
+          lt(bookings.startsAt, now),
+        ),
+      )
+      .groupBy(bookings.salonId);
+    if (lastVisits.length === 0) return c.json({ rebook: [] });
+
+    const future = await db
+      .selectDistinct({ salonId: bookings.salonId })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.customerId, customer.id),
+          eq(bookings.status, 'confirmed'),
+          gte(bookings.startsAt, now),
+        ),
+      );
+    const futureSet = new Set(future.map((f) => f.salonId));
+    const salonRows = await db.query.salons.findMany({
+      where: inArray(
+        salons.id,
+        lastVisits.map((v) => v.salonId),
+      ),
+    });
+    const byId = new Map(salonRows.map((s) => [s.id, s]));
+
+    const rebook = [];
+    for (const v of lastVisits) {
+      const salon = byId.get(v.salonId);
+      if (!salon?.rebookIntervalWeeks || futureSet.has(v.salonId)) continue;
+      const cutoff = new Date(Date.now() - salon.rebookIntervalWeeks * 7 * 86400000);
+      if (new Date(v.lastVisit) >= cutoff) continue;
+      const weeksAgo = Math.floor((Date.now() - new Date(v.lastVisit).getTime()) / (7 * 86400000));
+      rebook.push({ salonName: salon.name, salonSlug: salon.slug, weeksAgo });
+    }
+    return c.json({ rebook });
+  })
   .get('/loyalty', async (c) => {
     const db = getDb();
     const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });

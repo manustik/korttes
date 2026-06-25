@@ -1,0 +1,1 @@
+ALTER TABLE "salons" ADD COLUMN "rebook_interval_weeks" integer;

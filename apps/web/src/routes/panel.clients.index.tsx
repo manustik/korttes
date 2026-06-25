@@ -41,13 +41,52 @@ function ClientsPage() {
       ),
   });
 
+  const rebookQuery = useQuery({
+    queryKey: ['rebook-due'],
+    queryFn: () =>
+      adminApi<{ customers: { id: string; name: string | null; phone: string | null; lastVisit: string }[] }>(
+        '/rebook-due',
+      ),
+  });
+
   const clients = query.data?.customers ?? [];
+  const due = rebookQuery.data?.customers ?? [];
 
   return (
     <main className="safe-top px-5">
       <header className="py-4">
         <h1 className="font-display text-3xl font-bold tracking-tight">{t('Clientes')}</h1>
       </header>
+
+      {due.length > 0 ? (
+        <section className="mb-4">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            {t('A recuperar')} ({due.length})
+          </h2>
+          <div className="flex flex-col gap-2">
+            {due.map((cu) => (
+              <Link
+                key={cu.id}
+                to="/panel/clients/$id"
+                params={{ id: cu.id }}
+                className="flex items-center gap-3 rounded-card border border-lime/50 bg-lime/10 p-4 transition-colors hover:bg-lime/15"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-medium">{cu.name || cu.phone || '—'}</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {t('Última visita')}:{' '}
+                    {new Intl.DateTimeFormat(currentLocale(), {
+                      day: 'numeric',
+                      month: 'short',
+                    }).format(new Date(cu.lastVisit))}
+                  </p>
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-muted" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="flex items-center gap-2 rounded-full border border-hairline bg-surface px-3">
         <Search className="size-4 shrink-0 text-muted" />

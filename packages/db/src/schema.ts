@@ -102,6 +102,8 @@ export const salons = pgTable('salons', {
   loyaltyReward: text('loyalty_reward'),
   /** Salon's Google review link; happy customers are funneled here. */
   googleReviewUrl: text('google_review_url'),
+  /** Weeks after a visit to nudge a rebooking (null = off). */
+  rebookIntervalWeeks: integer('rebook_interval_weeks'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
   maxNoShows: integer('max_no_shows'),

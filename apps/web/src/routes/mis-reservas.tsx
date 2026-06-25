@@ -70,6 +70,11 @@ function MisReservasPage() {
     queryKey: ['my-loyalty'],
     queryFn: () => meApi<{ loyalty: LoyaltyCard[] }>('/loyalty'),
   });
+  const rebookQuery = useQuery({
+    queryKey: ['my-rebook'],
+    queryFn: () =>
+      meApi<{ rebook: { salonName: string; salonSlug: string; weeksAgo: number }[] }>('/rebook'),
+  });
 
   const cancel = useMutation({
     mutationFn: (id: string) => meApi(`/bookings/${id}/cancel`, { method: 'POST' }),
@@ -129,6 +134,22 @@ function MisReservasPage() {
         </h1>
 
         <EnablePush className="mt-6" description={t('Avísame si cambia alguna de mis citas')} />
+
+        {(rebookQuery.data?.rebook ?? []).map((rb) => (
+          <Link
+            key={rb.salonSlug}
+            to="/$slug"
+            params={{ slug: rb.salonSlug }}
+            className="mt-4 flex items-center justify-between gap-3 rounded-card bg-ink px-4 py-3 text-paper"
+          >
+            <span className="text-sm">
+              {t('Hace {n} semanas de tu última cita en {salon}')
+                .replace('{n}', String(rb.weeksAgo))
+                .replace('{salon}', rb.salonName)}
+            </span>
+            <span className="shrink-0 text-sm font-bold">{t('Reservar')}</span>
+          </Link>
+        ))}
 
         {(loyaltyQuery.data?.loyalty ?? []).map((lo) => {
           const stamps = Math.min(lo.visits - lo.redeemed * lo.threshold, lo.threshold);

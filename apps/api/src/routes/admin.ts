@@ -29,7 +29,7 @@ import {
   utcToLocalDateString,
   weeklyHoursSchema,
 } from '@korttes/shared';
-import { and, asc, count, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -1108,6 +1108,74 @@ app.get('/reviews', async (c) => {
   const count = rows.length;
   const average = count ? rows.reduce((acc, r) => acc + r.rating, 0) / count : 0;
   return c.json({ googleReviewUrl: salon.googleReviewUrl, average, count, reviews: rows });
+});
+
+// ── Re-booking nudges ("¿repetimos?") ───────────────────────────────────────
+app.get('/rebook', (c) => c.json({ intervalWeeks: c.get('salon').rebookIntervalWeeks }));
+
+app.put(
+  '/rebook',
+  zValidator('json', z.object({ intervalWeeks: z.number().int().min(1).max(52).nullable() })),
+  async (c) => {
+    const db = getDb();
+    const [salon] = await db
+      .update(salons)
+      .set({ rebookIntervalWeeks: c.req.valid('json').intervalWeeks })
+      .where(eq(salons.id, c.get('salon').id))
+      .returning();
+    return c.json({ salon });
+  },
+);
+
+// Customers whose last visit is older than the interval and who have no upcoming booking.
+app.get('/rebook-due', async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  if (!salon.rebookIntervalWeeks) return c.json({ customers: [] });
+  const now = new Date();
+  const cutoff = new Date(Date.now() - salon.rebookIntervalWeeks * 7 * 86400000);
+
+  const lastVisits = await db
+    .select({ customerId: bookings.customerId, lastVisit: sql<string>`max(${bookings.startsAt})` })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.salonId, salon.id),
+        eq(bookings.status, 'confirmed'),
+        lt(bookings.startsAt, now),
+        isNotNull(bookings.customerId),
+      ),
+    )
+    .groupBy(bookings.customerId);
+  const future = await db
+    .selectDistinct({ customerId: bookings.customerId })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.salonId, salon.id),
+        eq(bookings.status, 'confirmed'),
+        gte(bookings.startsAt, now),
+        isNotNull(bookings.customerId),
+      ),
+    );
+  const futureSet = new Set(future.map((f) => f.customerId));
+  const due = lastVisits.filter(
+    (v) => v.customerId && new Date(v.lastVisit) < cutoff && !futureSet.has(v.customerId),
+  );
+  if (due.length === 0) return c.json({ customers: [] });
+
+  const ids = due.map((d) => d.customerId as string);
+  const custs = await db.query.customers.findMany({ where: inArray(customers.id, ids) });
+  const byId = new Map(custs.map((cu) => [cu.id, cu]));
+  const result = due
+    .map((d) => ({
+      id: d.customerId,
+      name: byId.get(d.customerId as string)?.name ?? null,
+      phone: byId.get(d.customerId as string)?.phone ?? null,
+      lastVisit: d.lastVisit,
+    }))
+    .sort((a, b) => (a.lastVisit < b.lastVisit ? -1 : 1));
+  return c.json({ customers: result });
 });
 
 // ── Workers (team) — add by UID + invitation link ───────────────────────────

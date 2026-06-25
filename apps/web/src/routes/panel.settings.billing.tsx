@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { CreditCard } from 'lucide-react';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ChevronRight, CreditCard, Receipt } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { SettingsHeader } from '@/components/panel/settings-header';
@@ -182,6 +182,17 @@ function BillingPage() {
           )}
         </div>
       ) : null}
+
+      <Link
+        to="/panel/settings/billing-info"
+        className="mt-5 flex min-h-14 items-center gap-3 rounded-card border border-hairline bg-surface px-4 py-3 transition-colors hover:bg-paper-soft"
+      >
+        <span className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-ink">
+          <Receipt className="size-4.5" />
+        </span>
+        <span className="flex-1 text-[15px] font-medium">{t('Datos de facturación')}</span>
+        <ChevronRight className="size-4 text-muted" />
+      </Link>
     </main>
   );
 }

@@ -15,6 +15,7 @@ import {
   workers,
 } from '@korttes/db';
 import {
+  billingInfoSchema,
   dateSchema,
   localToUtcIso,
   MINUTES_IN_DAY,
@@ -112,6 +113,29 @@ app.post('/logo', async (c) => {
     .where(eq(salons.id, salon.id))
     .returning();
   return c.json({ salon: updated });
+});
+
+// Invoicing identity (fiscal data shown on the invoice).
+app.get('/billing-info', (c) => {
+  const s = c.get('salon');
+  return c.json({
+    billingCountry: s.billingCountry,
+    billingName: s.billingName,
+    billingTaxId: s.billingTaxId,
+    billingParish: s.billingParish,
+    billingAddress: s.billingAddress,
+    billingCity: s.billingCity,
+    billingZip: s.billingZip,
+  });
+});
+app.put('/billing-info', zValidator('json', billingInfoSchema), async (c) => {
+  const db = getDb();
+  const [salon] = await db
+    .update(salons)
+    .set(c.req.valid('json'))
+    .where(eq(salons.id, c.get('salon').id))
+    .returning();
+  return c.json({ salon });
 });
 
 app.get('/opening-hours', async (c) => {

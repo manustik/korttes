@@ -45,6 +45,13 @@ const CA: Record<string, string> = {
   'Imprímelo en tu local para que reserven al instante':
     'Imprimeix-lo al teu local perquè reservin a l’instant',
   'Descargar QR': 'Descarrega el QR',
+  'Datos de facturación': 'Dades de facturació',
+  'Aparecerán en tus facturas.': 'Apareixeran a les teves factures.',
+  España: 'Espanya',
+  'Nombre o razón social': 'Nom o raó social',
+  Provincia: 'Província',
+  Ciudad: 'Ciutat',
+  'Código postal': 'Codi postal',
   'He leído y acepto los': 'He llegit i accepto els',
   Términos: 'Termes',
   'y la': 'i la',

@@ -76,6 +76,17 @@ export const salonSchema = z.object({
 
 export const salonUpdateSchema = salonSchema.partial();
 
+/** Invoicing identity. Andorra (AD): NRT + parròquia; Spain (ES): NIF + provincia. */
+export const billingInfoSchema = z.object({
+  billingCountry: z.enum(['AD', 'ES']),
+  billingName: z.string().trim().max(120).optional().nullable(),
+  billingTaxId: z.string().trim().max(40).optional().nullable(),
+  billingParish: z.string().trim().max(60).optional().nullable(),
+  billingAddress: z.string().trim().max(160).optional().nullable(),
+  billingCity: z.string().trim().max(80).optional().nullable(),
+  billingZip: z.string().trim().max(12).optional().nullable(),
+});
+
 export const stylistSchema = z.object({
   name: z.string().trim().min(1).max(60),
   isActive: z.boolean().optional(),

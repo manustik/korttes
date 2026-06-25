@@ -77,6 +77,18 @@ export const salons = pgTable('salons', {
     onDelete: 'set null',
   }),
   discountChargesRemaining: integer('discount_charges_remaining'),
+  // ── Invoicing identity (Andorra-first: NRT + parròquia; ES: NIF + provincia) ─
+  /** 'AD' (Andorra) or 'ES' (Spain) — drives which fiscal fields/labels apply. */
+  billingCountry: text('billing_country').notNull().default('AD'),
+  /** Legal/company name on the invoice. */
+  billingName: text('billing_name'),
+  /** Tax id: NRT in Andorra, NIF/CIF in Spain. */
+  billingTaxId: text('billing_tax_id'),
+  /** Parròquia in Andorra, provincia in Spain. */
+  billingParish: text('billing_parish'),
+  billingAddress: text('billing_address'),
+  billingCity: text('billing_city'),
+  billingZip: text('billing_zip'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
   maxNoShows: integer('max_no_shows'),

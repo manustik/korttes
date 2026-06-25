@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 import { toast } from 'sonner';
+import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
 import { meApi } from '@/lib/api';
@@ -95,6 +96,8 @@ function MisReservasPage() {
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
           {t('Mis reservas')}
         </h1>
+
+        <EnablePush className="mt-6" description={t('Avísame si cambia alguna de mis citas')} />
 
         {all.length === 0 ? (
           <p className="mt-8 text-[15px] text-muted">{t('Aún no tienes ninguna cita')}</p>

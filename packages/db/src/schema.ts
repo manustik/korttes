@@ -119,6 +119,22 @@ export const workers = pgTable('workers', {
 });
 export type Worker = typeof workers.$inferSelect;
 
+/** Web Push subscriptions — one row per browser/device for an auth user. */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    authUserId: uuid('auth_user_id').notNull(),
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('push_subscriptions_user_idx').on(t.authUserId)],
+);
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+
 /** Per-stylist weekly hours. No rows for a stylist = they follow the salon hours. */
 export const stylistHours = pgTable(
   'stylist_hours',

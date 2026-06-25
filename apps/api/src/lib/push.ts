@@ -1,0 +1,65 @@
+import { getDb, pushSubscriptions } from '@korttes/db';
+import { env } from '@korttes/shared/env';
+import { eq, inArray } from 'drizzle-orm';
+import webpush from 'web-push';
+
+let configured: boolean | null = null;
+
+/** Lazily configure web-push with the VAPID keys. Returns false if unset. */
+function ensureConfigured(): boolean {
+  if (configured !== null) return configured;
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+    configured = false;
+    return false;
+  }
+  webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+  configured = true;
+  return true;
+}
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  /** Path to open when the notification is clicked (e.g. '/panel'). */
+  url?: string;
+}
+
+/**
+ * Send a push notification to every device of an auth user. Prunes
+ * subscriptions the push service reports as gone (404/410). Never throws —
+ * safe to fire-and-forget so a notification failure can't break a booking.
+ */
+export async function sendPush(authUserId: string, payload: PushPayload): Promise<void> {
+  if (!ensureConfigured()) return;
+  const db = getDb();
+  const subs = await db
+    .select()
+    .from(pushSubscriptions)
+    .where(eq(pushSubscriptions.authUserId, authUserId));
+  if (subs.length === 0) return;
+
+  const data = JSON.stringify(payload);
+  const dead: string[] = [];
+  await Promise.all(
+    subs.map(async (s) => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          data,
+        );
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) dead.push(s.endpoint);
+        else console.error('[push] send failed', code ?? err);
+      }
+    }),
+  );
+
+  if (dead.length > 0) {
+    try {
+      await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.endpoint, dead));
+    } catch (err) {
+      console.error('[push] prune failed', err);
+    }
+  }
+}

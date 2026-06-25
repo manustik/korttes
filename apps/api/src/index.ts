@@ -10,6 +10,7 @@ import { billingRoutes, redsysNotificationRoutes } from './routes/billing.js';
 import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
+import { pushRoutes } from './routes/push.js';
 import { superadminRoutes } from './routes/superadmin.js';
 import { workerRoutes } from './routes/worker.js';
 
@@ -46,6 +47,7 @@ app.onError((err, c) => {
 app.route('/health', healthRoutes);
 app.route('/public', publicRoutes);
 app.route('/me', meRoutes);
+app.route('/push', pushRoutes);
 app.route('/worker', workerRoutes);
 app.route('/admin', adminRoutes);
 app.route('/billing', billingRoutes);

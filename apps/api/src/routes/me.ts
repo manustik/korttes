@@ -3,6 +3,7 @@ import { desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ensureCustomer } from '../lib/customer.js';
+import { sendPush } from '../lib/push.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
 /** Customer-facing account routes. Any authenticated user is a customer here. */
@@ -87,5 +88,18 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       throw new HTTPException(400, { message: 'Booking already started' });
     }
     await db.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, row.id));
+
+    // Notify the salon owner that the customer cancelled.
+    void (async () => {
+      const salon = await db.query.salons.findFirst({ where: eq(salons.id, row.salonId) });
+      if (salon) {
+        await sendPush(salon.authUserId, {
+          title: 'Reserva cancelada',
+          body: `${customer.name ?? 'Un cliente'} ha cancelado su cita.`,
+          url: '/panel',
+        });
+      }
+    })().catch((err) => console.error('[push] customer cancel', err));
+
     return c.json({ status: 'cancelled' });
   });

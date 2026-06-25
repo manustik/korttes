@@ -11,6 +11,7 @@ import {
   Store,
   Users,
 } from 'lucide-react';
+import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -45,6 +46,11 @@ function SettingsIndexPage() {
         <h1 className="font-display text-3xl font-bold tracking-tight">{t('Ajustes')}</h1>
         <LangToggle />
       </header>
+
+      <EnablePush
+        className="mb-4"
+        description={t('Avísame de nuevas reservas y cancelaciones')}
+      />
 
       <nav className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
         {ITEMS.map(({ to, label, icon: Icon }) => (

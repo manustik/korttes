@@ -8,6 +8,7 @@ import {
   salons,
   services,
   stylists,
+  workers,
 } from '@korttes/db';
 import {
   availabilityQuerySchema,
@@ -20,6 +21,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
+import { sendPush } from '../lib/push.js';
 
 async function getSalonBySlug(slug: string) {
   const db = getDb();
@@ -172,6 +174,35 @@ export const publicRoutes = new Hono()
         customerLang: body.lang ?? 'ca',
         customerId,
       });
+
+      // Notify the salon owner (and the assigned worker, if linked). Fire-and-
+      // forget: a push failure must never break the booking.
+      void (async () => {
+        const summary = `${body.customerName} · ${service.name} · ${body.date} ${body.time}`;
+        await sendPush(salon.authUserId, {
+          title: 'Nueva reserva',
+          body: summary,
+          url: '/panel',
+        });
+        if (booking.stylistId) {
+          const stylist = await db.query.stylists.findFirst({
+            where: eq(stylists.id, booking.stylistId),
+          });
+          if (stylist?.workerId) {
+            const worker = await db.query.workers.findFirst({
+              where: eq(workers.id, stylist.workerId),
+            });
+            if (worker) {
+              await sendPush(worker.authUserId, {
+                title: 'Nueva reserva',
+                body: summary,
+                url: '/trabajador',
+              });
+            }
+          }
+        }
+      })().catch((err) => console.error('[push] new booking', err));
+
       return c.json(
         {
           booking: {

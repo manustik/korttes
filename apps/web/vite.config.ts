@@ -41,6 +41,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Custom push / notificationclick handlers layered on the generated SW.
+        importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
         // never let the SW intercept the API (it lives on another origin anyway)
         navigateFallbackDenylist: [/^\/api\//],

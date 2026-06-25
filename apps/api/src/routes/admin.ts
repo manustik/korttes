@@ -31,6 +31,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { pgErrorCode } from '../lib/booking.js';
+import { sendPush } from '../lib/push.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { generateUid } from '../lib/worker.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
@@ -408,6 +409,23 @@ app.post('/bookings/:id/cancel', async (c) => {
     .where(and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, c.get('salon').id)))
     .returning();
   if (!row) throw new HTTPException(404, { message: 'Booking not found' });
+
+  // Let the customer know their booking was cancelled by the salon.
+  if (row.customerId) {
+    void (async () => {
+      const customer = await db.query.customers.findFirst({
+        where: eq(customers.id, row.customerId as string),
+      });
+      if (customer) {
+        await sendPush(customer.authUserId, {
+          title: 'Cita cancelada',
+          body: 'El salón ha cancelado tu cita.',
+          url: '/mis-reservas',
+        });
+      }
+    })().catch((err) => console.error('[push] salon cancel', err));
+  }
+
   return c.json({ booking: row });
 });
 

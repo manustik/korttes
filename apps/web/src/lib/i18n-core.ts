@@ -52,6 +52,15 @@ const CA: Record<string, string> = {
   Provincia: 'Província',
   Ciudad: 'Ciutat',
   'Código postal': 'Codi postal',
+  'Activar notificaciones': 'Activa les notificacions',
+  'Notificaciones activadas': 'Notificacions activades',
+  'No te pierdas ninguna cita': 'No et perdis cap cita',
+  'Avísame de nuevas reservas y cancelaciones': 'Avisa’m de noves reserves i cancel·lacions',
+  'Avísame si cambia alguna de mis citas': 'Avisa’m si canvia alguna de les meves cites',
+  'Añade korttes a tu pantalla de inicio para recibir avisos':
+    'Afegeix korttes a la pantalla d’inici per rebre avisos',
+  'Has bloqueado las notificaciones en el navegador':
+    'Has blocat les notificacions al navegador',
   'He leído y acepto los': 'He llegit i accepto els',
   Términos: 'Termes',
   'y la': 'i la',

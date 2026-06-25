@@ -4,6 +4,7 @@ import {
   customerNotes,
   customers,
   getDb,
+  loyaltyRedemptions,
   openingHours,
   salonBlocks,
   salonClosures,
@@ -32,6 +33,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { createBooking, pgErrorCode, SlotTakenError } from '../lib/booking.js';
+import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
@@ -994,6 +996,16 @@ app.get('/customers/:customerId', async (c) => {
     .where(and(eq(salonBlocks.salonId, salonId), eq(salonBlocks.customerId, customerId)))
     .limit(1);
 
+  const salon = c.get('salon');
+  const loyalty =
+    salon.loyaltyEnabled && salon.loyaltyThreshold
+      ? {
+          threshold: salon.loyaltyThreshold,
+          reward: salon.loyaltyReward,
+          ...(await loyaltyStatus(salonId, customerId, salon.loyaltyThreshold)),
+        }
+      : null;
+
   return c.json({
     customer: {
       id: customer.id,
@@ -1005,6 +1017,7 @@ app.get('/customers/:customerId', async (c) => {
     history,
     note: noteRow?.note ?? '',
     blocked: Boolean(block),
+    loyalty,
   });
 });
 
@@ -1026,6 +1039,52 @@ app.put(
     return c.json({ ok: true });
   },
 );
+
+// ── Loyalty (opt-in stamp card; the salon sets the reward) ───────────────────
+app.get('/loyalty', (c) => {
+  const s = c.get('salon');
+  return c.json({ enabled: s.loyaltyEnabled, threshold: s.loyaltyThreshold, reward: s.loyaltyReward });
+});
+
+app.put(
+  '/loyalty',
+  zValidator(
+    'json',
+    z.object({
+      enabled: z.boolean(),
+      threshold: z.number().int().min(2).max(50).optional().nullable(),
+      reward: z.string().trim().max(80).optional().nullable(),
+    }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const body = c.req.valid('json');
+    const [salon] = await db
+      .update(salons)
+      .set({
+        loyaltyEnabled: body.enabled,
+        loyaltyThreshold: body.threshold ?? null,
+        loyaltyReward: body.reward?.trim() || null,
+      })
+      .where(eq(salons.id, c.get('salon').id))
+      .returning();
+    return c.json({ salon });
+  },
+);
+
+// Mark a loyalty reward as granted to a customer (only when one is available).
+app.post('/customers/:customerId/redeem-loyalty', async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  if (!salon.loyaltyEnabled || !salon.loyaltyThreshold) {
+    throw new HTTPException(400, { message: 'loyalty_off' });
+  }
+  const customerId = c.req.param('customerId');
+  const status = await loyaltyStatus(salon.id, customerId, salon.loyaltyThreshold);
+  if (status.rewardsAvailable < 1) throw new HTTPException(409, { message: 'no_reward' });
+  await db.insert(loyaltyRedemptions).values({ salonId: salon.id, customerId });
+  return c.json({ ok: true });
+});
 
 // ── Workers (team) — add by UID + invitation link ───────────────────────────
 app.post(

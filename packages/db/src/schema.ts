@@ -94,6 +94,12 @@ export const salons = pgTable('salons', {
   referralCode: text('referral_code').unique(),
   /** Code this salon signed up with; cleared once the reward is granted. */
   referredByCode: text('referred_by_code'),
+  // ── Loyalty (opt-in; the salon defines the reward) ──────────────────────────
+  loyaltyEnabled: boolean('loyalty_enabled').notNull().default(false),
+  /** Visits needed for one reward. */
+  loyaltyThreshold: integer('loyalty_threshold'),
+  /** Free-text reward the salon grants (e.g. "Un corte gratis"). */
+  loyaltyReward: text('loyalty_reward'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
   maxNoShows: integer('max_no_shows'),
@@ -173,6 +179,23 @@ export const referrals = pgTable('referrals', {
   rewardedAt: timestamp('rewarded_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export type Referral = typeof referrals.$inferSelect;
+
+/** One row per loyalty reward the salon has granted to a customer. */
+export const loyaltyRedemptions = pgTable(
+  'loyalty_redemptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('loyalty_redemptions_salon_customer_idx').on(t.salonId, t.customerId)],
+);
+export type LoyaltyRedemption = typeof loyaltyRedemptions.$inferSelect;
 
 /** Per-stylist weekly hours. No rows for a stylist = they follow the salon hours. */
 export const stylistHours = pgTable(

@@ -1,8 +1,9 @@
 import { bookings, getDb, salons, services, stylists } from '@korttes/db';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ensureCustomer } from '../lib/customer.js';
+import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
@@ -73,6 +74,39 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         };
       }),
     });
+  })
+  .get('/loyalty', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    // Salons where this customer has booked and loyalty is enabled.
+    const salonRows = await db
+      .selectDistinct({
+        id: salons.id,
+        name: salons.name,
+        slug: salons.slug,
+        threshold: salons.loyaltyThreshold,
+        reward: salons.loyaltyReward,
+      })
+      .from(bookings)
+      .innerJoin(salons, eq(bookings.salonId, salons.id))
+      .where(and(eq(bookings.customerId, customer.id), eq(salons.loyaltyEnabled, true)));
+
+    const loyalty = [];
+    for (const s of salonRows) {
+      if (!s.threshold) continue;
+      const status = await loyaltyStatus(s.id, customer.id, s.threshold);
+      if (status.visits === 0) continue;
+      loyalty.push({
+        salonName: s.name,
+        salonSlug: s.slug,
+        threshold: s.threshold,
+        reward: s.reward,
+        visits: status.visits,
+        redeemed: status.redeemed,
+        rewardsAvailable: status.rewardsAvailable,
+      });
+    }
+    return c.json({ loyalty });
   })
   .post('/bookings/:id/cancel', async (c) => {
     const db = getDb();

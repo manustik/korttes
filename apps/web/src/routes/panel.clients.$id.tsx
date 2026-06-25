@@ -29,6 +29,13 @@ interface Detail {
   }[];
   note: string;
   blocked: boolean;
+  loyalty: {
+    threshold: number;
+    reward: string | null;
+    visits: number;
+    redeemed: number;
+    rewardsAvailable: number;
+  } | null;
 }
 
 export const Route = createFileRoute('/panel/clients/$id')({
@@ -73,6 +80,15 @@ function ClientDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['client', id] }),
   });
 
+  const redeemLoyalty = useMutation({
+    mutationFn: () => adminApi(`/customers/${id}/redeem-loyalty`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['client', id] });
+      toast.success(tx('Recompensa entregada'));
+    },
+    onError: () => toast.error(tx('No se ha podido guardar')),
+  });
+
   if (query.isLoading) return <PageLoader />;
   const d = query.data;
   if (!d) return null;
@@ -106,6 +122,32 @@ function ClientDetailPage() {
         <Stat value={d.stats.noShows} label={t('Ausencias')} />
         <Stat value={eur(d.stats.spentCents)} label={t('Total gastado')} />
       </div>
+
+      {d.loyalty ? (
+        <div className="mt-4 rounded-card border border-lime/50 bg-lime/10 p-4">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[15px] font-medium">{t('Fidelidad')}</p>
+            <p className="text-sm tabular-nums text-muted">
+              {Math.min(d.loyalty.visits - d.loyalty.redeemed * d.loyalty.threshold, d.loyalty.threshold)}
+              /{d.loyalty.threshold}
+            </p>
+          </div>
+          <p className="mt-0.5 text-sm text-muted">
+            {t('Recompensa')}: {d.loyalty.reward || '—'}
+          </p>
+          {d.loyalty.rewardsAvailable > 0 ? (
+            <Button
+              size="sm"
+              className="mt-3 w-full"
+              disabled={redeemLoyalty.isPending}
+              onClick={() => redeemLoyalty.mutate()}
+            >
+              {t('Recompensa entregada')}
+              {d.loyalty.rewardsAvailable > 1 ? ` (${d.loyalty.rewardsAvailable})` : ''}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="mt-5">
         <p className="mb-2 text-[15px] font-medium">{t('Notas')}</p>

@@ -40,6 +40,7 @@ import { Route as PanelSettingsServicesRouteImport } from './routes/panel.settin
 import { Route as PanelSettingsReferralRouteImport } from './routes/panel.settings.referral'
 import { Route as PanelSettingsProtectionRouteImport } from './routes/panel.settings.protection'
 import { Route as PanelSettingsProfileRouteImport } from './routes/panel.settings.profile'
+import { Route as PanelSettingsLoyaltyRouteImport } from './routes/panel.settings.loyalty'
 import { Route as PanelSettingsHoursRouteImport } from './routes/panel.settings.hours'
 import { Route as PanelSettingsFestivosRouteImport } from './routes/panel.settings.festivos'
 import { Route as PanelSettingsBillingInfoRouteImport } from './routes/panel.settings.billing-info'
@@ -202,6 +203,11 @@ const PanelSettingsProfileRoute = PanelSettingsProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => PanelSettingsRoute,
 } as any)
+const PanelSettingsLoyaltyRoute = PanelSettingsLoyaltyRouteImport.update({
+  id: '/loyalty',
+  path: '/loyalty',
+  getParentRoute: () => PanelSettingsRoute,
+} as any)
 const PanelSettingsHoursRoute = PanelSettingsHoursRouteImport.update({
   id: '/hours',
   path: '/hours',
@@ -264,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
   '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
+  '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
   '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
+  '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
@@ -339,6 +347,7 @@ export interface FileRoutesById {
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
   '/panel/settings/festivos': typeof PanelSettingsFestivosRoute
   '/panel/settings/hours': typeof PanelSettingsHoursRoute
+  '/panel/settings/loyalty': typeof PanelSettingsLoyaltyRoute
   '/panel/settings/profile': typeof PanelSettingsProfileRoute
   '/panel/settings/protection': typeof PanelSettingsProtectionRoute
   '/panel/settings/referral': typeof PanelSettingsReferralRoute
@@ -380,6 +389,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing-info'
     | '/panel/settings/festivos'
     | '/panel/settings/hours'
+    | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing-info'
     | '/panel/settings/festivos'
     | '/panel/settings/hours'
+    | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/panel/settings/billing-info'
     | '/panel/settings/festivos'
     | '/panel/settings/hours'
+    | '/panel/settings/loyalty'
     | '/panel/settings/profile'
     | '/panel/settings/protection'
     | '/panel/settings/referral'
@@ -701,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelSettingsProfileRouteImport
       parentRoute: typeof PanelSettingsRoute
     }
+    '/panel/settings/loyalty': {
+      id: '/panel/settings/loyalty'
+      path: '/loyalty'
+      fullPath: '/panel/settings/loyalty'
+      preLoaderRoute: typeof PanelSettingsLoyaltyRouteImport
+      parentRoute: typeof PanelSettingsRoute
+    }
     '/panel/settings/hours': {
       id: '/panel/settings/hours'
       path: '/hours'
@@ -763,6 +782,7 @@ interface PanelSettingsRouteChildren {
   PanelSettingsBillingInfoRoute: typeof PanelSettingsBillingInfoRoute
   PanelSettingsFestivosRoute: typeof PanelSettingsFestivosRoute
   PanelSettingsHoursRoute: typeof PanelSettingsHoursRoute
+  PanelSettingsLoyaltyRoute: typeof PanelSettingsLoyaltyRoute
   PanelSettingsProfileRoute: typeof PanelSettingsProfileRoute
   PanelSettingsProtectionRoute: typeof PanelSettingsProtectionRoute
   PanelSettingsReferralRoute: typeof PanelSettingsReferralRoute
@@ -777,6 +797,7 @@ const PanelSettingsRouteChildren: PanelSettingsRouteChildren = {
   PanelSettingsBillingInfoRoute: PanelSettingsBillingInfoRoute,
   PanelSettingsFestivosRoute: PanelSettingsFestivosRoute,
   PanelSettingsHoursRoute: PanelSettingsHoursRoute,
+  PanelSettingsLoyaltyRoute: PanelSettingsLoyaltyRoute,
   PanelSettingsProfileRoute: PanelSettingsProfileRoute,
   PanelSettingsProtectionRoute: PanelSettingsProtectionRoute,
   PanelSettingsReferralRoute: PanelSettingsReferralRoute,

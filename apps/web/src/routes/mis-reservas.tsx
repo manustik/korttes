@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
-import { LogOut } from 'lucide-react';
+import { Gift, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
@@ -19,6 +19,16 @@ interface CustomerBooking {
   salon: { name: string; slug: string; address: string | null; timezone: string } | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
   stylist: { name: string } | null;
+}
+
+interface LoyaltyCard {
+  salonName: string;
+  salonSlug: string;
+  threshold: number;
+  reward: string | null;
+  visits: number;
+  redeemed: number;
+  rewardsAvailable: number;
 }
 
 export const Route = createFileRoute('/mis-reservas')({
@@ -46,6 +56,10 @@ function MisReservasPage() {
   const query = useQuery({
     queryKey: ['my-bookings'],
     queryFn: () => meApi<{ bookings: CustomerBooking[] }>('/bookings'),
+  });
+  const loyaltyQuery = useQuery({
+    queryKey: ['my-loyalty'],
+    queryFn: () => meApi<{ loyalty: LoyaltyCard[] }>('/loyalty'),
   });
 
   const cancel = useMutation({
@@ -98,6 +112,43 @@ function MisReservasPage() {
         </h1>
 
         <EnablePush className="mt-6" description={t('Avísame si cambia alguna de mis citas')} />
+
+        {(loyaltyQuery.data?.loyalty ?? []).map((lo) => {
+          const stamps = Math.min(lo.visits - lo.redeemed * lo.threshold, lo.threshold);
+          return (
+            <div
+              key={lo.salonSlug}
+              className="mt-4 rounded-card border border-lime/50 bg-lime/10 p-4"
+            >
+              <div className="flex items-baseline justify-between">
+                <p className="text-[15px] font-medium">{lo.salonName}</p>
+                <p className="text-sm tabular-nums text-muted">
+                  {stamps}/{lo.threshold}
+                </p>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {Array.from({ length: lo.threshold }, (_, i) => (
+                  <span
+                    key={`${lo.salonSlug}-${i}`}
+                    className={`size-5 rounded-full border ${
+                      i < stamps ? 'border-lime bg-lime' : 'border-hairline'
+                    }`}
+                  />
+                ))}
+              </div>
+              {lo.rewardsAvailable > 0 ? (
+                <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <Gift className="size-4" />
+                  {t('¡Recompensa lista!')}: {lo.reward}
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-muted">
+                  {t('Recompensa')}: {lo.reward || '—'}
+                </p>
+              )}
+            </div>
+          );
+        })}
 
         {all.length === 0 ? (
           <p className="mt-8 text-[15px] text-muted">{t('Aún no tienes ninguna cita')}</p>

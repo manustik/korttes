@@ -80,6 +80,18 @@ const CA: Record<string, string> = {
   'Toca un hueco para mover la cita': 'Toca un buit per moure la cita',
   'Ese hueco no está disponible': 'Aquest buit no està disponible',
   Servicio: 'Servei',
+  Fidelización: 'Fidelització',
+  'Premia a tus clientes recurrentes con la recompensa que tú decidas.':
+    'Premia els teus clients recurrents amb la recompensa que tu decideixis.',
+  'Activar tarjeta de fidelidad': 'Activa la targeta de fidelitat',
+  'Visitas para la recompensa': 'Visites per a la recompensa',
+  Recompensa: 'Recompensa',
+  'Ej. Un corte gratis': 'Ex. Un tall gratis',
+  'Tras {n} visitas, el cliente consigue: {reward}':
+    'Després de {n} visites, el client aconsegueix: {reward}',
+  Fidelidad: 'Fidelitat',
+  'Recompensa entregada': 'Recompensa lliurada',
+  '¡Recompensa lista!': 'Recompensa a punt!',
   'Bloquear hueco': 'Bloqueja el buit',
   'Hueco bloqueado': 'Buit bloquejat',
   'Hay una cita en ese hueco': 'Hi ha una cita en aquest buit',

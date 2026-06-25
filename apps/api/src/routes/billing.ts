@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { addMonth } from '../lib/billing.js';
 import { discountLabel, incrementRedemption, loadRedeemableDiscount } from '../lib/discounts.js';
+import { creditReferral, referrerExists } from '../lib/referrals.js';
 import {
   createSubscriptionRedirect,
   isBillingEnabled,
@@ -16,7 +17,10 @@ import {
 } from '../lib/redsys.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
 
-const codeBody = z.object({ code: z.string().trim().min(1).max(32).optional() });
+const codeBody = z.object({
+  code: z.string().trim().min(1).max(32).optional(),
+  referralCode: z.string().trim().min(1).max(32).optional(),
+});
 
 const app = new Hono<{ Variables: SalonVariables }>();
 
@@ -68,7 +72,12 @@ app.post(
 app.post('/checkout', zValidator('json', codeBody), async (c) => {
   const db = getDb();
   const salon = c.get('salon');
-  const { code } = c.req.valid('json');
+  const { code, referralCode } = c.req.valid('json');
+
+  // Store the referral code if it's valid (a different real salon's code); the
+  // reward is granted to the referrer only once this salon actually pays.
+  const referredByCode =
+    referralCode && (await referrerExists(referralCode, salon.id)) ? referralCode : null;
 
   let amountCents = env.SUBSCRIPTION_PRICE_CENTS;
   let discountUpdate: { discountCodeId: string; discountChargesRemaining: number | null } | null =
@@ -94,16 +103,22 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
         currentPeriodEnd: addMonth(new Date()),
         canceledAt: null,
         ...(discountUpdate ?? {}),
+        ...(referredByCode ? { referredByCode } : {}),
       })
       .where(eq(salons.id, salon.id));
+    // Mock = payment is immediate, so grant the referral reward now.
+    if (referredByCode) await creditReferral(salon.id);
     return c.json({ mock: true, amountCents });
   }
 
   const order = newOrderId();
 
   await db.insert(payments).values({ salonId: salon.id, order, amountCents, kind: 'initial' });
-  if (discountUpdate) {
-    await db.update(salons).set(discountUpdate).where(eq(salons.id, salon.id));
+  if (discountUpdate || referredByCode) {
+    await db
+      .update(salons)
+      .set({ ...(discountUpdate ?? {}), ...(referredByCode ? { referredByCode } : {}) })
+      .where(eq(salons.id, salon.id));
   }
 
   const redirect = createSubscriptionRedirect({
@@ -195,6 +210,8 @@ export const redsysNotificationRoutes = new Hono().post('/notification', async (
         canceledAt: null,
       })
       .where(eq(salons.id, payment.salonId));
+    // Grant the referral reward now that the first payment succeeded.
+    await creditReferral(payment.salonId);
   }
 
   return c.json({ ok: true });

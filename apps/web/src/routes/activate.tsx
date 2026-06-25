@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Check, LogOut, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
@@ -72,6 +72,13 @@ function ActivatePage() {
 
   const [codeInput, setCodeInput] = useState('');
   const [discount, setDiscount] = useState<DiscountPreview | null>(null);
+  const [referralInput, setReferralInput] = useState('');
+
+  // Prefill the referral code captured from an invite link (?ref= on /negocio).
+  useEffect(() => {
+    const ref = localStorage.getItem('korttes.ref');
+    if (ref) setReferralInput(ref);
+  }, []);
 
   const billingQuery = useQuery({
     queryKey: ['billing'],
@@ -99,7 +106,10 @@ function ActivatePage() {
     mutationFn: () =>
       billingApi<CheckoutResponse>('/checkout', {
         method: 'POST',
-        body: JSON.stringify(discount?.code ? { code: discount.code } : {}),
+        body: JSON.stringify({
+          ...(discount?.code ? { code: discount.code } : {}),
+          ...(referralInput.trim() ? { referralCode: referralInput.trim() } : {}),
+        }),
       }),
     onSuccess: (res) => {
       if (res.url && res.fields) {
@@ -207,6 +217,14 @@ function ActivatePage() {
               </Button>
             </div>
           )}
+
+          {/* Referral code (a different salon's code → they get a free month). */}
+          <input
+            value={referralInput}
+            onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
+            placeholder={t('¿Te han invitado? Código')}
+            className="mt-2 h-10 w-full rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink"
+          />
 
           <ul className="mt-5 flex flex-col gap-2.5">
             {FEATURES.map((f) => (

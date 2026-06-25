@@ -5,6 +5,8 @@ import {
   Clock,
   CreditCard,
   FileText,
+  Gift,
+  LifeBuoy,
   LogOut,
   Scissors,
   Shield,
@@ -28,8 +30,12 @@ const ITEMS = [
   { to: '/panel/settings/festivos', label: 'Festivos', icon: CalendarOff },
   { to: '/panel/settings/protection', label: 'Protección', icon: Shield },
   { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },
+  { to: '/panel/settings/referral', label: 'Invita y gana', icon: Gift },
   { to: '/legal', label: 'Legal', icon: FileText },
 ] as const;
+
+const SUPPORT_MAILTO =
+  'mailto:soporte@korttes.com?subject=Ayuda%20korttes&body=%0A%0A—%0AEscríbenos%20tu%20consulta%20y%20te%20ayudamos.';
 
 function SettingsIndexPage() {
   const { t } = useI18n();
@@ -67,6 +73,17 @@ function SettingsIndexPage() {
           </Link>
         ))}
       </nav>
+
+      <a
+        href={SUPPORT_MAILTO}
+        className="mt-3 flex min-h-14 items-center gap-3 rounded-card border border-hairline bg-surface px-4 py-3 transition-colors hover:bg-paper-soft"
+      >
+        <span className="flex size-9 items-center justify-center rounded-xl bg-lime/20 text-ink">
+          <LifeBuoy className="size-4.5" />
+        </span>
+        <span className="flex-1 text-[15px] font-medium">{t('Ayuda y soporte')}</span>
+        <ChevronRight className="size-4 text-muted" />
+      </a>
 
       <button
         type="button"

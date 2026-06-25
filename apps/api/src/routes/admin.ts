@@ -32,6 +32,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { pgErrorCode } from '../lib/booking.js';
 import { formatWhen, sendPush } from '../lib/push.js';
+import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { generateUid } from '../lib/worker.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
@@ -137,6 +138,16 @@ app.put('/billing-info', zValidator('json', billingInfoSchema), async (c) => {
     .where(eq(salons.id, c.get('salon').id))
     .returning();
   return c.json({ salon });
+});
+
+// Referral program: this salon's shareable code + how many free months earned.
+app.get('/referral', async (c) => {
+  const salonId = c.get('salon').id;
+  const [code, earnedMonths] = await Promise.all([
+    ensureReferralCode(salonId),
+    referralCount(salonId),
+  ]);
+  return c.json({ code, earnedMonths });
 });
 
 app.get('/opening-hours', async (c) => {

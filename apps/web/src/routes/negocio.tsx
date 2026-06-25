@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
+import { useEffect } from 'react';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
 import { useScreenTheme } from '@/lib/use-screen-theme';
@@ -17,6 +18,11 @@ const rise = {
 function NegocioLanding() {
   const { t } = useI18n();
   useScreenTheme('dark');
+  // Stash a referral code from the invite link (?ref=) to prefill at activation.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) localStorage.setItem('korttes.ref', ref.toUpperCase());
+  }, []);
   return (
     <main className="safe-top safe-bottom relative mx-auto flex min-h-dvh w-full flex-col overflow-hidden bg-ink px-6 text-surface md:max-w-md">
       <header className="relative flex items-center justify-between py-5">

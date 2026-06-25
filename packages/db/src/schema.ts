@@ -89,6 +89,11 @@ export const salons = pgTable('salons', {
   billingAddress: text('billing_address'),
   billingCity: text('billing_city'),
   billingZip: text('billing_zip'),
+  // ── Referrals ───────────────────────────────────────────────────────────────
+  /** This salon's own shareable referral code (lazily generated). */
+  referralCode: text('referral_code').unique(),
+  /** Code this salon signed up with; cleared once the reward is granted. */
+  referredByCode: text('referred_by_code'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
   maxNoShows: integer('max_no_shows'),
@@ -134,6 +139,21 @@ export const pushSubscriptions = pgTable(
   (t) => [index('push_subscriptions_user_idx').on(t.authUserId)],
 );
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+
+/** Referral rewards: a referrer earns a free month when a referred salon pays
+ *  its first subscription. One reward per referred salon (unique). */
+export const referrals = pgTable('referrals', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  referrerSalonId: uuid('referrer_salon_id')
+    .notNull()
+    .references(() => salons.id, { onDelete: 'cascade' }),
+  referredSalonId: uuid('referred_salon_id')
+    .notNull()
+    .unique()
+    .references(() => salons.id, { onDelete: 'cascade' }),
+  rewardedAt: timestamp('rewarded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type Referral = typeof referrals.$inferSelect;
 
 /** Per-stylist weekly hours. No rows for a stylist = they follow the salon hours. */
 export const stylistHours = pgTable(

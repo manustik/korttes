@@ -61,6 +61,18 @@ const CA: Record<string, string> = {
     'Afegeix korttes a la pantalla d’inici per rebre avisos',
   'Has bloqueado las notificaciones en el navegador':
     'Has blocat les notificacions al navegador',
+  'Invita y gana': 'Convida i guanya',
+  'Invita y gana un mes gratis': 'Convida i guanya un mes gratis',
+  'Cuando otra peluquería se suscriba con tu código, te regalamos un mes gratis. Sin límite.':
+    'Quan una altra perruqueria es subscrigui amb el teu codi, et regalem un mes gratis. Sense límit.',
+  'Tu código': 'El teu codi',
+  'Compartir invitación': 'Comparteix la invitació',
+  'Meses gratis ganados': 'Mesos gratis guanyats',
+  'Código copiado': 'Codi copiat',
+  'Te invito a korttes, el sistema de reservas para peluquerías. Usa mi código {code} al suscribirte.':
+    'Et convido a korttes, el sistema de reserves per a perruqueries. Fes servir el meu codi {code} en subscriure’t.',
+  '¿Te han invitado? Código': 'T’han convidat? Codi',
+  'Ayuda y soporte': 'Ajuda i suport',
   'He leído y acepto los': 'He llegit i accepto els',
   Términos: 'Termes',
   'y la': 'i la',

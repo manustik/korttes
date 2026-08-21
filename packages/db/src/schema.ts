@@ -25,7 +25,7 @@ export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'faile
 export const paymentKind = pgEnum('payment_kind', ['initial', 'recurring']);
 export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
 
-/** Discount codes created by the superadmin, applied at checkout before Redsys. */
+/** Discount codes created by the superadmin and applied at subscription checkout. */
 export const discountCodes = pgTable('discount_codes', {
   id: uuid('id').primaryKey().defaultRandom(),
   code: text('code').notNull().unique(),
@@ -61,8 +61,15 @@ export const salons = pgTable('salons', {
   isPublic: boolean('is_public').notNull().default(true),
   timezone: text('timezone').notNull().default('Europe/Madrid'),
   slotGranularityMinutes: integer('slot_granularity_minutes').notNull().default(15),
-  // ── Billing (Redsys subscription) ──────────────────────────────────────────
+  // ── Billing ─────────────────────────────────────────────────────────────────
   subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
+  /** Stripe objects are the source of truth while Stripe Billing is enabled. */
+  stripeCustomerId: text('stripe_customer_id').unique(),
+  stripeSubscriptionId: text('stripe_subscription_id').unique(),
+  stripePriceId: text('stripe_price_id'),
+  stripeSubscriptionStatus: text('stripe_subscription_status'),
+  stripeCancelAtPeriodEnd: boolean('stripe_cancel_at_period_end').notNull().default(false),
+  // Legacy Redsys fields retained so existing migration history remains reversible.
   /** Redsys stored-card reference (DS_MERCHANT_IDENTIFIER) for recurring charges. */
   cardToken: text('card_token'),
   /** Initial COF transaction id, chained on every recurring charge. */
@@ -306,7 +313,7 @@ export const customerNotes = pgTable(
 );
 export type CustomerNote = typeof customerNotes.$inferSelect;
 
-/** Audit trail of every Redsys charge attempt. */
+/** Audit trail of subscription charge attempts from any payment provider. */
 export const payments = pgTable(
   'payments',
   {
@@ -314,19 +321,29 @@ export const payments = pgTable(
     salonId: uuid('salon_id')
       .notNull()
       .references(() => salons.id, { onDelete: 'cascade' }),
-    /** Redsys order id (4 numeric + up to 8 alphanumeric), unique per charge. */
+    /** Provider invoice/order identifier, unique per charge. */
     order: text('order').notNull().unique(),
+    provider: text('provider').notNull().default('stripe'),
     amountCents: integer('amount_cents').notNull(),
     currency: text('currency').notNull().default('EUR'),
     status: paymentStatus('status').notNull().default('pending'),
     kind: paymentKind('kind').notNull(),
-    /** Redsys Ds_Response code (0-99 = authorized). */
+    /** Provider-specific status/response code. */
     responseCode: text('response_code'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
   },
   (t) => [index('payments_salon_idx').on(t.salonId)],
 );
+
+/** Stripe webhook idempotency ledger. A failed handler deletes its claim so a
+ * later Stripe retry can process the event again. */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text('id').primaryKey(),
+  eventType: text('event_type').notNull(),
+  objectId: text('object_id'),
+  processedAt: timestamp('processed_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Stylists inherit the salon opening hours; isActive hides them (holidays). */
 export const stylists = pgTable(

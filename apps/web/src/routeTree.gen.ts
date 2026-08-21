@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrabajadorRouteImport } from './routes/trabajador'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as RecuperarContrasenaRouteImport } from './routes/recuperar-contrasena'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as NuevaContrasenaRouteImport } from './routes/nueva-contrasena'
 import { Route as NegocioRouteImport } from './routes/negocio'
 import { Route as MisReservasRouteImport } from './routes/mis-reservas'
 import { Route as LoginRouteImport } from './routes/login'
@@ -65,6 +67,11 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecuperarContrasenaRoute = RecuperarContrasenaRouteImport.update({
+  id: '/recuperar-contrasena',
+  path: '/recuperar-contrasena',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PanelRoute = PanelRouteImport.update({
   id: '/panel',
   path: '/panel',
@@ -73,6 +80,11 @@ const PanelRoute = PanelRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NuevaContrasenaRoute = NuevaContrasenaRouteImport.update({
+  id: '/nueva-contrasena',
+  path: '/nueva-contrasena',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NegocioRoute = NegocioRouteImport.update({
@@ -262,8 +274,10 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
+  '/nueva-contrasena': typeof NuevaContrasenaRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/trabajador': typeof TrabajadorRoute
@@ -303,7 +317,9 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
+  '/nueva-contrasena': typeof NuevaContrasenaRoute
   '/onboarding': typeof OnboardingRoute
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
   '/trabajador': typeof TrabajadorRoute
   '/b/$token': typeof BTokenRoute
@@ -343,8 +359,10 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
+  '/nueva-contrasena': typeof NuevaContrasenaRoute
   '/onboarding': typeof OnboardingRoute
   '/panel': typeof PanelRouteWithChildren
+  '/recuperar-contrasena': typeof RecuperarContrasenaRoute
   '/register': typeof RegisterRoute
   '/superadmin': typeof SuperadminRouteWithChildren
   '/trabajador': typeof TrabajadorRoute
@@ -387,8 +405,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/mis-reservas'
     | '/negocio'
+    | '/nueva-contrasena'
     | '/onboarding'
     | '/panel'
+    | '/recuperar-contrasena'
     | '/register'
     | '/superadmin'
     | '/trabajador'
@@ -428,7 +448,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/mis-reservas'
     | '/negocio'
+    | '/nueva-contrasena'
     | '/onboarding'
+    | '/recuperar-contrasena'
     | '/register'
     | '/trabajador'
     | '/b/$token'
@@ -467,8 +489,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/mis-reservas'
     | '/negocio'
+    | '/nueva-contrasena'
     | '/onboarding'
     | '/panel'
+    | '/recuperar-contrasena'
     | '/register'
     | '/superadmin'
     | '/trabajador'
@@ -510,8 +534,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MisReservasRoute: typeof MisReservasRoute
   NegocioRoute: typeof NegocioRoute
+  NuevaContrasenaRoute: typeof NuevaContrasenaRoute
   OnboardingRoute: typeof OnboardingRoute
   PanelRoute: typeof PanelRouteWithChildren
+  RecuperarContrasenaRoute: typeof RecuperarContrasenaRoute
   RegisterRoute: typeof RegisterRoute
   SuperadminRoute: typeof SuperadminRouteWithChildren
   TrabajadorRoute: typeof TrabajadorRoute
@@ -541,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recuperar-contrasena': {
+      id: '/recuperar-contrasena'
+      path: '/recuperar-contrasena'
+      fullPath: '/recuperar-contrasena'
+      preLoaderRoute: typeof RecuperarContrasenaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/panel': {
       id: '/panel'
       path: '/panel'
@@ -553,6 +586,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nueva-contrasena': {
+      id: '/nueva-contrasena'
+      path: '/nueva-contrasena'
+      fullPath: '/nueva-contrasena'
+      preLoaderRoute: typeof NuevaContrasenaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/negocio': {
@@ -909,8 +949,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MisReservasRoute: MisReservasRoute,
   NegocioRoute: NegocioRoute,
+  NuevaContrasenaRoute: NuevaContrasenaRoute,
   OnboardingRoute: OnboardingRoute,
   PanelRoute: PanelRouteWithChildren,
+  RecuperarContrasenaRoute: RecuperarContrasenaRoute,
   RegisterRoute: RegisterRoute,
   SuperadminRoute: SuperadminRouteWithChildren,
   TrabajadorRoute: TrabajadorRoute,

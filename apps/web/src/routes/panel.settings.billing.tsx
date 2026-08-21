@@ -13,66 +13,56 @@ import { cn, formatPrice } from '@/lib/utils';
 
 interface BillingStatus {
   enabled: boolean;
+  provider: 'stripe' | 'mock';
   priceCents: number;
   status: 'none' | 'active' | 'past_due' | 'canceled';
   currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasStripeSubscription: boolean;
   card: { brand: string | null; last4: string | null } | null;
 }
 
-interface RedsysForm {
+interface StripeCheckout {
   url: string;
-  fields: Record<string, string>;
+  provider: 'stripe';
 }
 
 export const Route = createFileRoute('/panel/settings/billing')({
-  validateSearch: (search: Record<string, unknown>): { paid?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { paid?: string; checkout?: string } => ({
     ...(typeof search.paid === 'string' ? { paid: search.paid } : {}),
+    ...(typeof search.checkout === 'string' ? { checkout: search.checkout } : {}),
   }),
   component: BillingPage,
 });
 
-/** Builds a hidden form with the Redsys fields and submits it (full redirect). */
-function postToRedsys({ url, fields }: RedsysForm) {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = url;
-  for (const [name, value] of Object.entries(fields)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
-
 function BillingPage() {
   const { t } = useI18n();
-  const { paid } = Route.useSearch();
+  const { paid, checkout } = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
 
   const billingQuery = useQuery({
     queryKey: ['billing'],
     queryFn: () => billingApi<BillingStatus>(''),
-    // Redsys activates via the server notification; poll briefly after return.
-    refetchInterval: paid === '1' ? 2000 : false,
+    // Stripe activates asynchronously via its signed webhook; poll briefly after return.
+    refetchInterval: paid === '1' || checkout === 'success' ? 2000 : false,
   });
 
-  // Feedback on return from the Redsys hosted page.
+  // Feedback on return from the hosted checkout.
   useEffect(() => {
     if (paid === '1') toast.success(tx('Pago recibido, activando la suscripción…'));
     if (paid === '0') toast.error(tx('El pago no se ha completado'));
-    if (paid) {
+    if (checkout === 'success') toast.success(tx('Pago recibido, activando la suscripción…'));
+    if (checkout === 'cancelled') toast.error(tx('El pago no se ha completado'));
+    if (paid || checkout) {
       const timer = setTimeout(() => navigate({ search: {}, replace: true }), 8000);
       return () => clearTimeout(timer);
     }
-  }, [paid, navigate]);
+  }, [paid, checkout, navigate]);
 
   const checkoutMutation = useMutation({
-    mutationFn: () => billingApi<RedsysForm>('/checkout', { method: 'POST' }),
-    onSuccess: (form) => postToRedsys(form),
+    mutationFn: () => billingApi<StripeCheckout>('/checkout', { method: 'POST' }),
+    onSuccess: ({ url }) => window.location.assign(url),
     onError: () => toast.error(tx('No se ha podido iniciar el pago')),
   });
 
@@ -83,6 +73,12 @@ function BillingPage() {
       toast.success(tx('Suscripción cancelada'));
     },
     onError: () => toast.error(tx('Ha habido un error')),
+  });
+
+  const portalMutation = useMutation({
+    mutationFn: () => billingApi<{ url: string }>('/portal', { method: 'POST' }),
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: () => toast.error(tx('No se ha podido abrir la gestión del pago')),
   });
 
   if (billingQuery.isLoading) {
@@ -148,25 +144,44 @@ function BillingPage() {
             </div>
             {periodEnd ? (
               <p className="mt-3 text-sm text-muted">
-                {b.status === 'canceled'
+                {b.status === 'canceled' || b.cancelAtPeriodEnd
                   ? `${t('Acceso hasta el')} ${periodEnd}`
                   : `${t('Próximo cobro')}: ${periodEnd}`}
               </p>
             ) : null}
           </div>
 
-          {b.status === 'active' ? (
-            <Button
-              variant="danger"
-              disabled={cancelMutation.isPending}
-              onClick={() => {
-                if (window.confirm(tx('¿Seguro que quieres cancelar la suscripción?'))) {
-                  cancelMutation.mutate();
-                }
-              }}
-            >
-              {t('Cancelar la suscripción')}
-            </Button>
+          {b.status === 'active' || (b.status === 'past_due' && b.hasStripeSubscription) ? (
+            <div className="flex flex-col gap-3">
+              {b.provider === 'stripe' ? (
+                <Button
+                  variant="outline"
+                  disabled={portalMutation.isPending}
+                  onClick={() => portalMutation.mutate()}
+                >
+                  {t('Gestionar pago y facturas')}
+                </Button>
+              ) : null}
+              {b.status === 'active' && !b.cancelAtPeriodEnd ? (
+                <Button
+                  variant="danger"
+                  disabled={cancelMutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(tx('¿Seguro que quieres cancelar la suscripción?'))) {
+                      cancelMutation.mutate();
+                    }
+                  }}
+                >
+                  {t('Cancelar la suscripción')}
+                </Button>
+              ) : b.cancelAtPeriodEnd ? (
+                <p className="text-center text-sm text-muted">
+                  {t(
+                    'La renovación está cancelada. Mantendrás el acceso hasta el final del periodo.',
+                  )}
+                </p>
+              ) : null}
+            </div>
           ) : (
             <Button
               size="lg"

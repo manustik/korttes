@@ -120,7 +120,19 @@ export async function isSuperadmin(): Promise<boolean> {
 }
 
 export interface MeResponse {
-  salon: { id: string; subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled' } | null;
+  salon: {
+    id: string;
+    subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled';
+    currentPeriodEnd: string | null;
+  } | null;
+}
+
+export function hasActiveSubscription(salon: NonNullable<MeResponse['salon']>): boolean {
+  return (
+    salon.subscriptionStatus === 'active' &&
+    Boolean(salon.currentPeriodEnd) &&
+    new Date(salon.currentPeriodEnd!).getTime() > Date.now()
+  );
 }
 
 // Route guards run on every navigation AND on every link preload
@@ -161,6 +173,6 @@ export async function destinationAfterAuth(): Promise<
   if (await isSuperadmin()) return '/superadmin';
   const { salon } = await getMe();
   if (!salon) return '/onboarding';
-  if (salon.subscriptionStatus !== 'active') return '/activate';
+  if (!hasActiveSubscription(salon)) return '/activate';
   return '/panel';
 }

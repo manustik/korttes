@@ -15,16 +15,15 @@ export const env = createEnv({
     // Resend email (optional: when unset, emails are disabled and only logged).
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).default('Korttes <onboarding@resend.dev>'),
-    // Redsys subscription billing (optional: unset → billing disabled).
-    REDSYS_MERCHANT_CODE: z.string().min(1).optional(),
-    REDSYS_TERMINAL: z.string().min(1).default('1'),
-    REDSYS_SECRET_KEY: z.string().min(1).optional(),
-    REDSYS_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
-    // Mockup mode: "Pagar" activates the subscription directly instead of
-    // going to Redsys. Set to 'false' (with real Redsys creds) to go live.
+    // Stripe Billing (primary production provider; optional when developing).
+    STRIPE_SECRET_KEY: z.string().startsWith('sk_').optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+    STRIPE_PRICE_ID: z.string().startsWith('price_').optional(),
+    STRIPE_PRODUCT_ID: z.string().startsWith('prod_').optional(),
+    // Mockup mode activates the subscription without contacting Stripe.
     BILLING_MOCK: z.enum(['true', 'false']).default('true'),
-    /** Monthly subscription price in cents (founding price 9,99€ by default). */
-    SUBSCRIPTION_PRICE_CENTS: z.coerce.number().int().positive().default(999),
+    /** Monthly subscription price in cents. */
+    SUBSCRIPTION_PRICE_CENTS: z.coerce.number().int().positive().default(1699),
     // Superadmin panel: the single account allowed into /superadmin (no salon).
     SUPERADMIN_EMAIL: z.string().email().optional(),
     SUPERADMIN_PASSWORD: z.string().min(1).optional(),
@@ -47,10 +46,10 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
-    REDSYS_MERCHANT_CODE: process.env.REDSYS_MERCHANT_CODE,
-    REDSYS_TERMINAL: process.env.REDSYS_TERMINAL,
-    REDSYS_SECRET_KEY: process.env.REDSYS_SECRET_KEY,
-    REDSYS_ENV: process.env.REDSYS_ENV,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_PRICE_ID: process.env.STRIPE_PRICE_ID,
+    STRIPE_PRODUCT_ID: process.env.STRIPE_PRODUCT_ID,
     BILLING_MOCK: process.env.BILLING_MOCK,
     SUBSCRIPTION_PRICE_CENTS: process.env.SUBSCRIPTION_PRICE_CENTS,
     SUPERADMIN_EMAIL: process.env.SUPERADMIN_EMAIL,

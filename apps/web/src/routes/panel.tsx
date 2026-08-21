@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { BarChart3, CalendarDays, Settings, Users } from 'lucide-react';
 import { motion } from 'motion/react';
-import { getMe } from '@/lib/api';
+import { getMe, hasActiveSubscription } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/panel')({
     const { salon } = await getMe();
     if (!salon) throw redirect({ to: '/onboarding' });
     // Panel is locked until the subscription is active.
-    if (salon.subscriptionStatus !== 'active') throw redirect({ to: '/activate' });
+    if (!hasActiveSubscription(salon)) throw redirect({ to: '/activate' });
   },
   component: PanelLayout,
 });

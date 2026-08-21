@@ -10,11 +10,12 @@ import { addMonth } from '../lib/billing.js';
 import { discountLabel, incrementRedemption, loadRedeemableDiscount } from '../lib/discounts.js';
 import { creditReferral, referrerExists } from '../lib/referrals.js';
 import {
-  createSubscriptionRedirect,
-  isBillingEnabled,
-  newOrderId,
-  processNotification,
-} from '../lib/redsys.js';
+  cancelStripeSubscription,
+  createStripeCheckout,
+  createStripePortal,
+  handleStripeWebhook,
+  isStripeEnabled,
+} from '../lib/stripe.js';
 import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
 
 const codeBody = z.object({
@@ -30,10 +31,13 @@ app.use('*', requireAuth, requireSalon);
 app.get('/', (c) => {
   const salon = c.get('salon');
   return c.json({
-    enabled: isBillingEnabled(),
+    enabled: isStripeEnabled() || env.BILLING_MOCK === 'true',
+    provider: isStripeEnabled() ? 'stripe' : 'mock',
     priceCents: env.SUBSCRIPTION_PRICE_CENTS,
     status: salon.subscriptionStatus,
     currentPeriodEnd: salon.currentPeriodEnd,
+    cancelAtPeriodEnd: salon.stripeCancelAtPeriodEnd,
+    hasStripeSubscription: Boolean(salon.stripeSubscriptionId),
     card:
       salon.cardLast4 || salon.cardBrand
         ? { brand: salon.cardBrand, last4: salon.cardLast4 }
@@ -61,14 +65,7 @@ app.post(
   },
 );
 
-/**
- * Starts a subscription. With Redsys configured, returns the redirect form for
- * the hosted payment page. Without it (dev / mockup), activates the
- * subscription directly so the gate can be tested end-to-end — this branch
- * never runs in production, where Redsys credentials are always set.
- * An optional discount `code` lowers the charged amount (and is stored on the
- * salon so the recurring loop applies it for the right number of charges).
- */
+/** Starts a Stripe-hosted subscription checkout (or local mock in development). */
 app.post('/checkout', zValidator('json', codeBody), async (c) => {
   const db = getDb();
   const salon = c.get('salon');
@@ -80,22 +77,24 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
     referralCode && (await referrerExists(referralCode, salon.id)) ? referralCode : null;
 
   let amountCents = env.SUBSCRIPTION_PRICE_CENTS;
-  let discountUpdate: { discountCodeId: string; discountChargesRemaining: number | null } | null =
-    null;
+  let selectedDiscount: Awaited<ReturnType<typeof loadRedeemableDiscount>> = null;
+  let discountUpdate: { discountCodeId: string | null; discountChargesRemaining: number | null } = {
+    discountCodeId: null,
+    discountChargesRemaining: null,
+  };
   if (code) {
-    const discount = await loadRedeemableDiscount(code);
-    if (!discount) throw new HTTPException(400, { message: 'invalid_code' });
-    amountCents = applyDiscount(amountCents, discount).finalCents;
+    selectedDiscount = await loadRedeemableDiscount(code);
+    if (!selectedDiscount) throw new HTTPException(400, { message: 'invalid_code' });
+    amountCents = applyDiscount(amountCents, selectedDiscount).finalCents;
     // null durationMonths = forever; otherwise N charges. The first (this) charge
     // counts, so store remaining = durationMonths (decremented per recurring charge).
     discountUpdate = {
-      discountCodeId: discount.id,
-      discountChargesRemaining: discount.durationMonths ?? null,
+      discountCodeId: selectedDiscount.id,
+      discountChargesRemaining: selectedDiscount.durationMonths ?? null,
     };
-    await incrementRedemption(discount.id);
   }
 
-  if (env.BILLING_MOCK === 'true' || !isBillingEnabled()) {
+  if (env.BILLING_MOCK === 'true') {
     await db
       .update(salons)
       .set({
@@ -108,33 +107,41 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
       .where(eq(salons.id, salon.id));
     // Mock = payment is immediate, so grant the referral reward now.
     if (referredByCode) await creditReferral(salon.id);
+    if (selectedDiscount) await incrementRedemption(selectedDiscount.id);
     return c.json({ mock: true, amountCents });
   }
 
-  const order = newOrderId();
-
-  await db.insert(payments).values({ salonId: salon.id, order, amountCents, kind: 'initial' });
-  if (discountUpdate || referredByCode) {
+  if (isStripeEnabled()) {
+    if (
+      salon.stripeSubscriptionId &&
+      (salon.subscriptionStatus === 'active' || salon.subscriptionStatus === 'past_due')
+    ) {
+      throw new HTTPException(409, { message: 'manage_existing_subscription' });
+    }
+    const email = c.get('authEmail');
+    if (!email) throw new HTTPException(400, { message: 'account_email_missing' });
+    const url = await createStripeCheckout({
+      salon,
+      email,
+      discount: selectedDiscount,
+    });
     await db
       .update(salons)
-      .set({ ...(discountUpdate ?? {}), ...(referredByCode ? { referredByCode } : {}) })
+      .set({ ...discountUpdate, referredByCode })
       .where(eq(salons.id, salon.id));
+    return c.json({ url, provider: 'stripe' });
   }
 
-  const redirect = createSubscriptionRedirect({
-    order,
-    amountCents,
-    description: 'korttes subscripcio',
-    notificationUrl: `${env.VITE_API_URL}/api/v1/redsys/notification`,
-    okUrl: `${env.VITE_APP_URL}/panel/settings/billing?paid=1`,
-    koUrl: `${env.VITE_APP_URL}/panel/settings/billing?paid=0`,
-  });
-
-  return c.json(redirect);
+  throw new HTTPException(503, { message: 'billing_not_configured' });
 });
 
 /** Cancels the subscription. Access stays until the paid period ends. */
 app.post('/cancel', async (c) => {
+  const salon = c.get('salon');
+  if (isStripeEnabled() && salon.stripeSubscriptionId) {
+    await cancelStripeSubscription(salon);
+    return c.json({ status: 'canceled' });
+  }
   const db = getDb();
   const [updated] = await db
     .update(salons)
@@ -142,6 +149,14 @@ app.post('/cancel', async (c) => {
     .where(eq(salons.id, c.get('salon').id))
     .returning();
   return c.json({ status: updated?.subscriptionStatus });
+});
+
+app.post('/portal', async (c) => {
+  try {
+    return c.json({ url: await createStripePortal(c.get('salon')) });
+  } catch {
+    throw new HTTPException(400, { message: 'stripe_customer_missing' });
+  }
 });
 
 app.get('/payments', async (c) => {
@@ -163,56 +178,16 @@ app.get('/payments', async (c) => {
 
 export const billingRoutes = app;
 
-/**
- * Public, signature-verified Redsys callback. This — not the browser return
- * URL — is the source of truth for activating a subscription.
- */
-export const redsysNotificationRoutes = new Hono().post('/notification', async (c) => {
-  // Redsys posts application/x-www-form-urlencoded with Ds_* fields.
-  const form = await c.req.parseBody();
-  let result: ReturnType<typeof processNotification>;
+/** Public Stripe callback. Signature verification requires the untouched body. */
+export const stripeWebhookRoutes = new Hono().post('/webhook', async (c) => {
+  const signature = c.req.header('stripe-signature');
+  if (!signature) throw new HTTPException(400, { message: 'missing_signature' });
   try {
-    result = processNotification(form);
-  } catch (err) {
-    console.error('[redsys] invalid notification', err);
-    throw new HTTPException(400, { message: 'invalid_signature' });
+    const rawBody = Buffer.from(await c.req.arrayBuffer());
+    await handleStripeWebhook(rawBody, signature);
+    return c.json({ received: true });
+  } catch (error) {
+    console.error('[stripe] webhook failed', error);
+    throw new HTTPException(400, { message: 'invalid_webhook' });
   }
-
-  const db = getDb();
-  const payment = await db.query.payments.findFirst({
-    where: eq(payments.order, result.order),
-  });
-  if (!payment) {
-    console.error(`[redsys] notification for unknown order ${result.order}`);
-    return c.json({ ok: true }); // ack anyway so Redsys stops retrying
-  }
-
-  await db
-    .update(payments)
-    .set({
-      status: result.success ? 'paid' : 'failed',
-      responseCode: result.responseCode,
-      paidAt: result.success ? new Date() : null,
-    })
-    .where(eq(payments.order, result.order));
-
-  if (result.success && payment.kind === 'initial') {
-    // Activate subscription and store the card token for recurring charges.
-    await db
-      .update(salons)
-      .set({
-        subscriptionStatus: 'active',
-        currentPeriodEnd: addMonth(new Date()),
-        cardToken: result.token ?? null,
-        cardCofTxnid: result.cofTxnid ?? null,
-        cardBrand: result.cardBrand ?? null,
-        cardLast4: result.cardLast4 ?? null,
-        canceledAt: null,
-      })
-      .where(eq(salons.id, payment.salonId));
-    // Grant the referral reward now that the first payment succeeded.
-    await creditReferral(payment.salonId);
-  }
-
-  return c.json({ ok: true });
 });

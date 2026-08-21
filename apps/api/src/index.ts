@@ -4,9 +4,10 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
-import { startBillingLoop } from './lib/billing.js';
+import { secureHeaders } from 'hono/secure-headers';
+import { rateLimit } from './middleware/rate-limit.js';
 import { adminRoutes } from './routes/admin.js';
-import { billingRoutes, redsysNotificationRoutes } from './routes/billing.js';
+import { billingRoutes, stripeWebhookRoutes } from './routes/billing.js';
 import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
 import { publicRoutes } from './routes/public.js';
@@ -25,6 +26,7 @@ const corsOrigins = (process.env.CORS_ORIGINS ?? '')
   .filter(Boolean);
 
 app.use('*', logger());
+app.use('*', secureHeaders());
 app.use(
   '*',
   cors({
@@ -34,6 +36,15 @@ app.use(
     },
     credentials: true,
   }),
+);
+
+app.use(
+  '/public/bookings',
+  rateLimit({ name: 'create-booking', limit: 10, windowMs: 10 * 60 * 1000 }),
+);
+app.use(
+  '/billing/checkout',
+  rateLimit({ name: 'stripe-checkout', limit: 6, windowMs: 10 * 60 * 1000 }),
 );
 
 app.onError((err, c) => {
@@ -51,7 +62,7 @@ app.route('/push', pushRoutes);
 app.route('/worker', workerRoutes);
 app.route('/admin', adminRoutes);
 app.route('/billing', billingRoutes);
-app.route('/redsys', redsysNotificationRoutes);
+app.route('/stripe', stripeWebhookRoutes);
 app.route('/superadmin', superadminRoutes);
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
@@ -60,7 +71,6 @@ const entry = process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[
 if (entry) {
   serve({ fetch: app.fetch, port, hostname: '0.0.0.0' });
   console.log(`[korttes-api] listening on :${port}/api/v1`);
-  startBillingLoop();
 }
 
 export { app };

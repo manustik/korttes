@@ -9,15 +9,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.0",
+    "@hono/node-server": "^1.19.15",
     "@hono/zod-validator": "^0.4.0",
     "@korttes/db": "workspace:*",
     "@korttes/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.0",
     "drizzle-orm": "^0.45.2",
-    "hono": "^4.12.25",
+    "hono": "^4.13.3",
     "postgres": "^3.4.5",
-    "redsys-easy": "^5.3.2",
+    "stripe": "22.5.0",
     "web-push": "^3.6.7",
     "zod": "^3.24.0"
   },

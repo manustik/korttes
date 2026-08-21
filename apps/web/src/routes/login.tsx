@@ -87,6 +87,12 @@ function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Link
+            to="/recuperar-contrasena"
+            className="-mt-1 self-end text-sm font-semibold text-ink underline underline-offset-2"
+          >
+            {t('¿Has olvidado tu contraseña?')}
+          </Link>
           <Button type="submit" size="lg" disabled={busy} className="mt-2">
             {busy ? t('Entrando…') : t('Entrar')}
           </Button>

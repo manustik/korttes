@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
-import { billingApi, clearMeCache, getMe } from '@/lib/api';
+import { billingApi, clearMeCache, getMe, hasActiveSubscription } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
@@ -21,7 +21,7 @@ interface BillingStatus {
 interface CheckoutResponse {
   mock?: boolean;
   url?: string;
-  fields?: Record<string, string>;
+  provider?: 'stripe';
 }
 
 interface DiscountPreview {
@@ -33,31 +33,18 @@ interface DiscountPreview {
 }
 
 export const Route = createFileRoute('/activate')({
+  validateSearch: (search: Record<string, unknown>): { checkout?: string } => ({
+    ...(typeof search.checkout === 'string' ? { checkout: search.checkout } : {}),
+  }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
     const { salon } = await getMe();
     if (!salon) throw redirect({ to: '/onboarding' });
-    if (salon.subscriptionStatus === 'active') throw redirect({ to: '/panel' });
+    if (hasActiveSubscription(salon)) throw redirect({ to: '/panel' });
   },
   component: ActivatePage,
 });
-
-/** Submit the Redsys hidden form (full redirect to the hosted page). */
-function postToRedsys(url: string, fields: Record<string, string>) {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = url;
-  for (const [name, value] of Object.entries(fields)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
 
 const FEATURES = [
   'Reservas online ilimitadas',
@@ -69,6 +56,7 @@ const FEATURES = [
 function ActivatePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { checkout } = Route.useSearch();
 
   const [codeInput, setCodeInput] = useState('');
   const [discount, setDiscount] = useState<DiscountPreview | null>(null);
@@ -83,7 +71,19 @@ function ActivatePage() {
   const billingQuery = useQuery({
     queryKey: ['billing'],
     queryFn: () => billingApi<BillingStatus>(''),
+    refetchInterval: checkout === 'success' ? 1500 : false,
   });
+
+  useEffect(() => {
+    if (checkout === 'cancelled') toast.error(tx('El pago no se ha completado'));
+  }, [checkout]);
+
+  useEffect(() => {
+    if (checkout !== 'success' || billingQuery.data?.status !== 'active') return;
+    clearMeCache();
+    toast.success(tx('¡Suscripción activada!'));
+    navigate({ to: '/panel', replace: true });
+  }, [checkout, billingQuery.data?.status, navigate]);
 
   const applyCode = useMutation({
     mutationFn: () =>
@@ -112,8 +112,8 @@ function ActivatePage() {
         }),
       }),
     onSuccess: (res) => {
-      if (res.url && res.fields) {
-        postToRedsys(res.url, res.fields); // real Redsys gateway
+      if (res.url) {
+        window.location.assign(res.url);
         return;
       }
       // Mockup: activated directly.
@@ -131,7 +131,7 @@ function ActivatePage() {
   }
 
   if (billingQuery.isLoading) return <PageLoader />;
-  const price = billingQuery.data?.priceCents ?? 1499;
+  const price = billingQuery.data?.priceCents ?? 1699;
   const pastDue = billingQuery.data?.status === 'past_due';
 
   return (

@@ -1,0 +1,1 @@
+17 3 * * * root flock -n /run/korttes-backup.lock /opt/korttes-backup/backup-supabase.sh >>/var/log/korttes-backup.log 2>&1

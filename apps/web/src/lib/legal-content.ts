@@ -1,7 +1,6 @@
-// Legal documents for korttes (operated by Nodecodex, Andorra). Castellano-first
-// with a Catalan translation. ⚠️ DRAFT — to be reviewed by counsel before launch.
-// Company identifiers marked with [—] must be filled in with Nodecodex's real
-// legal name, NRT and registered address.
+// Legal documents for korttes, a personal project operated from Andorra.
+// Castellano-first with a Catalan translation. DRAFT — the owner's legal name,
+// tax identifier and address must be completed and reviewed before launch.
 
 export type LegalSection = { h: string; p: string[] };
 export type LegalDoc = { title: string; updated: string; intro?: string; sections: LegalSection[] };
@@ -14,9 +13,10 @@ export const LEGAL_SLUGS: Record<string, LegalKey> = {
   'aviso-legal': 'notice',
 };
 
-const UPDATED = '2026-06-22';
-const OWNER = 'Nodecodex';
-const OWNER_LONG = 'Nodecodex [forma jurídica], con NRT [—] y domicilio en [—], Andorra';
+const UPDATED = '2026-08-21';
+const OWNER = 'el titular particular de korttes';
+const OWNER_LONG =
+  'el titular particular de korttes [nombre legal, identificador fiscal y domicilio pendientes de completar], residente en Andorra';
 const CONTACT = 'legal@korttes.com';
 
 export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
@@ -53,7 +53,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '4. Encargados del tratamiento',
           p: [
-            'Para prestar el servicio usamos proveedores que tratan datos por cuenta nuestra: Supabase (alojamiento y base de datos), Resend (envío de correos) y la pasarela de pago (Redsys a través de Crèdit Andorrà).',
+            'Para prestar el servicio usamos Hetzner (infraestructura de la aplicación), Supabase (base de datos, autenticación y almacenamiento) y Stripe (procesamiento de pagos y facturación).',
             'Estos proveedores pueden alojar datos en la Unión Europea. No vendemos tus datos a terceros.',
           ],
         },
@@ -67,7 +67,9 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '6. Tus derechos',
           p: [
-            'Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ' + CONTACT + '.',
+            'Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ' +
+              CONTACT +
+              '.',
             'Si resides en Andorra, puedes reclamar ante la Agència Andorrana de Protecció de Dades (APDA). Si resides en España, ante la Agencia Española de Protección de Datos (AEPD).',
           ],
         },
@@ -117,7 +119,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '4. Encarregats del tractament',
           p: [
-            'Per prestar el servei fem servir proveïdors que tracten dades per compte nostre: Supabase (allotjament i base de dades), Resend (enviament de correus) i la passarel·la de pagament (Redsys a través de Crèdit Andorrà).',
+            'Per prestar el servei fem servir Hetzner (infraestructura de l’aplicació) i Supabase (base de dades, autenticació i emmagatzematge). La passarel·la de pagament s’identificarà aquí abans d’activar els cobraments reals.',
             'Aquests proveïdors poden allotjar dades a la Unió Europea. No venem les teves dades a tercers.',
           ],
         },
@@ -131,7 +133,9 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '6. Els teus drets',
           p: [
-            'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a ' + CONTACT + '.',
+            'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a ' +
+              CONTACT +
+              '.',
             'Si resideixes a Andorra, pots reclamar davant l’Agència Andorrana de Protecció de Dades (APDA). Si resideixes a Espanya, davant l’Agència Espanyola de Protecció de Dades (AEPD).',
           ],
         },
@@ -304,9 +308,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         },
         {
           h: '5. Legislación aplicable',
-          p: [
-            'Este aviso legal se rige por la legislación del Principado de Andorra.',
-          ],
+          p: ['Este aviso legal se rige por la legislación del Principado de Andorra.'],
         },
       ],
     },
@@ -341,9 +343,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         },
         {
           h: '5. Legislació aplicable',
-          p: [
-            'Aquest avís legal es regeix per la legislació del Principat d’Andorra.',
-          ],
+          p: ['Aquest avís legal es regeix per la legislació del Principat d’Andorra.'],
         },
       ],
     },

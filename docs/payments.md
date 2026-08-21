@@ -1,67 +1,59 @@
-# Pagos / suscripciones — korttes
+# Pagos y suscripciones — korttes
 
-_Junio 2026._
+_Agosto de 2026._
 
 ## Decisiones
 
-- **Pasarela: Redsys** (Stripe no opera en Andorra). El TPV virtual va vía banco
-  andorrano — **Crèdit Andorrà administra Redsys** sobre su infraestructura.
-- **Quién factura: nodecodex** (empresa andorrana ya constituida). Las
-  suscripciones se cobran y facturan a través de ella → no hace falta alta de
-  autónomo personal.
-- **Modelo de cobro**: suscripción mensual recurrente al salón (no se procesan
-  los pagos de los clientes finales, que pagan en el salón). Cobro al
-  suscribirse, sin trial (validar cobrando).
+- **Pasarela:** Stripe Billing, usando la cuenta personal del titular de korttes.
+- **Producto:** suscripción mensual única de **16,99 €**.
+- **Checkout:** página alojada de Stripe; korttes nunca recibe datos de tarjeta.
+- **Gestión:** Customer Portal de Stripe para tarjeta, facturas y cancelación.
+- **Renovación:** Stripe realiza y reintenta los cobros recurrentes.
+- **Fuente de verdad:** webhooks firmados, no la redirección del navegador.
 
-## Cómo funciona (implementado)
+korttes es un proyecto personal del titular residente en Andorra. No pertenece a
+Nodecodex y no debe utilizar sus datos fiscales. Antes de emitir facturas reales
+deben completarse los datos legales/fiscales del titular y revisar con un asesor
+la tributación aplicable a clientes de Andorra y España.
 
-1. **Alta de suscripción**: el salón pulsa "Subscriu-te" → la API crea un pago
-   pendiente y devuelve un formulario Redsys firmado → el salón introduce la
-   tarjeta en la **página alojada de Redsys** (PCI; nunca tocamos la tarjeta).
-   Se pide **tokenización COF** (`DS_MERCHANT_IDENTIFIER=REQUIRED`, `COF_INI=S`,
-   `COF_TYPE=R`) para poder cobrar después sin el cliente.
-2. **Notificación servidor-a-servidor** (`POST /api/v1/redsys/notification`):
-   verificamos la firma, y si el pago es correcto guardamos el **token de
-   tarjeta** + marcamos la suscripción `active` con `current_period_end = +1
-   mes`. Esta notificación —no la URL de retorno— es la fuente de verdad.
-3. **Cobro recurrente mensual**: un loop in-process (cada hora) busca
-   suscripciones `active` con `current_period_end` vencido, las reclama de forma
-   atómica (anti doble-cobro) y cobra con `restTrataPeticion` usando el token
-   (merchant-initiated, sin interacción). Éxito → extiende +1 mes; fallo →
-   `past_due`.
-4. **Cancelación**: `canceled`, mantiene acceso hasta fin de periodo pagado.
+## Flujo implementado
 
-Toda la lógica vive en `apps/api/src/lib/redsys.ts` (wrapper de `redsys-easy`),
-`apps/api/src/lib/billing.ts` (loop + cobro) y `apps/api/src/routes/billing.ts`
-(endpoints admin + notificación). Estado de suscripción y token en la tabla
-`salons`; historial en `payments`.
+1. El salón crea una sesión de Stripe Checkout en modo `subscription`.
+2. Stripe cobra y crea Customer + Subscription.
+3. `POST /api/v1/stripe/webhook` verifica la firma sobre el body original.
+4. Los eventos sincronizan estado, periodo pagado y facturas en PostgreSQL.
+5. El acceso solo se activa para el producto y precio exclusivos de korttes.
+6. Los IDs de evento se registran para procesar los reintentos una sola vez.
+7. Una cancelación conserva el acceso hasta el final del periodo pagado.
 
-## Configuración (.env)
+Eventos configurados:
 
+- `checkout.session.completed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `invoice.paid`
+- `invoice.payment_failed`
+
+## Descuentos y referidos
+
+Los códigos internos de korttes generan cupones de Stripe restringidos al
+producto de korttes. Admiten primera factura, varios meses o duración indefinida.
+
+Cuando una peluquería referida paga por primera vez, el referente recibe un
+cupón de Stripe del 100% para su siguiente factura. La recompensa es idempotente:
+cada peluquería referida solo puede conceder un mes.
+
+## Variables de producción
+
+```dotenv
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRODUCT_ID=prod_...
+STRIPE_PRICE_ID=price_...
+BILLING_MOCK=false
+SUBSCRIPTION_PRICE_CENTS=1699
 ```
-REDSYS_ENV=sandbox|production
-REDSYS_MERCHANT_CODE=REDACTED
-REDSYS_TERMINAL=REDACTED
-REDSYS_SECRET_KEY=REDACTED
-SUBSCRIPTION_PRICE_CENTS=999   # 9,99€ fundador / 1499 = 14,99€
-```
 
-Sin `REDSYS_MERCHANT_CODE`/`REDSYS_SECRET_KEY` → **billing desactivado** (los
-endpoints devuelven 503). El `.env.example` trae las **credenciales públicas de
-sandbox** de Redsys para probar el flujo antes de tener el TPV real.
-
-## Estado de pruebas
-
-- ✅ Generación del formulario de alta firmado (sandbox, con COF).
-- ✅ Handler de notificación: firma válida → activa suscripción + guarda token +
-  registra pago; firma manipulada → 400.
-- ⏳ Pendiente de credenciales reales / túnel público: pago real en la página
-  alojada (la notificación S2S no llega a `localhost`) y cobro recurrente real
-  con `restTrataPeticion` (necesita un token de un pago completado).
-
-## Pasos para producción
-
-1. nodecodex contrata el **TPV virtual con Crèdit Andorrà** (con permisos de
-   **tokenización / pago por referencia** para recurrentes).
-2. Poner `REDSYS_ENV=production` + credenciales reales en `.env`.
-3. La URL de notificación debe ser **pública** (no localhost).
+La cuenta de Stripe puede compartirse con Matnotes, pero korttes usa su propio
+Product, Price y endpoint de webhook para impedir mezclar suscripciones.

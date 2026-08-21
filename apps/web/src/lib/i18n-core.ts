@@ -59,8 +59,7 @@ const CA: Record<string, string> = {
   'Avísame si cambia alguna de mis citas': 'Avisa’m si canvia alguna de les meves cites',
   'Añade korttes a tu pantalla de inicio para recibir avisos':
     'Afegeix korttes a la pantalla d’inici per rebre avisos',
-  'Has bloqueado las notificaciones en el navegador':
-    'Has blocat les notificacions al navegador',
+  'Has bloqueado las notificaciones en el navegador': 'Has blocat les notificacions al navegador',
   'Invita y gana': 'Convida i guanya',
   'Invita y gana un mes gratis': 'Convida i guanya un mes gratis',
   'Cuando otra peluquería se suscriba con tu código, te regalamos un mes gratis. Sin límite.':
@@ -138,7 +137,6 @@ const CA: Record<string, string> = {
   '¿Aún no tienes cuenta?': 'Encara no tens compte?',
   Regístrate: "Registra't",
   '¿Ya tienes cuenta?': 'Ja tens compte?',
-  'Revisa tu correo': 'Revisa el teu correu',
   'Crear la cuenta': 'Crea el compte',
   'Creando…': 'Creant…',
   'Accede a tu panel': 'Accedeix al teu panell',
@@ -323,12 +321,35 @@ const CA: Record<string, string> = {
   Suscríbete: 'Subscriu-te',
   'Actualizar el pago': 'Actualitza el pagament',
   'Cancelar la suscripción': 'Cancel·la la subscripció',
+  'Gestionar pago y facturas': 'Gestiona el pagament i les factures',
+  'No se ha podido abrir la gestión del pago': 'No s’ha pogut obrir la gestió del pagament',
+  'La renovación está cancelada. Mantendrás el acceso hasta el final del periodo.':
+    'La renovació està cancel·lada. Mantindràs l’accés fins al final del període.',
   '¿Seguro que quieres cancelar la suscripción?': 'Segur que vols cancel·lar la subscripció?',
   'Suscripción cancelada': 'Subscripció cancel·lada',
   'Próximo cobro': 'Pròxim cobrament',
   'Acceso hasta el': 'Accés fins al',
   'Pago recibido, activando la suscripción…': 'Pagament rebut, activant la subscripció…',
   'El pago no se ha completado': 'El pagament no s’ha completat',
+  '¿Has olvidado tu contraseña?': 'Has oblidat la contrasenya?',
+  'Recupera tu contraseña': 'Recupera la teva contrasenya',
+  'Revisa tu correo': 'Revisa el teu correu',
+  'Si existe una cuenta con ese correo, recibirás un enlace para cambiar la contraseña.':
+    'Si existeix un compte amb aquest correu, rebràs un enllaç per canviar la contrasenya.',
+  'No se ha podido enviar el enlace': 'No s’ha pogut enviar l’enllaç',
+  'Enviar enlace': 'Envia l’enllaç',
+  'Volver a iniciar sesión': 'Torna a iniciar sessió',
+  'Nueva contraseña': 'Contrasenya nova',
+  'Contraseña nueva': 'Contrasenya nova',
+  'Repite la contraseña': 'Repeteix la contrasenya',
+  'Guardar contraseña': 'Desa la contrasenya',
+  'Abre esta pantalla desde el enlace recibido por correo.':
+    'Obre aquesta pantalla des de l’enllaç rebut per correu.',
+  'Las contraseñas no coinciden o son demasiado cortas':
+    'Les contrasenyes no coincideixen o són massa curtes',
+  'No se ha podido cambiar la contraseña': 'No s’ha pogut canviar la contrasenya',
+  'Contraseña actualizada': 'Contrasenya actualitzada',
+  'Enviando…': 'Enviant…',
   'No se ha podido iniciar el pago': 'No s’ha pogut iniciar el pagament',
   'Los pagos aún no están configurados': 'Els pagaments encara no estan configurats',
   'Redirigiendo…': 'Redirigint…',

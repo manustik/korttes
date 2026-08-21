@@ -28,7 +28,12 @@ async function getSalonBySlug(slug: string) {
   const salon = await db.query.salons.findFirst({ where: eq(salons.slug, slug) });
   if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
   // Public booking link only works while subscribed AND not manually hidden.
-  if (salon.subscriptionStatus !== 'active' || !salon.isPublic) {
+  if (
+    salon.subscriptionStatus !== 'active' ||
+    !salon.currentPeriodEnd ||
+    salon.currentPeriodEnd <= new Date() ||
+    !salon.isPublic
+  ) {
     throw new HTTPException(404, { message: 'Salon not available' });
   }
   return salon;

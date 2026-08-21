@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { Copy, LogOut } from 'lucide-react';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
+import { CircleUserRound, Copy, LogOut } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -81,8 +81,7 @@ function WorkerPage() {
       join.mutate(invite);
       navigate({ to: '/trabajador', search: {}, replace: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [invite]);
+  }, [invite, join.mutate, navigate]);
 
   const saveName = useMutation({
     mutationFn: () =>
@@ -119,6 +118,13 @@ function WorkerPage() {
         <h1 className="font-display text-2xl font-bold tracking-tight">korttes</h1>
         <div className="flex items-center gap-2">
           <LangToggle />
+          <Link
+            to="/cuenta"
+            aria-label={t('Cuenta y privacidad')}
+            className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
+          >
+            <CircleUserRound className="size-4" />
+          </Link>
           <button
             type="button"
             onClick={signOut}

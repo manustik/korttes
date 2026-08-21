@@ -20,6 +20,7 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
     STRIPE_PRICE_ID: z.string().startsWith('price_').optional(),
     STRIPE_PRODUCT_ID: z.string().startsWith('prod_').optional(),
+    STRIPE_PORTAL_CONFIGURATION_ID: z.string().startsWith('bpc_').optional(),
     // Mockup mode activates the subscription without contacting Stripe.
     BILLING_MOCK: z.enum(['true', 'false']).default('true'),
     /** Monthly subscription price in cents. */
@@ -30,7 +31,7 @@ export const env = createEnv({
     // Web Push (VAPID). Optional: when unset, push sending is disabled.
     VAPID_PUBLIC_KEY: z.string().min(1).optional(),
     VAPID_PRIVATE_KEY: z.string().min(1).optional(),
-    VAPID_SUBJECT: z.string().min(1).default('mailto:soporte@korttes.com'),
+    VAPID_SUBJECT: z.string().min(1).default('mailto:contacto@korttes.com'),
   },
   clientPrefix: 'VITE_',
   client: {
@@ -50,6 +51,7 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_ID: process.env.STRIPE_PRICE_ID,
     STRIPE_PRODUCT_ID: process.env.STRIPE_PRODUCT_ID,
+    STRIPE_PORTAL_CONFIGURATION_ID: process.env.STRIPE_PORTAL_CONFIGURATION_ID,
     BILLING_MOCK: process.env.BILLING_MOCK,
     SUBSCRIPTION_PRICE_CENTS: process.env.SUBSCRIPTION_PRICE_CENTS,
     SUPERADMIN_EMAIL: process.env.SUPERADMIN_EMAIL,

@@ -105,6 +105,11 @@ export function workerApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/worker', path, init);
 }
 
+/** Cross-role account lifecycle endpoints. */
+export function accountApi<T>(path: string, init?: RequestInit): Promise<T> {
+  return authedRequest<T>('/account', path, init);
+}
+
 /** Resolves to true only for the allowlisted superadmin account. */
 export async function isSuperadmin(): Promise<boolean> {
   try {

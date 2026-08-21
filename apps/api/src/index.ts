@@ -6,6 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
 import { rateLimit } from './middleware/rate-limit.js';
+import { accountRoutes } from './routes/account.js';
 import { adminRoutes } from './routes/admin.js';
 import { billingRoutes, stripeWebhookRoutes } from './routes/billing.js';
 import { healthRoutes } from './routes/health.js';
@@ -56,6 +57,7 @@ app.onError((err, c) => {
 });
 
 app.route('/health', healthRoutes);
+app.route('/account', accountRoutes);
 app.route('/public', publicRoutes);
 app.route('/me', meRoutes);
 app.route('/push', pushRoutes);

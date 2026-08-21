@@ -20,6 +20,7 @@ import { Route as NegocioRouteImport } from './routes/negocio'
 import { Route as MisReservasRouteImport } from './routes/mis-reservas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as SlugRouteImport } from './routes/$slug'
@@ -105,6 +106,11 @@ const LoginRoute = LoginRouteImport.update({
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CuentaRoute = CuentaRouteImport.update({
+  id: '/cuenta',
+  path: '/cuenta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClienteRoute = ClienteRouteImport.update({
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
+  '/cuenta': typeof CuentaRoute
   '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
+  '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
   '/negocio': typeof NegocioRoute
@@ -355,6 +363,7 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/activate': typeof ActivateRoute
   '/cliente': typeof ClienteRoute
+  '/cuenta': typeof CuentaRoute
   '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
   '/mis-reservas': typeof MisReservasRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/activate'
     | '/cliente'
+    | '/cuenta'
     | '/legal'
     | '/login'
     | '/mis-reservas'
@@ -445,6 +455,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/activate'
     | '/cliente'
+    | '/cuenta'
     | '/login'
     | '/mis-reservas'
     | '/negocio'
@@ -485,6 +496,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/activate'
     | '/cliente'
+    | '/cuenta'
     | '/legal'
     | '/login'
     | '/mis-reservas'
@@ -530,6 +542,7 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   ActivateRoute: typeof ActivateRoute
   ClienteRoute: typeof ClienteRoute
+  CuentaRoute: typeof CuentaRoute
   LegalRoute: typeof LegalRouteWithChildren
   LoginRoute: typeof LoginRoute
   MisReservasRoute: typeof MisReservasRoute
@@ -621,6 +634,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cuenta': {
+      id: '/cuenta'
+      path: '/cuenta'
+      fullPath: '/cuenta'
+      preLoaderRoute: typeof CuentaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cliente': {
@@ -945,6 +965,7 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   ActivateRoute: ActivateRoute,
   ClienteRoute: ClienteRoute,
+  CuentaRoute: CuentaRoute,
   LegalRoute: LegalRouteWithChildren,
   LoginRoute: LoginRoute,
   MisReservasRoute: MisReservasRoute,

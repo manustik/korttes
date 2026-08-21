@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   CalendarOff,
   ChevronRight,
+  CircleUserRound,
   Clock,
   CreditCard,
   FileText,
@@ -37,11 +38,12 @@ const ITEMS = [
   { to: '/panel/settings/rebook', label: 'Recordar a clientes', icon: Repeat },
   { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },
   { to: '/panel/settings/referral', label: 'Invita y gana', icon: Gift },
+  { to: '/cuenta', label: 'Cuenta y privacidad', icon: CircleUserRound },
   { to: '/legal', label: 'Legal', icon: FileText },
 ] as const;
 
 const SUPPORT_MAILTO =
-  'mailto:soporte@korttes.com?subject=Ayuda%20korttes&body=%0A%0A—%0AEscríbenos%20tu%20consulta%20y%20te%20ayudamos.';
+  'mailto:contacto@korttes.com?subject=Ayuda%20korttes&body=%0A%0A—%0AEscríbenos%20tu%20consulta%20y%20te%20ayudamos.';
 
 function SettingsIndexPage() {
   const { t } = useI18n();
@@ -59,10 +61,7 @@ function SettingsIndexPage() {
         <LangToggle />
       </header>
 
-      <EnablePush
-        className="mb-4"
-        description={t('Avísame de nuevas reservas y cancelaciones')}
-      />
+      <EnablePush className="mb-4" description={t('Avísame de nuevas reservas y cancelaciones')} />
 
       <nav className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
         {ITEMS.map(({ to, label, icon: Icon }) => (

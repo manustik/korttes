@@ -25,6 +25,9 @@ la tributación aplicable a clientes de Andorra y España.
 5. El acceso solo se activa para el producto y precio exclusivos de korttes.
 6. Los IDs de evento se registran para procesar los reintentos una sola vez.
 7. Una cancelación conserva el acceso hasta el final del periodo pagado.
+8. La eliminación de cuenta es una acción distinta: elimina el Customer de
+   Stripe, cancela inmediatamente cualquier suscripción y borra el método de
+   pago reutilizable. Stripe conserva las facturas exigidas legalmente.
 
 Eventos configurados:
 
@@ -51,9 +54,14 @@ STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRODUCT_ID=prod_...
 STRIPE_PRICE_ID=price_...
+STRIPE_PORTAL_CONFIGURATION_ID=bpc_...
 BILLING_MOCK=false
 SUBSCRIPTION_PRICE_CENTS=1699
 ```
 
-La cuenta de Stripe puede compartirse con Matnotes, pero korttes usa su propio
-Product, Price y endpoint de webhook para impedir mezclar suscripciones.
+La cuenta de Stripe puede compartirse con MatNotes, pero korttes usa su propio
+Product, Price, descriptor `KORTTES`, identidad visual de Checkout, configuración
+de Customer Portal y endpoint de webhook para impedir mezclar suscripciones.
+
+La configuración de Portal de korttes enlaza a sus propios términos y política
+de privacidad. No se debe reutilizar la configuración predeterminada de MatNotes.

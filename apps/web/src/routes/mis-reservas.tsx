@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
-import { Gift, LogOut, Star } from 'lucide-react';
+import { CircleUserRound, Gift, LogOut, Star } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -117,6 +117,13 @@ function MisReservasPage() {
         </Link>
         <div className="flex items-center gap-2">
           <LangToggle />
+          <Link
+            to="/cuenta"
+            aria-label={t('Cuenta y privacidad')}
+            className="flex size-9 items-center justify-center rounded-full border border-hairline text-muted hover:bg-paper-soft"
+          >
+            <CircleUserRound className="size-4" />
+          </Link>
           <button
             type="button"
             onClick={signOut}
@@ -153,6 +160,10 @@ function MisReservasPage() {
 
         {(loyaltyQuery.data?.loyalty ?? []).map((lo) => {
           const stamps = Math.min(lo.visits - lo.redeemed * lo.threshold, lo.threshold);
+          const stampIds = Array.from(
+            { length: lo.threshold },
+            (_, position) => `${lo.salonSlug}-stamp-${position + 1}`,
+          );
           return (
             <div
               key={lo.salonSlug}
@@ -165,9 +176,9 @@ function MisReservasPage() {
                 </p>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {Array.from({ length: lo.threshold }, (_, i) => (
+                {stampIds.map((stampId, i) => (
                   <span
-                    key={`${lo.salonSlug}-${i}`}
+                    key={stampId}
                     className={`size-5 rounded-full border ${
                       i < stamps ? 'border-lime bg-lime' : 'border-hairline'
                     }`}
@@ -353,9 +364,7 @@ function ReviewPrompt({
       <div className="mt-3 flex gap-1.5">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" onClick={() => pick(n)} aria-label={`${n}`}>
-            <Star
-              className={`size-8 ${n <= rating ? 'fill-lime text-lime' : 'text-hairline'}`}
-            />
+            <Star className={`size-8 ${n <= rating ? 'fill-lime text-lime' : 'text-hairline'}`} />
           </button>
         ))}
       </div>

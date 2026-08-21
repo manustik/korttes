@@ -105,6 +105,12 @@ export async function createStripeCheckout(args: {
       ...(!customer ? { customer_email: args.email } : {}),
       success_url: `${env.VITE_APP_URL}/activate?checkout=success`,
       cancel_url: `${env.VITE_APP_URL}/activate?checkout=cancelled`,
+      branding_settings: {
+        display_name: 'korttes',
+        background_color: '#F6F6F1',
+        button_color: '#111110',
+        font_family: 'inter',
+      },
       billing_address_collection: 'required',
       tax_id_collection: { enabled: true },
       allow_promotion_codes: false,
@@ -128,6 +134,9 @@ export async function createStripePortal(salon: Salon): Promise<string> {
   const session = await stripe.billingPortal.sessions.create({
     customer: salon.stripeCustomerId,
     return_url: `${env.VITE_APP_URL}/panel/settings/billing`,
+    ...(env.STRIPE_PORTAL_CONFIGURATION_ID
+      ? { configuration: env.STRIPE_PORTAL_CONFIGURATION_ID }
+      : {}),
   });
   return session.url;
 }

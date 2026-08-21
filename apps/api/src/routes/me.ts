@@ -214,7 +214,15 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
     if (row.startsAt.getTime() < Date.now()) {
       throw new HTTPException(400, { message: 'Booking already started' });
     }
-    await db.update(bookings).set({ status: 'cancelled' }).where(eq(bookings.id, row.id));
+    await db
+      .update(bookings)
+      .set({
+        status: 'cancelled',
+        reminderStatus: 'cancelled',
+        reminderClaimedAt: null,
+        reminderNextAttemptAt: null,
+      })
+      .where(eq(bookings.id, row.id));
 
     // Notify the salon owner that the customer cancelled.
     void (async () => {

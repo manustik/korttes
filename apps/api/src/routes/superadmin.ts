@@ -1,13 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import {
-  bookings,
-  discountCodes,
-  getDb,
-  payments,
-  salons,
-  services,
-  stylists,
-} from '@korttes/db';
+import { bookings, discountCodes, getDb, payments, salons, services, stylists } from '@korttes/db';
 import { discountCodeSchema } from '@korttes/shared';
 import { env } from '@korttes/shared/env';
 import {
@@ -50,7 +42,7 @@ app.get('/overview', async (c) => {
   const db = getDb();
   const since30 = daysAgo(30);
 
-  const [byStatus, salonTotal, newThisMonth, book30, pay30] = await Promise.all([
+  const [byStatus, salonTotal, newThisMonth, book30, pay30, reminderMetrics] = await Promise.all([
     db
       .select({ status: salons.subscriptionStatus, n: count() })
       .from(salons)
@@ -68,6 +60,14 @@ app.get('/overview', async (c) => {
       .select({ paid: sum(payments.amountCents) })
       .from(payments)
       .where(and(eq(payments.status, 'paid'), gte(payments.createdAt, since30))),
+    db
+      .select({
+        sentLast30d: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'sent' and ${bookings.reminderSentAt} >= ${since30})`,
+        retrying: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'failed')`,
+        skippedLast30d: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'skipped' and ${bookings.startsAt} >= ${since30})`,
+        noSubscription: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'failed' and ${bookings.reminderLastError} = 'no_subscription')`,
+      })
+      .from(bookings),
   ]);
 
   const statusMap = { none: 0, active: 0, past_due: 0, canceled: 0 };
@@ -83,6 +83,12 @@ app.get('/overview', async (c) => {
     mrrCents: statusMap.active * PRICE,
     bookings: { last30d: num(book30[0]?.total), cancelledLast30d: num(book30[0]?.cancelled) },
     revenue: { paidLast30dCents: num(pay30[0]?.paid) },
+    reminders: {
+      sentLast30d: num(reminderMetrics[0]?.sentLast30d),
+      retrying: num(reminderMetrics[0]?.retrying),
+      skippedLast30d: num(reminderMetrics[0]?.skippedLast30d),
+      noSubscription: num(reminderMetrics[0]?.noSubscription),
+    },
     churnRate:
       statusMap.canceled + statusMap.active > 0
         ? statusMap.canceled / (statusMap.canceled + statusMap.active)

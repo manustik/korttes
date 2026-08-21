@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
+import { startReminderLoop } from './lib/reminders.js';
 import { rateLimit } from './middleware/rate-limit.js';
 import { accountRoutes } from './routes/account.js';
 import { adminRoutes } from './routes/admin.js';
@@ -73,6 +74,7 @@ const entry = process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[
 if (entry) {
   serve({ fetch: app.fetch, port, hostname: '0.0.0.0' });
   console.log(`[korttes-api] listening on :${port}/api/v1`);
+  startReminderLoop();
 }
 
 export { app };

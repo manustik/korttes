@@ -429,6 +429,12 @@ export const bookings = pgTable(
     customerLang: text('customer_lang').notNull().default('es'),
     /** Set when the 24h reminder has been sent (idempotency guard). */
     reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
+    /** Persistent reminder state: pending, sending, sent, failed, skipped or cancelled. */
+    reminderStatus: text('reminder_status').notNull().default('pending'),
+    reminderAttempts: integer('reminder_attempts').notNull().default(0),
+    reminderNextAttemptAt: timestamp('reminder_next_attempt_at', { withTimezone: true }),
+    reminderClaimedAt: timestamp('reminder_claimed_at', { withTimezone: true }),
+    reminderLastError: text('reminder_last_error'),
     /** Optional account link; guests keep it null. Claimed via cancelToken. */
     customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
@@ -441,6 +447,7 @@ export const bookings = pgTable(
     index('bookings_salon_starts_idx').on(t.salonId, t.startsAt),
     index('bookings_stylist_starts_idx').on(t.stylistId, t.startsAt),
     index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    index('bookings_reminder_due_idx').on(t.reminderStatus, t.startsAt, t.reminderNextAttemptAt),
   ],
 );
 

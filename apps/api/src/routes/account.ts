@@ -123,7 +123,12 @@ app.delete(
           .where(eq(bookings.customerId, customer.id));
         await tx
           .update(bookings)
-          .set({ status: 'cancelled' })
+          .set({
+            status: 'cancelled',
+            reminderStatus: 'cancelled',
+            reminderClaimedAt: null,
+            reminderNextAttemptAt: null,
+          })
           .where(
             and(
               eq(bookings.customerId, customer.id),

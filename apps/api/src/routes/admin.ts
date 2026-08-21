@@ -545,7 +545,17 @@ app.patch(
     try {
       const [updated] = await db
         .update(bookings)
-        .set({ startsAt, endsAt, stylistId: body.stylistId })
+        .set({
+          startsAt,
+          endsAt,
+          stylistId: body.stylistId,
+          reminderSentAt: null,
+          reminderStatus: 'pending',
+          reminderAttempts: 0,
+          reminderNextAttemptAt: null,
+          reminderClaimedAt: null,
+          reminderLastError: null,
+        })
         .where(and(eq(bookings.id, existing.id), eq(bookings.salonId, salon.id)))
         .returning();
       return c.json({ booking: updated });
@@ -658,7 +668,12 @@ app.post('/bookings/:id/cancel', async (c) => {
   const db = getDb();
   const [row] = await db
     .update(bookings)
-    .set({ status: 'cancelled' })
+    .set({
+      status: 'cancelled',
+      reminderStatus: 'cancelled',
+      reminderClaimedAt: null,
+      reminderNextAttemptAt: null,
+    })
     .where(and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, c.get('salon').id)))
     .returning();
   if (!row) throw new HTTPException(404, { message: 'Booking not found' });
@@ -704,7 +719,16 @@ app.post(
     }
     const [row] = await db
       .update(bookings)
-      .set({ status: value ? 'no_show' : 'confirmed' })
+      .set({
+        status: value ? 'no_show' : 'confirmed',
+        ...(value
+          ? {
+              reminderStatus: 'cancelled',
+              reminderClaimedAt: null,
+              reminderNextAttemptAt: null,
+            }
+          : {}),
+      })
       .where(eq(bookings.id, existing.id))
       .returning();
 

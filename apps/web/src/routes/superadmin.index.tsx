@@ -12,6 +12,12 @@ interface Overview {
   mrrCents: number;
   bookings: { last30d: number; cancelledLast30d: number };
   revenue: { paidLast30dCents: number };
+  reminders: {
+    sentLast30d: number;
+    retrying: number;
+    skippedLast30d: number;
+    noSubscription: number;
+  };
   churnRate: number;
 }
 interface Timeseries {
@@ -76,6 +82,16 @@ function OverviewPage() {
         <KpiCard label="Impagadas" value={o.salons.byStatus.past_due ?? 0} />
         <KpiCard label="Canceladas" value={o.salons.byStatus.canceled ?? 0} />
         <KpiCard label="Churn" value={`${(o.churnRate * 100).toFixed(1)}%`} />
+        <KpiCard
+          label="Recordatorios push (30d)"
+          value={o.reminders.sentLast30d}
+          sub={`${o.reminders.retrying} reintentando`}
+        />
+        <KpiCard
+          label="Sin notificaciones"
+          value={o.reminders.noSubscription}
+          sub={`${o.reminders.skippedLast30d} omitidos (30d)`}
+        />
       </div>
 
       <Card>

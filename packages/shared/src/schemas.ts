@@ -161,9 +161,18 @@ export const createBookingSchema = z.object({
   lang: z.enum(['ca', 'es']).optional(),
 });
 
+export const waitlistJoinSchema = z.object({
+  slug: z.string().min(1),
+  serviceId: z.string().uuid(),
+  preferredStylistId: z.string().uuid().nullable().optional(),
+  date: dateSchema,
+  lang: z.enum(['ca', 'es']).optional(),
+});
+
 export type SalonInput = z.infer<typeof salonSchema>;
 export type StylistInput = z.infer<typeof stylistSchema>;
 export type ServiceInput = z.infer<typeof serviceSchema>;
 export type DayHoursInput = z.infer<typeof dayHoursSchema>;
 export type WeeklyHoursInput = z.infer<typeof weeklyHoursSchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+export type WaitlistJoinInput = z.infer<typeof waitlistJoinSchema>;

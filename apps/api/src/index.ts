@@ -45,6 +45,10 @@ app.use(
   rateLimit({ name: 'create-booking', limit: 10, windowMs: 10 * 60 * 1000 }),
 );
 app.use(
+  '/public/waitlist',
+  rateLimit({ name: 'join-waitlist', limit: 20, windowMs: 10 * 60 * 1000 }),
+);
+app.use(
   '/billing/checkout',
   rateLimit({ name: 'stripe-checkout', limit: 6, windowMs: 10 * 60 * 1000 }),
 );

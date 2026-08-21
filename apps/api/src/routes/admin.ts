@@ -39,6 +39,7 @@ import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
+import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { generateUid } from '../lib/worker.js';
 import {
   requireActiveSubscription,
@@ -558,6 +559,11 @@ app.patch(
         })
         .where(and(eq(bookings.id, existing.id), eq(bookings.salonId, salon.id)))
         .returning();
+      if (!updated) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+      await completeWaitlistForBooking(updated);
+      void notifyWaitlistForFreedBooking(existing).catch((error) =>
+        console.error('[waitlist] salon reschedule', error),
+      );
       return c.json({ booking: updated });
     } catch (err) {
       if (pgErrorCode(err) === '23P01') throw new HTTPException(409, { message: 'slot_taken' });
@@ -679,6 +685,9 @@ app.post('/bookings/:id/cancel', async (c) => {
     .where(and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, c.get('salon').id)))
     .returning();
   if (!row) throw new HTTPException(404, { message: 'Booking not found' });
+  void notifyWaitlistForFreedBooking(row).catch((error) =>
+    console.error('[waitlist] salon cancellation', error),
+  );
 
   // Let the customer know their booking was cancelled by the salon.
   if (row.customerId) {

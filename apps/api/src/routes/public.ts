@@ -6,8 +6,10 @@ import {
   salonBlocks,
   salonClosures,
   salons,
+  serviceStylists,
   services,
   stylists,
+  waitlistEntries,
   workers,
 } from '@korttes/db';
 import {
@@ -15,19 +17,22 @@ import {
   BOOKING_MAX_DAYS_AHEAD,
   createBookingSchema,
   utcToLocalDateString,
+  waitlistJoinSchema,
 } from '@korttes/shared';
-import { and, asc, count, eq, gte } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import {
   CustomerDailyLimitError,
   createBooking,
   getDayAvailability,
+  pgErrorCode,
   SlotTakenError,
 } from '../lib/booking.js';
 import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
 import { formatWhen, sendPush } from '../lib/push.js';
+import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { assertRateLimit } from '../middleware/rate-limit.js';
 
 async function getSalonBySlug(slug: string) {
@@ -192,6 +197,7 @@ export const publicRoutes = new Hono()
         customerLang: body.lang ?? 'es',
         customerId,
       });
+      await completeWaitlistForBooking(booking);
 
       // Notify the salon owner (and the assigned worker, if linked). Fire-and-
       // forget: a push failure must never break the booking.
@@ -242,6 +248,133 @@ export const publicRoutes = new Hono()
         throw new HTTPException(409, { message: 'stylist_daily_limit' });
       }
       throw err;
+    }
+  })
+  .post('/waitlist', zValidator('json', waitlistJoinSchema), async (c) => {
+    const db = getDb();
+    const body = c.req.valid('json');
+    const salon = await getSalonBySlug(body.slug);
+    assertBookableDate(body.date, salon.timezone);
+    if (!salon.allowSameDay && body.date === utcToLocalDateString(new Date(), salon.timezone)) {
+      throw new HTTPException(400, { message: 'no_same_day' });
+    }
+    const authUser = await authUserFromHeader(c.req.header('authorization'));
+    if (!authUser) throw new HTTPException(401, { message: 'login_required' });
+    assertRateLimit({
+      name: 'join-waitlist-user',
+      key: `${salon.id}:${authUser.id}`,
+      limit: 8,
+      windowMs: 10 * 60 * 1000,
+    });
+    const customer = await ensureCustomer(authUser.id, { email: authUser.email ?? null });
+
+    const [service, blocked] = await Promise.all([
+      db.query.services.findFirst({
+        where: and(
+          eq(services.id, body.serviceId),
+          eq(services.salonId, salon.id),
+          eq(services.isActive, true),
+        ),
+      }),
+      db.query.salonBlocks.findFirst({
+        where: and(eq(salonBlocks.salonId, salon.id), eq(salonBlocks.customerId, customer.id)),
+      }),
+    ]);
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+    if (blocked) throw new HTTPException(403, { message: salon.sanctionMessage || 'blocked' });
+
+    if (body.preferredStylistId) {
+      const [stylist, assignments] = await Promise.all([
+        db.query.stylists.findFirst({
+          where: and(
+            eq(stylists.id, body.preferredStylistId),
+            eq(stylists.salonId, salon.id),
+            eq(stylists.isActive, true),
+          ),
+        }),
+        db
+          .select({ stylistId: serviceStylists.stylistId })
+          .from(serviceStylists)
+          .where(eq(serviceStylists.serviceId, service.id)),
+      ]);
+      if (
+        !stylist ||
+        (assignments.length > 0 &&
+          !assignments.some((assignment) => assignment.stylistId === stylist.id))
+      ) {
+        throw new HTTPException(404, { message: 'Stylist not available for service' });
+      }
+    }
+
+    const available = await getDayAvailability(
+      salon,
+      service,
+      body.date,
+      body.preferredStylistId ?? undefined,
+    );
+    if (available.length > 0) {
+      throw new HTTPException(409, { message: 'slots_available' });
+    }
+
+    const duplicateWhere = and(
+      eq(waitlistEntries.salonId, salon.id),
+      eq(waitlistEntries.serviceId, service.id),
+      eq(waitlistEntries.customerId, customer.id),
+      eq(waitlistEntries.date, body.date),
+      body.preferredStylistId
+        ? eq(waitlistEntries.preferredStylistId, body.preferredStylistId)
+        : isNull(waitlistEntries.preferredStylistId),
+      inArray(waitlistEntries.status, ['active', 'notified']),
+    );
+    const duplicate = await db.query.waitlistEntries.findFirst({ where: duplicateWhere });
+    if (duplicate) {
+      return c.json({
+        waitlist: { id: duplicate.id, date: duplicate.date, status: duplicate.status },
+        existing: true,
+      });
+    }
+
+    const [aggregate] = await db
+      .select({ total: count() })
+      .from(waitlistEntries)
+      .where(
+        and(
+          eq(waitlistEntries.customerId, customer.id),
+          inArray(waitlistEntries.status, ['active', 'notified']),
+          gte(waitlistEntries.date, utcToLocalDateString(new Date(), salon.timezone)),
+        ),
+      );
+    if ((aggregate?.total ?? 0) >= 5) {
+      throw new HTTPException(409, { message: 'too_many_waitlist_entries' });
+    }
+
+    try {
+      const [entry] = await db
+        .insert(waitlistEntries)
+        .values({
+          salonId: salon.id,
+          serviceId: service.id,
+          customerId: customer.id,
+          preferredStylistId: body.preferredStylistId ?? null,
+          date: body.date,
+          customerLang: body.lang ?? 'es',
+        })
+        .returning();
+      return c.json(
+        {
+          waitlist: entry ? { id: entry.id, date: entry.date, status: entry.status } : null,
+          existing: false,
+        },
+        201,
+      );
+    } catch (error) {
+      if (pgErrorCode(error) !== '23505') throw error;
+      const existing = await db.query.waitlistEntries.findFirst({ where: duplicateWhere });
+      if (!existing) throw new HTTPException(409, { message: 'waitlist_conflict' });
+      return c.json({
+        waitlist: { id: existing.id, date: existing.date, status: existing.status },
+        existing: true,
+      });
     }
   })
   .get('/bookings/:token', async (c) => {
@@ -321,5 +454,8 @@ export const publicRoutes = new Hono()
       .where(and(eq(bookings.id, row.id), eq(bookings.status, 'confirmed')))
       .returning({ id: bookings.id });
     if (!cancelled) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+    void notifyWaitlistForFreedBooking(row).catch((error) =>
+      console.error('[waitlist] public cancellation', error),
+    );
     return c.json({ status: 'cancelled' });
   });

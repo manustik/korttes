@@ -16,6 +16,13 @@ import {
 
 export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled', 'no_show']);
 export const cancellationActor = pgEnum('cancellation_actor', ['customer', 'salon', 'system']);
+export const waitlistStatus = pgEnum('waitlist_status', [
+  'active',
+  'notified',
+  'booked',
+  'cancelled',
+  'expired',
+]);
 export const subscriptionStatus = pgEnum('subscription_status', [
   'none',
   'active',
@@ -467,6 +474,36 @@ export const bookings = pgTable(
   ],
 );
 
+/** Customer intent for a fully booked day. A released slot notifies compatible entries. */
+export const waitlistEntries = pgTable(
+  'waitlist_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    preferredStylistId: uuid('preferred_stylist_id').references(() => stylists.id, {
+      onDelete: 'set null',
+    }),
+    date: date('date').notNull(),
+    customerLang: text('customer_lang').notNull().default('es'),
+    status: waitlistStatus('status').notNull().default('active'),
+    notifiedAt: timestamp('notified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('waitlist_salon_date_status_idx').on(t.salonId, t.date, t.status, t.createdAt),
+    index('waitlist_customer_status_idx').on(t.customerId, t.status, t.date),
+  ],
+);
+
 export type Salon = typeof salons.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type DiscountCode = typeof discountCodes.$inferSelect;
@@ -475,3 +512,4 @@ export type Stylist = typeof stylists.$inferSelect;
 export type Service = typeof services.$inferSelect;
 export type OpeningHour = typeof openingHours.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
+export type WaitlistEntry = typeof waitlistEntries.$inferSelect;

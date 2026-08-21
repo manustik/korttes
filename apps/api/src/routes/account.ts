@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { getStripe } from '../lib/stripe.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
+import { notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
 const app = new Hono<{ Variables: AuthVariables }>();
@@ -76,7 +77,10 @@ app.delete(
           .select({
             id: bookings.id,
             startsAt: bookings.startsAt,
-            salonId: salons.id,
+            salonId: bookings.salonId,
+            serviceId: bookings.serviceId,
+            stylistId: bookings.stylistId,
+            customerId: bookings.customerId,
             salonOwnerId: salons.authUserId,
             salonTimezone: salons.timezone,
             customerName: bookings.customerName,
@@ -152,6 +156,9 @@ app.delete(
 
     for (const booking of futureBookings) {
       if (booking.salonId === salon?.id) continue;
+      void notifyWaitlistForFreedBooking(booking).catch((error) =>
+        console.error('[waitlist] account deletion', error),
+      );
       void sendPush(booking.salonOwnerId, {
         title: 'Reserva cancelada',
         body: `${booking.customerName}\n${formatWhen(booking.startsAt, booking.salonTimezone)} · cuenta eliminada`,

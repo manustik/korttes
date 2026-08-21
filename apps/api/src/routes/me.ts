@@ -7,6 +7,7 @@ import {
   serviceStylists,
   services,
   stylists,
+  waitlistEntries,
   workers,
 } from '@korttes/db';
 import {
@@ -26,6 +27,7 @@ import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { ensureCustomer } from '../lib/customer.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
+import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -148,6 +150,88 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         };
       }),
     });
+  })
+  .get('/waitlist', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    const entries = await db.query.waitlistEntries.findMany({
+      where: and(
+        eq(waitlistEntries.customerId, customer.id),
+        inArray(waitlistEntries.status, ['active', 'notified']),
+      ),
+      orderBy: [asc(waitlistEntries.date), asc(waitlistEntries.createdAt)],
+    });
+    if (entries.length === 0) return c.json({ waitlist: [] });
+    const preferredStylistIds = entries
+      .map((entry) => entry.preferredStylistId)
+      .filter((id): id is string => Boolean(id));
+
+    const [salonRows, serviceRows, stylistRows] = await Promise.all([
+      db.query.salons.findMany({
+        where: inArray(salons.id, [...new Set(entries.map((entry) => entry.salonId))]),
+      }),
+      db.query.services.findMany({
+        where: inArray(services.id, [...new Set(entries.map((entry) => entry.serviceId))]),
+      }),
+      preferredStylistIds.length > 0
+        ? db.query.stylists.findMany({
+            where: inArray(stylists.id, preferredStylistIds),
+          })
+        : Promise.resolve([]),
+    ]);
+    const salonById = new Map(salonRows.map((salon) => [salon.id, salon]));
+    const serviceById = new Map(serviceRows.map((service) => [service.id, service]));
+    const stylistById = new Map(stylistRows.map((stylist) => [stylist.id, stylist]));
+    const expiredIds = entries
+      .filter((entry) => {
+        const salon = salonById.get(entry.salonId);
+        return !salon || entry.date < utcToLocalDateString(new Date(), salon.timezone);
+      })
+      .map((entry) => entry.id);
+    if (expiredIds.length > 0) {
+      await db
+        .update(waitlistEntries)
+        .set({ status: 'expired', updatedAt: new Date() })
+        .where(inArray(waitlistEntries.id, expiredIds));
+    }
+    const expired = new Set(expiredIds);
+    return c.json({
+      waitlist: entries
+        .filter((entry) => !expired.has(entry.id))
+        .map((entry) => {
+          const salon = salonById.get(entry.salonId);
+          const service = serviceById.get(entry.serviceId);
+          const stylist = entry.preferredStylistId
+            ? stylistById.get(entry.preferredStylistId)
+            : null;
+          return {
+            id: entry.id,
+            date: entry.date,
+            status: entry.status,
+            notifiedAt: entry.notifiedAt,
+            salon: salon ? { name: salon.name, slug: salon.slug, timezone: salon.timezone } : null,
+            service: service ? { id: service.id, name: service.name } : null,
+            stylist: stylist ? { id: stylist.id, name: stylist.name } : null,
+          };
+        }),
+    });
+  })
+  .delete('/waitlist/:id', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    const [cancelled] = await db
+      .update(waitlistEntries)
+      .set({ status: 'cancelled', updatedAt: new Date() })
+      .where(
+        and(
+          eq(waitlistEntries.id, c.req.param('id')),
+          eq(waitlistEntries.customerId, customer.id),
+          inArray(waitlistEntries.status, ['active', 'notified']),
+        ),
+      )
+      .returning({ id: waitlistEntries.id });
+    if (!cancelled) throw new HTTPException(404, { message: 'Waitlist entry not found' });
+    return c.json({ cancelled: true });
   })
   .get(
     '/bookings/:id/reschedule',
@@ -329,6 +413,10 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
           .where(and(eq(bookings.id, existing.id), eq(bookings.status, 'confirmed')))
           .returning();
         if (!updated) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+        await completeWaitlistForBooking(updated);
+        void notifyWaitlistForFreedBooking(existing).catch((error) =>
+          console.error('[waitlist] customer reschedule', error),
+        );
 
         const when = formatWhen(updated.startsAt, salon.timezone);
         const previousWhen = formatWhen(existing.startsAt, salon.timezone);
@@ -515,6 +603,9 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       .where(and(eq(bookings.id, row.id), eq(bookings.status, 'confirmed')))
       .returning({ id: bookings.id });
     if (!cancelled) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+    void notifyWaitlistForFreedBooking(row).catch((error) =>
+      console.error('[waitlist] customer cancellation', error),
+    );
 
     // Notify the salon owner that the customer cancelled.
     const body = `${customer.name ?? 'Un cliente'}\n${formatWhen(row.startsAt, salon.timezone)} · cancelada${reason ? ` · ${reason}` : ''}`;

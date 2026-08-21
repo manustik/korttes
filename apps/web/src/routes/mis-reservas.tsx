@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
-import { CalendarPlus, CircleUserRound, Gift, LogOut, MoveRight, Star, X } from 'lucide-react';
+import {
+  BellRing,
+  CalendarPlus,
+  CircleUserRound,
+  Gift,
+  LogOut,
+  MoveRight,
+  Star,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -46,6 +55,16 @@ interface LoyaltyCard {
   visits: number;
   redeemed: number;
   rewardsAvailable: number;
+}
+
+interface WaitlistItem {
+  id: string;
+  date: string;
+  status: 'active' | 'notified';
+  notifiedAt: string | null;
+  salon: { name: string; slug: string; timezone: string } | null;
+  service: { id: string; name: string } | null;
+  stylist: { id: string; name: string } | null;
 }
 
 export const Route = createFileRoute('/mis-reservas')({
@@ -141,6 +160,10 @@ function MisReservasPage() {
     queryFn: () =>
       meApi<{ rebook: { salonName: string; salonSlug: string; weeksAgo: number }[] }>('/rebook'),
   });
+  const waitlistQuery = useQuery({
+    queryKey: ['my-waitlist'],
+    queryFn: () => meApi<{ waitlist: WaitlistItem[] }>('/waitlist'),
+  });
 
   const cancel = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -160,6 +183,14 @@ function MisReservasPage() {
         toast.error(tx('No se ha podido guardar'));
       }
     },
+  });
+  const leaveWaitlist = useMutation({
+    mutationFn: (id: string) => meApi(`/waitlist/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-waitlist'] });
+      toast.success(tx('Alerta eliminada'));
+    },
+    onError: () => toast.error(tx('No se ha podido guardar')),
   });
 
   async function signOut() {
@@ -283,6 +314,24 @@ function MisReservasPage() {
           />
         ) : null}
 
+        {(waitlistQuery.data?.waitlist.length ?? 0) > 0 ? (
+          <div className="mt-8">
+            <h2 className="mb-3 font-display text-xs font-bold uppercase tracking-wide text-muted">
+              {t('Lista de espera')}
+            </h2>
+            <div className="flex flex-col gap-3">
+              {waitlistQuery.data?.waitlist.map((entry) => (
+                <WaitlistCard
+                  key={entry.id}
+                  entry={entry}
+                  pending={leaveWaitlist.isPending}
+                  onLeave={() => leaveWaitlist.mutate(entry.id)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {all.length === 0 ? (
           <p className="mt-8 text-[15px] text-muted">{t('Aún no tienes ninguna cita')}</p>
         ) : (
@@ -329,6 +378,81 @@ function MisReservasPage() {
         />
       ) : null}
     </main>
+  );
+}
+
+function WaitlistCard({
+  entry,
+  pending,
+  onLeave,
+}: {
+  entry: WaitlistItem;
+  pending: boolean;
+  onLeave: () => void;
+}) {
+  const { t } = useI18n();
+  const notified = entry.status === 'notified';
+  const rawDate = new Intl.DateTimeFormat(currentLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${entry.date}T12:00:00`));
+  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+  return (
+    <article
+      className={`overflow-hidden rounded-card border ${
+        notified ? 'border-lime bg-lime/10' : 'border-hairline bg-surface'
+      }`}
+    >
+      <div className="flex items-start gap-3 p-4">
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+            notified ? 'bg-lime text-ink' : 'bg-paper text-muted'
+          }`}
+        >
+          <BellRing className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-display text-lg font-bold leading-tight">
+                {entry.salon?.name ?? '—'}
+              </p>
+              <p className="mt-0.5 text-sm text-muted">
+                {entry.service?.name}
+                {entry.stylist ? ` · ${entry.stylist.name}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={onLeave}
+              className="shrink-0 text-xs font-semibold text-muted underline underline-offset-2"
+            >
+              {t('Salir')}
+            </button>
+          </div>
+          <p className="mt-2 text-[15px] font-medium">{dateLabel}</p>
+          <p className={`mt-1 text-sm ${notified ? 'font-semibold text-ink' : 'text-muted'}`}>
+            {notified ? t('Hay un hueco disponible') : t('Te avisaremos si alguien cancela')}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {t('El hueco será para quien confirme primero.')}
+          </p>
+        </div>
+      </div>
+      {notified && entry.salon && entry.service ? (
+        <Link
+          to="/$slug"
+          params={{ slug: entry.salon.slug }}
+          search={{ service: entry.service.id, date: entry.date }}
+          className="flex min-h-12 items-center justify-between border-t border-lime/40 bg-lime px-4 font-display text-sm font-bold text-ink"
+        >
+          {t('Ver huecos ahora')}
+          <MoveRight className="size-4" />
+        </Link>
+      ) : null}
+    </article>
   );
 }
 

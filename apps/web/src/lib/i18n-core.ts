@@ -437,6 +437,27 @@ const CA: Record<string, string> = {
   'Elige la hora': 'Tria l’hora',
   'Primero elige quién te atenderá.': 'Primer tria qui t’atendrà.',
   'No quedan horas con este profesional': 'No queden hores amb aquest professional',
+  'Ya estabas en la lista de espera': 'Ja eres a la llista d’espera',
+  'Te avisaremos cuando se libere un hueco': 'T’avisarem quan s’alliberi un buit',
+  'Se acaba de liberar un hueco': 'S’acaba d’alliberar un buit',
+  'Ya tienes demasiadas alertas activas': 'Ja tens massa alertes actives',
+  'No se ha podido añadir a la lista de espera': 'No s’ha pogut afegir a la llista d’espera',
+  'Apúntate y te avisaremos por Push si alguien cancela.':
+    'Apunta-t’hi i t’avisarem per Push si algú cancel·la.',
+  'Avisarme si se libera un hueco': 'Avisa’m si s’allibera un buit',
+  'Inicia sesión para apuntarte': 'Inicia sessió per apuntar-t’hi',
+  'Ver mi lista de espera': 'Veure la meva llista d’espera',
+  'Activa los avisos para que podamos notificártelo':
+    'Activa els avisos perquè puguem notificar-t’ho',
+  'El hueco no se reserva automáticamente; será para quien confirme primero.':
+    'El buit no es reserva automàticament; serà per a qui confirmi primer.',
+  'Lista de espera': 'Llista d’espera',
+  'Alerta eliminada': 'Alerta eliminada',
+  Salir: 'Sortir',
+  'Hay un hueco disponible': 'Hi ha un buit disponible',
+  'Te avisaremos si alguien cancela': 'T’avisarem si algú cancel·la',
+  'El hueco será para quien confirme primero.': 'El buit serà per a qui confirmi primer.',
+  'Ver huecos ahora': 'Veure buits ara',
   'Confirmar nueva hora': 'Confirmar nova hora',
   'Tu cita actual se mantiene hasta que confirmes el cambio.':
     'La teva cita actual es manté fins que confirmis el canvi.',

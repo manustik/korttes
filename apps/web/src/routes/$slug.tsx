@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Check, ChevronLeft, MapPin } from 'lucide-react';
+import { BellRing, Check, ChevronLeft, MapPin } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { FaInstagram } from 'react-icons/fa';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { EnablePush } from '@/components/ui/enable-push';
 import { Field } from '@/components/ui/field';
 import { GoogleSignInButton } from '@/components/ui/google-signin';
 import { LangToggle } from '@/components/ui/lang-toggle';
@@ -18,6 +19,12 @@ import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
 import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
 
 export const Route = createFileRoute('/$slug')({
+  validateSearch: (search: Record<string, unknown>): { service?: string; date?: string } => ({
+    ...(typeof search.service === 'string' ? { service: search.service } : {}),
+    ...(typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date)
+      ? { date: search.date }
+      : {}),
+  }),
   component: BookingWizardPage,
 });
 
@@ -31,6 +38,7 @@ const STEP_TITLES = [
 
 function BookingWizardPage() {
   const { slug } = Route.useParams();
+  const search = Route.useSearch();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
 
@@ -40,11 +48,13 @@ function BookingWizardPage() {
     retry: false,
   });
 
-  const [step, setStep] = useState(0);
-  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [step, setStep] = useState(search.service ? 1 : 0);
+  const [serviceId, setServiceId] = useState<string | null>(search.service ?? null);
   const [stylistId, setStylistId] = useState<string | null>(null);
   const [stylistChosen, setStylistChosen] = useState(false);
-  const [date, setDate] = useState(todayDateString());
+  const [date, setDate] = useState(
+    search.date && search.date >= todayDateString() ? search.date : todayDateString(),
+  );
   const [time, setTime] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -158,6 +168,41 @@ function BookingWizardPage() {
       }
     },
   });
+
+  const waitlistMutation = useMutation({
+    mutationFn: () =>
+      publicApiMaybeAuth<{ existing: boolean }>('/waitlist', {
+        method: 'POST',
+        body: JSON.stringify({ slug, serviceId, date, lang }),
+      }),
+    onSuccess: ({ existing }) => {
+      toast.success(
+        existing
+          ? tx('Ya estabas en la lista de espera')
+          : tx('Te avisaremos cuando se libere un hueco'),
+      );
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.message === 'slots_available') {
+        toast.success(tx('Se acaba de liberar un hueco'));
+        availabilityQuery.refetch();
+      } else if (error instanceof ApiError && error.status === 401) {
+        setAuthed(false);
+      } else if (error instanceof ApiError && error.message === 'too_many_waitlist_entries') {
+        toast.error(tx('Ya tienes demasiadas alertas activas'));
+      } else {
+        toast.error(tx('No se ha podido añadir a la lista de espera'));
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!serviceId || !salonQuery.data) return;
+    if (!salonQuery.data.services.some((item) => item.id === serviceId)) {
+      setServiceId(null);
+      setStep(0);
+    }
+  }, [salonQuery.data, serviceId]);
 
   if (salonQuery.isLoading) return <PageLoader />;
   if (salonQuery.isError || !salonQuery.data) {
@@ -371,9 +416,54 @@ function BookingWizardPage() {
                   <Spinner />
                 </div>
               ) : slots.length === 0 ? (
-                <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
-                  {t('No hay horas disponibles')}
-                </p>
+                <div className="rounded-card border border-dashed border-hairline bg-surface px-4 py-6 text-center">
+                  <BellRing className="mx-auto size-6 text-ink" />
+                  <p className="mt-2 text-[15px] font-semibold">{t('No hay horas disponibles')}</p>
+                  <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
+                    {t('Apúntate y te avisaremos por Push si alguien cancela.')}
+                  </p>
+                  {authed === null ? (
+                    <div className="mt-4 flex min-h-11 items-center justify-center">
+                      <Spinner />
+                    </div>
+                  ) : authed ? (
+                    <button
+                      type="button"
+                      disabled={waitlistMutation.isPending}
+                      onClick={() => waitlistMutation.mutate()}
+                      className="mt-4 min-h-11 rounded-full bg-ink px-5 font-display text-sm font-bold text-paper disabled:opacity-50"
+                    >
+                      {waitlistMutation.isPending
+                        ? t('Guardando…')
+                        : t('Avisarme si se libera un hueco')}
+                    </button>
+                  ) : (
+                    <Link
+                      to="/login"
+                      search={{ next: `/${slug}?service=${serviceId}&date=${date}` }}
+                      className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-display text-sm font-bold text-paper"
+                    >
+                      {t('Inicia sesión para apuntarte')}
+                    </Link>
+                  )}
+                  {waitlistMutation.isSuccess ? (
+                    <>
+                      <EnablePush
+                        className="mt-3 text-left"
+                        description={t('Activa los avisos para que podamos notificártelo')}
+                      />
+                      <Link
+                        to="/mis-reservas"
+                        className="mt-3 block text-sm font-bold underline underline-offset-2"
+                      >
+                        {t('Ver mi lista de espera')}
+                      </Link>
+                    </>
+                  ) : null}
+                  <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-muted">
+                    {t('El hueco no se reserva automáticamente; será para quien confirme primero.')}
+                  </p>
+                </div>
               ) : (
                 <p className="rounded-card border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-ink">
                   {availableStylists.length === 1
@@ -453,7 +543,7 @@ function BookingWizardPage() {
               <p className="text-center text-sm text-muted">
                 <Link
                   to="/login"
-                  search={{ next: `/${slug}` }}
+                  search={{ next: `/${slug}?service=${serviceId}&date=${date}` }}
                   className="font-bold text-ink underline underline-offset-2"
                 >
                   {t('o entra con email')}

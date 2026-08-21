@@ -63,6 +63,25 @@ describe('computeAvailableStartTimes', () => {
     expect(slots).toContain(10 * 60 + 30); // starts when busy ends
   });
 
+  it('blocks every start time occupied by the full service duration', () => {
+    const slots = computeAvailableStartTimes({
+      hours: { opensAt: '09:00', closesAt: '18:00', breakStartsAt: null, breakEndsAt: null },
+      durationMinutes: 60,
+      busy: [{ startMin: 13 * 60, endMin: 14 * 60 }],
+      granularityMinutes: 15,
+    });
+
+    expect(slots).toContain(12 * 60); // Ends exactly when the booking starts.
+    expect(slots).not.toContain(12 * 60 + 15);
+    expect(slots).not.toContain(12 * 60 + 30);
+    expect(slots).not.toContain(12 * 60 + 45);
+    expect(slots).not.toContain(13 * 60);
+    expect(slots).not.toContain(13 * 60 + 15);
+    expect(slots).not.toContain(13 * 60 + 30);
+    expect(slots).not.toContain(13 * 60 + 45);
+    expect(slots).toContain(14 * 60); // Starts exactly when the booking ends.
+  });
+
   it('respects minStartMin (same-day lead time)', () => {
     const slots = computeAvailableStartTimes({
       hours: HOURS,

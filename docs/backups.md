@@ -31,6 +31,14 @@ al servidor para cubrir una avería completa de Hetzner.
 
 ## Restauración
 
+La restricción que impide solapar citas usa la extensión `btree_gist`. El
+proyecto de destino debe tenerla disponible antes de restaurar el esquema de
+la aplicación:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+```
+
 La base de datos se restaura en un proyecto nuevo con:
 
 ```bash
@@ -41,5 +49,17 @@ pg_restore --clean --if-exists --no-owner --no-privileges \
 Los objetos de `storage/` deben subirse a buckets con los mismos nombres. El
 archivo `storage/manifest.json` conserva el listado de buckets y su visibilidad.
 
-Se debe probar periódicamente la restauración en un proyecto desechable. Una
-copia que nunca se ha restaurado no se considera verificada.
+## Verificación automatizada
+
+`scripts/verify-supabase-backup.sh` comprueba los hashes, valida el archivo de
+`pg_dump` y restaura el esquema `public` en un PostgreSQL 17 desechable. El
+contenedor temporal siempre se elimina al terminar:
+
+```bash
+/opt/korttes-backup/verify-supabase-backup.sh
+```
+
+La verificación del esquema `public` no sustituye el simulacro completo de
+recuperación de Auth y Storage en un proyecto Supabase desechable, que debe
+realizarse antes del lanzamiento. Una copia que nunca se ha restaurado no se
+considera verificada.

@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled', 'no_show']);
+export const cancellationActor = pgEnum('cancellation_actor', ['customer', 'salon', 'system']);
 export const subscriptionStatus = pgEnum('subscription_status', [
   'none',
   'active',
@@ -118,6 +119,10 @@ export const salons = pgTable('salons', {
   maxActiveBookings: integer('max_active_bookings').default(3),
   /** Whether customers can book for the current day. */
   allowSameDay: boolean('allow_same_day').notNull().default(true),
+  /** Minimum notice required for customers to cancel or move an appointment. */
+  minCancellationHours: integer('min_cancellation_hours').notNull().default(2),
+  /** Whether customers may move their own upcoming appointments. */
+  allowCustomerReschedule: boolean('allow_customer_reschedule').notNull().default(true),
   /** Optional message shown to blocked/sanctioned customers. */
   sanctionMessage: text('sanction_message'),
   /** Random code for the worker invitation link (regeneratable, null = none). */
@@ -358,6 +363,14 @@ export const stylists = pgTable(
     sortOrder: integer('sort_order').notNull().default(0),
     /** Linked worker account (null = a plain record the salon manages itself). */
     workerId: uuid('worker_id').references(() => workers.id, { onDelete: 'set null' }),
+    /** Optional override of the salon cancellation notice. */
+    minCancellationHours: integer('min_cancellation_hours'),
+    /** Optional maximum number of days clients can book this professional ahead. */
+    bookingAdvanceDays: integer('booking_advance_days'),
+    /** Optional daily booking limit for the same customer with this professional. */
+    maxCustomerBookingsPerDay: integer('max_customer_bookings_per_day'),
+    notifyNewBooking: boolean('notify_new_booking').notNull().default(true),
+    notifyCancellation: boolean('notify_cancellation').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('stylists_salon_idx').on(t.salonId)],
@@ -440,6 +453,9 @@ export const bookings = pgTable(
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     status: bookingStatus('status').notNull().default('confirmed'),
+    cancellationReason: text('cancellation_reason'),
+    cancelledBy: cancellationActor('cancelled_by'),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
     cancelToken: text('cancel_token').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

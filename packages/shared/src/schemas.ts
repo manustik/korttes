@@ -92,6 +92,11 @@ export const stylistSchema = z.object({
   name: z.string().trim().min(1).max(60),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
+  minCancellationHours: z.number().int().min(0).max(168).nullable().optional(),
+  bookingAdvanceDays: z.number().int().min(1).max(365).nullable().optional(),
+  maxCustomerBookingsPerDay: z.number().int().min(1).max(20).nullable().optional(),
+  notifyNewBooking: z.boolean().optional(),
+  notifyCancellation: z.boolean().optional(),
 });
 
 export const serviceSchema = z.object({

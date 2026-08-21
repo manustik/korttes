@@ -125,6 +125,9 @@ app.delete(
           .update(bookings)
           .set({
             status: 'cancelled',
+            cancelledBy: 'system',
+            cancellationReason: 'Cuenta eliminada',
+            cancelledAt: new Date(),
             reminderStatus: 'cancelled',
             reminderClaimedAt: null,
             reminderNextAttemptAt: null,

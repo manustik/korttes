@@ -51,6 +51,7 @@ import { Route as PanelSettingsFestivosRouteImport } from './routes/panel.settin
 import { Route as PanelSettingsBillingInfoRouteImport } from './routes/panel.settings.billing-info'
 import { Route as PanelSettingsBillingRouteImport } from './routes/panel.settings.billing'
 import { Route as PanelClientsIdRouteImport } from './routes/panel.clients.$id'
+import { Route as MisReservasIdMoverRouteImport } from './routes/mis-reservas_.$id.mover'
 import { Route as PanelSettingsStylistHoursIdRouteImport } from './routes/panel.settings.stylist-hours.$id'
 
 const TrabajadorRoute = TrabajadorRouteImport.update({
@@ -264,6 +265,11 @@ const PanelClientsIdRoute = PanelClientsIdRouteImport.update({
   path: '/clients/$id',
   getParentRoute: () => PanelRoute,
 } as any)
+const MisReservasIdMoverRoute = MisReservasIdMoverRouteImport.update({
+  id: '/mis-reservas_/$id/mover',
+  path: '/mis-reservas/$id/mover',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PanelSettingsStylistHoursIdRoute =
   PanelSettingsStylistHoursIdRouteImport.update({
     id: '/stylist-hours/$id',
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/legal/': typeof LegalIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
+  '/mis-reservas/$id/mover': typeof MisReservasIdMoverRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/legal': typeof LegalIndexRoute
   '/panel': typeof PanelIndexRoute
   '/superadmin': typeof SuperadminIndexRoute
+  '/mis-reservas/$id/mover': typeof MisReservasIdMoverRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
@@ -385,6 +393,7 @@ export interface FileRoutesById {
   '/legal/': typeof LegalIndexRoute
   '/panel/': typeof PanelIndexRoute
   '/superadmin/': typeof SuperadminIndexRoute
+  '/mis-reservas_/$id/mover': typeof MisReservasIdMoverRoute
   '/panel/clients/$id': typeof PanelClientsIdRoute
   '/panel/settings/billing': typeof PanelSettingsBillingRoute
   '/panel/settings/billing-info': typeof PanelSettingsBillingInfoRoute
@@ -432,6 +441,7 @@ export interface FileRouteTypes {
     | '/legal/'
     | '/panel/'
     | '/superadmin/'
+    | '/mis-reservas/$id/mover'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
     | '/panel/settings/billing-info'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/legal'
     | '/panel'
     | '/superadmin'
+    | '/mis-reservas/$id/mover'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
     | '/panel/settings/billing-info'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/legal/'
     | '/panel/'
     | '/superadmin/'
+    | '/mis-reservas_/$id/mover'
     | '/panel/clients/$id'
     | '/panel/settings/billing'
     | '/panel/settings/billing-info'
@@ -555,6 +567,7 @@ export interface RootRouteChildren {
   SuperadminRoute: typeof SuperadminRouteWithChildren
   TrabajadorRoute: typeof TrabajadorRoute
   BTokenRoute: typeof BTokenRoute
+  MisReservasIdMoverRoute: typeof MisReservasIdMoverRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -853,6 +866,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelClientsIdRouteImport
       parentRoute: typeof PanelRoute
     }
+    '/mis-reservas_/$id/mover': {
+      id: '/mis-reservas_/$id/mover'
+      path: '/mis-reservas/$id/mover'
+      fullPath: '/mis-reservas/$id/mover'
+      preLoaderRoute: typeof MisReservasIdMoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/panel/settings/stylist-hours/$id': {
       id: '/panel/settings/stylist-hours/$id'
       path: '/stylist-hours/$id'
@@ -978,6 +998,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuperadminRoute: SuperadminRouteWithChildren,
   TrabajadorRoute: TrabajadorRoute,
   BTokenRoute: BTokenRoute,
+  MisReservasIdMoverRoute: MisReservasIdMoverRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

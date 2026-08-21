@@ -1,14 +1,63 @@
 import { zValidator } from '@hono/zod-validator';
-import { bookings, getDb, reviews, salons, services, stylists } from '@korttes/db';
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+  bookings,
+  getDb,
+  reviews,
+  salons,
+  serviceStylists,
+  services,
+  stylists,
+  workers,
+} from '@korttes/db';
+import {
+  BOOKING_MAX_DAYS_AHEAD,
+  dateSchema,
+  localToUtcIso,
+  MINUTES_IN_DAY,
+  timeStringToMinutes,
+  utcToLocalDateString,
+} from '@korttes/shared';
+import { and, asc, count, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { pgErrorCode } from '../lib/booking.js';
+import { getDayAvailability, pgErrorCode } from '../lib/booking.js';
+import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { ensureCustomer } from '../lib/customer.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
+
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const cancellationSchema = z.object({
+  reason: z.string().trim().min(2).max(280).optional().nullable(),
+});
+
+function isActiveSalon(salon: typeof salons.$inferSelect): boolean {
+  return (
+    salon.subscriptionStatus === 'active' &&
+    salon.currentPeriodEnd !== null &&
+    salon.currentPeriodEnd > new Date() &&
+    salon.isPublic
+  );
+}
+
+function assertRescheduleDate(
+  date: string,
+  salon: typeof salons.$inferSelect,
+  advanceDays = BOOKING_MAX_DAYS_AHEAD,
+) {
+  const today = utcToLocalDateString(new Date(), salon.timezone);
+  const max = new Date();
+  max.setDate(max.getDate() + Math.min(BOOKING_MAX_DAYS_AHEAD, advanceDays));
+  const maxDate = utcToLocalDateString(max, salon.timezone);
+  if (date < today || date > maxDate) {
+    throw new HTTPException(400, { message: 'date_out_of_range' });
+  }
+  if (!salon.allowSameDay && date === today) {
+    throw new HTTPException(400, { message: 'no_same_day' });
+  }
+}
 
 /** Customer-facing account routes. Any authenticated user is a customer here. */
 export const meRoutes = new Hono<{ Variables: AuthVariables }>()
@@ -57,18 +106,33 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         const salon = salonById.get(r.salonId);
         const service = serviceById.get(r.serviceId);
         const stylist = stylistById.get(r.stylistId);
+        const policy = salon ? customerModificationPolicy(salon, stylist, r.startsAt) : null;
         return {
           id: r.id,
           startsAt: r.startsAt,
           endsAt: r.endsAt,
           status: r.status,
+          cancellationReason: r.cancellationReason,
+          cancelledBy: r.cancelledBy,
+          cancelledAt: r.cancelledAt,
           cancelToken: r.cancelToken,
           reviewed: reviewed.has(r.id),
+          modificationDeadline: policy?.deadline ?? null,
+          minCancellationHours: policy?.minCancellationHours ?? null,
+          canCancel: Boolean(policy?.allowed && r.status === 'confirmed'),
+          canReschedule: Boolean(
+            policy?.allowed &&
+              r.status === 'confirmed' &&
+              salon?.allowCustomerReschedule &&
+              salon &&
+              isActiveSalon(salon),
+          ),
           salon: salon
             ? {
                 name: salon.name,
                 slug: salon.slug,
                 address: salon.address,
+                phone: salon.phone,
                 timezone: salon.timezone,
                 googleReviewUrl: salon.googleReviewUrl,
               }
@@ -80,11 +144,223 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
                 priceCents: service.priceCents,
               }
             : null,
-          stylist: stylist ? { name: stylist.name } : null,
+          stylist: stylist ? { id: stylist.id, name: stylist.name } : null,
         };
       }),
     });
   })
+  .get(
+    '/bookings/:id/reschedule',
+    zValidator('query', z.object({ date: dateSchema })),
+    async (c) => {
+      const db = getDb();
+      const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+      const booking = await db.query.bookings.findFirst({
+        where: and(eq(bookings.id, c.req.param('id')), eq(bookings.customerId, customer.id)),
+      });
+      if (!booking) throw new HTTPException(404, { message: 'Booking not found' });
+      if (booking.status !== 'confirmed') {
+        throw new HTTPException(409, { message: 'booking_not_confirmed' });
+      }
+
+      const [salon, service, currentStylist] = await Promise.all([
+        db.query.salons.findFirst({ where: eq(salons.id, booking.salonId) }),
+        db.query.services.findFirst({ where: eq(services.id, booking.serviceId) }),
+        db.query.stylists.findFirst({ where: eq(stylists.id, booking.stylistId) }),
+      ]);
+      if (!salon || !service || !currentStylist) {
+        throw new HTTPException(404, { message: 'Booking context not found' });
+      }
+      if (!isActiveSalon(salon)) {
+        throw new HTTPException(409, { message: 'salon_not_available' });
+      }
+      if (!salon.allowCustomerReschedule) {
+        throw new HTTPException(403, { message: 'reschedule_disabled' });
+      }
+      const policy = customerModificationPolicy(salon, currentStylist, booking.startsAt);
+      if (!policy.allowed) {
+        throw new HTTPException(409, { message: 'modification_window_closed' });
+      }
+
+      const { date } = c.req.valid('query');
+      assertRescheduleDate(date, salon);
+      const [allStylists, assignments] = await Promise.all([
+        db.query.stylists.findMany({
+          where: and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
+          orderBy: [asc(stylists.sortOrder), asc(stylists.createdAt)],
+        }),
+        db
+          .select({ stylistId: serviceStylists.stylistId })
+          .from(serviceStylists)
+          .where(eq(serviceStylists.serviceId, service.id)),
+      ]);
+      const assigned = assignments.length ? new Set(assignments.map((row) => row.stylistId)) : null;
+      const eligibleStylists = allStylists.filter((stylist) => {
+        if (assigned && !assigned.has(stylist.id)) return false;
+        if (stylist.bookingAdvanceDays == null) return true;
+        try {
+          assertRescheduleDate(date, salon, stylist.bookingAdvanceDays);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      const eligibleIds = new Set(eligibleStylists.map((stylist) => stylist.id));
+      const slots = (
+        await getDayAvailability(salon, service, date, undefined, {
+          excludeBookingId: booking.id,
+        })
+      )
+        .map((slot) => ({
+          ...slot,
+          stylistIds: slot.stylistIds.filter((id) => eligibleIds.has(id)),
+        }))
+        .filter((slot) => slot.stylistIds.length > 0);
+
+      return c.json({
+        date,
+        booking: {
+          id: booking.id,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+        },
+        salon: { name: salon.name, timezone: salon.timezone },
+        service: {
+          name: service.name,
+          durationMinutes: service.durationMinutes,
+          priceCents: service.priceCents,
+        },
+        stylists: eligibleStylists.map((stylist) => ({ id: stylist.id, name: stylist.name })),
+        slots,
+      });
+    },
+  )
+  .post(
+    '/bookings/:id/reschedule',
+    zValidator(
+      'json',
+      z.object({ date: dateSchema, time: timeSchema, stylistId: z.string().uuid() }),
+    ),
+    async (c) => {
+      const db = getDb();
+      const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+      const existing = await db.query.bookings.findFirst({
+        where: and(eq(bookings.id, c.req.param('id')), eq(bookings.customerId, customer.id)),
+      });
+      if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
+      if (existing.status !== 'confirmed') {
+        throw new HTTPException(409, { message: 'booking_not_confirmed' });
+      }
+
+      const body = c.req.valid('json');
+      const [salon, service, currentStylist, targetStylist] = await Promise.all([
+        db.query.salons.findFirst({ where: eq(salons.id, existing.salonId) }),
+        db.query.services.findFirst({ where: eq(services.id, existing.serviceId) }),
+        db.query.stylists.findFirst({ where: eq(stylists.id, existing.stylistId) }),
+        db.query.stylists.findFirst({
+          where: and(
+            eq(stylists.id, body.stylistId),
+            eq(stylists.salonId, existing.salonId),
+            eq(stylists.isActive, true),
+          ),
+        }),
+      ]);
+      if (!salon || !service || !currentStylist || !targetStylist) {
+        throw new HTTPException(404, { message: 'Booking context not found' });
+      }
+      if (!isActiveSalon(salon)) {
+        throw new HTTPException(409, { message: 'salon_not_available' });
+      }
+      if (!salon.allowCustomerReschedule) {
+        throw new HTTPException(403, { message: 'reschedule_disabled' });
+      }
+      if (!customerModificationPolicy(salon, currentStylist, existing.startsAt).allowed) {
+        throw new HTTPException(409, { message: 'modification_window_closed' });
+      }
+      assertRescheduleDate(body.date, salon, targetStylist.bookingAdvanceDays ?? undefined);
+
+      const slots = await getDayAvailability(salon, service, body.date, targetStylist.id, {
+        excludeBookingId: existing.id,
+      });
+      if (!slots.some((slot) => slot.time === body.time)) {
+        throw new HTTPException(409, { message: 'slot_taken' });
+      }
+
+      if (targetStylist.maxCustomerBookingsPerDay != null) {
+        const from = new Date(localToUtcIso(body.date, 0, salon.timezone));
+        const to = new Date(localToUtcIso(body.date, MINUTES_IN_DAY, salon.timezone));
+        const [aggregate] = await db
+          .select({ total: count() })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.customerId, customer.id),
+              eq(bookings.stylistId, targetStylist.id),
+              eq(bookings.status, 'confirmed'),
+              ne(bookings.id, existing.id),
+              gte(bookings.startsAt, from),
+              lt(bookings.startsAt, to),
+            ),
+          );
+        if ((aggregate?.total ?? 0) >= targetStylist.maxCustomerBookingsPerDay) {
+          throw new HTTPException(409, { message: 'stylist_daily_limit' });
+        }
+      }
+
+      const startMinutes = timeStringToMinutes(body.time);
+      const startsAt = new Date(localToUtcIso(body.date, startMinutes, salon.timezone));
+      const endsAt = new Date(
+        localToUtcIso(body.date, startMinutes + service.durationMinutes, salon.timezone),
+      );
+      try {
+        const [updated] = await db
+          .update(bookings)
+          .set({
+            startsAt,
+            endsAt,
+            stylistId: targetStylist.id,
+            reminderSentAt: null,
+            reminderStatus: 'pending',
+            reminderAttempts: 0,
+            reminderNextAttemptAt: null,
+            reminderClaimedAt: null,
+            reminderLastError: null,
+          })
+          .where(and(eq(bookings.id, existing.id), eq(bookings.status, 'confirmed')))
+          .returning();
+        if (!updated) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+
+        const when = formatWhen(updated.startsAt, salon.timezone);
+        const previousWhen = formatWhen(existing.startsAt, salon.timezone);
+        const summary = `${customer.name ?? existing.customerName}\n${service.name} · ${previousWhen} → ${when}`;
+        void sendPush(salon.authUserId, {
+          title: 'Cita reprogramada',
+          body: summary,
+          url: '/panel',
+        }).catch((error) => console.error('[push] customer reschedule owner', error));
+        if (targetStylist.workerId && targetStylist.notifyNewBooking) {
+          void (async () => {
+            const worker = await db.query.workers.findFirst({
+              where: eq(workers.id, targetStylist.workerId as string),
+            });
+            if (worker) {
+              await sendPush(worker.authUserId, {
+                title: 'Cita reprogramada',
+                body: summary,
+                url: '/trabajador',
+              });
+            }
+          })().catch((error) => console.error('[push] customer reschedule worker', error));
+        }
+        return c.json({ booking: updated });
+      } catch (error) {
+        if (pgErrorCode(error) === '23P01') {
+          throw new HTTPException(409, { message: 'slot_taken' });
+        }
+        throw error;
+      }
+    },
+  )
   .post(
     '/reviews',
     zValidator(
@@ -201,7 +477,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
     }
     return c.json({ loyalty });
   })
-  .post('/bookings/:id/cancel', async (c) => {
+  .post('/bookings/:id/cancel', zValidator('json', cancellationSchema), async (c) => {
     const db = getDb();
     const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
     const row = await db.query.bookings.findFirst({
@@ -211,30 +487,56 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       throw new HTTPException(404, { message: 'Booking not found' });
     }
     if (row.status === 'cancelled') return c.json({ status: 'cancelled' });
-    if (row.startsAt.getTime() < Date.now()) {
-      throw new HTTPException(400, { message: 'Booking already started' });
+    if (row.status !== 'confirmed') {
+      throw new HTTPException(409, { message: 'booking_not_confirmed' });
     }
-    await db
+    const [salon, stylist] = await Promise.all([
+      db.query.salons.findFirst({ where: eq(salons.id, row.salonId) }),
+      db.query.stylists.findFirst({ where: eq(stylists.id, row.stylistId) }),
+    ]);
+    if (!salon || !stylist) {
+      throw new HTTPException(404, { message: 'Booking context not found' });
+    }
+    if (!customerModificationPolicy(salon, stylist, row.startsAt).allowed) {
+      throw new HTTPException(409, { message: 'modification_window_closed' });
+    }
+    const reason = c.req.valid('json').reason?.trim() || null;
+    const [cancelled] = await db
       .update(bookings)
       .set({
         status: 'cancelled',
+        cancellationReason: reason,
+        cancelledBy: 'customer',
+        cancelledAt: new Date(),
         reminderStatus: 'cancelled',
         reminderClaimedAt: null,
         reminderNextAttemptAt: null,
       })
-      .where(eq(bookings.id, row.id));
+      .where(and(eq(bookings.id, row.id), eq(bookings.status, 'confirmed')))
+      .returning({ id: bookings.id });
+    if (!cancelled) throw new HTTPException(409, { message: 'booking_not_confirmed' });
 
     // Notify the salon owner that the customer cancelled.
-    void (async () => {
-      const salon = await db.query.salons.findFirst({ where: eq(salons.id, row.salonId) });
-      if (salon) {
-        await sendPush(salon.authUserId, {
-          title: 'Reserva cancelada',
-          body: `${customer.name ?? 'Un cliente'}\n${formatWhen(row.startsAt, salon.timezone)} · cancelada`,
-          url: '/panel',
+    const body = `${customer.name ?? 'Un cliente'}\n${formatWhen(row.startsAt, salon.timezone)} · cancelada${reason ? ` · ${reason}` : ''}`;
+    void sendPush(salon.authUserId, {
+      title: 'Reserva cancelada',
+      body,
+      url: '/panel',
+    }).catch((err) => console.error('[push] customer cancel owner', err));
+    if (stylist.workerId && stylist.notifyCancellation) {
+      void (async () => {
+        const worker = await db.query.workers.findFirst({
+          where: eq(workers.id, stylist.workerId as string),
         });
-      }
-    })().catch((err) => console.error('[push] customer cancel', err));
+        if (worker) {
+          await sendPush(worker.authUserId, {
+            title: 'Reserva cancelada',
+            body,
+            url: '/trabajador',
+          });
+        }
+      })().catch((err) => console.error('[push] customer cancel worker', err));
+    }
 
     return c.json({ status: 'cancelled' });
   });

@@ -1,10 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { CalendarDays, Check, MapPin, Phone, Scissors } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
 import { publicApi } from '@/lib/api';
@@ -22,30 +19,18 @@ export const Route = createFileRoute('/b/$token')({
 });
 
 /**
- * Public booking-management screen reached via the unique cancel-token link
- * shown right after booking. Possession of the token is enough to view and
- * cancel the booking without going through the account.
+ * Public confirmation screen reached via the unique booking token. Management
+ * actions stay inside the authenticated customer account.
  */
 function ManageBookingPage() {
   const { token } = Route.useParams();
   const { new: isNew } = Route.useSearch();
   const { t } = useI18n();
-  const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
 
   const bookingQuery = useQuery({
     queryKey: ['booking', token],
     queryFn: () => publicApi<{ booking: BookingDetail }>(`/bookings/${token}`),
     retry: false,
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: () => publicApi(`/bookings/${token}/cancel`, { method: 'POST' }),
-    onSuccess: () => {
-      setConfirming(false);
-      queryClient.invalidateQueries({ queryKey: ['booking', token] });
-    },
-    onError: () => toast.error(tx('Ha habido un error')),
   });
 
   // Drive the document theme before any early return (rules of hooks). Only
@@ -79,6 +64,7 @@ function ManageBookingPage() {
     month: 'long',
     ...(booking.salon ? { timeZone: booking.salon.timezone } : {}),
   }).format(new Date(booking.startsAt));
+  const displayDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
 
   // Just-confirmed → dark statement moment. Manage view → light.
   const dark = Boolean(isNew) && !cancelled && !past;
@@ -110,7 +96,7 @@ function ManageBookingPage() {
               {t('¡Reserva confirmada!')}
             </h1>
             <p className="max-w-xs text-sm text-muted">
-              {t('Guarda este enlace para ver o cancelar tu cita')}
+              {t('Puedes gestionar esta cita desde Mis reservas')}
             </p>
           </motion.div>
         ) : (
@@ -158,7 +144,7 @@ function ManageBookingPage() {
               <CalendarDays className={cn('size-4.5', dark ? 'text-lime' : 'text-ink')} />
               <div>
                 <dt className="sr-only">date</dt>
-                <dd className="text-[15px] font-medium capitalize">{dateLabel}</dd>
+                <dd className="text-[15px] font-medium">{displayDate}</dd>
                 <dd className="text-sm text-muted tabular-nums">
                   {formatTime(booking.startsAt, booking.salon?.timezone)} –{' '}
                   {formatTime(booking.endsAt, booking.salon?.timezone)}
@@ -191,44 +177,15 @@ function ManageBookingPage() {
         </motion.article>
 
         {!cancelled && !past ? (
-          <div className="mt-5">
-            {confirming ? (
-              <div
-                className={cn(
-                  'flex flex-col gap-2.5 rounded-card border p-4',
-                  dark ? 'border-coral/40 bg-coral/10' : 'border-coral/30 bg-coral-soft/60',
-                )}
-              >
-                <p className="text-center text-[15px] font-medium">
-                  {t('¿Seguro que quieres cancelar la cita?')}
-                </p>
-                <div className="flex gap-2.5">
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      'flex-1',
-                      dark && 'border-white/25 text-surface hover:bg-white/5',
-                    )}
-                    onClick={() => setConfirming(false)}
-                  >
-                    {t('No, volver')}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="flex-1"
-                    disabled={cancelMutation.isPending}
-                    onClick={() => cancelMutation.mutate()}
-                  >
-                    {t('Sí, cancelar')}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button variant="danger" className="w-full" onClick={() => setConfirming(true)}>
-                {t('Cancelar la reserva')}
-              </Button>
+          <Link
+            to="/mis-reservas"
+            className={cn(
+              'mt-5 flex h-12 items-center justify-center rounded-full font-display font-bold tracking-tight',
+              dark ? 'bg-lime text-on-lime' : 'bg-ink text-paper',
             )}
-          </div>
+          >
+            {t('Gestionar en Mis reservas')}
+          </Link>
         ) : null}
 
         {cancelled && booking.salon ? (

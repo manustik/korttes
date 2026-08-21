@@ -76,6 +76,11 @@ export interface Stylist {
   name: string;
   isActive: boolean;
   sortOrder: number;
+  minCancellationHours: number | null;
+  bookingAdvanceDays: number | null;
+  maxCustomerBookingsPerDay: number | null;
+  notifyNewBooking: boolean;
+  notifyCancellation: boolean;
 }
 
 export interface Service {

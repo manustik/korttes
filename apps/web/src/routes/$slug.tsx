@@ -21,7 +21,13 @@ export const Route = createFileRoute('/$slug')({
   component: BookingWizardPage,
 });
 
-const STEP_TITLES = ['Elige un servicio', 'Elige día y hora', '¿Con quién?', 'Tus datos'] as const;
+const STEP_TITLES = [
+  'Elige un servicio',
+  'Elige el día',
+  'Elige profesional',
+  'Elige la hora',
+  'Tus datos',
+] as const;
 
 function BookingWizardPage() {
   const { slug } = Route.useParams();
@@ -37,6 +43,7 @@ function BookingWizardPage() {
   const [step, setStep] = useState(0);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [stylistId, setStylistId] = useState<string | null>(null);
+  const [stylistChosen, setStylistChosen] = useState(false);
   const [date, setDate] = useState(todayDateString());
   const [time, setTime] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState('');
@@ -121,11 +128,18 @@ function BookingWizardPage() {
         return;
       }
       if (err.status === 409 && err.message !== 'too_many_active') {
-        toast.error(tx('Esta hora ya no está disponible'));
-        setTime(null);
-        setStylistId(null);
-        setStep(1);
-        availabilityQuery.refetch();
+        if (err.message === 'stylist_daily_limit') {
+          toast.error(tx('Has alcanzado el límite diario con este profesional'));
+          setTime(null);
+          setStylistId(null);
+          setStylistChosen(false);
+          setStep(2);
+        } else {
+          toast.error(tx('Esta hora ya no está disponible'));
+          setTime(null);
+          setStep(3);
+          availabilityQuery.refetch();
+        }
       } else if (err.status === 401) {
         // session expired between login and confirm → show the login prompt again
         setAuthed(false);
@@ -159,22 +173,28 @@ function BookingWizardPage() {
   const service = services.find((s) => s.id === serviceId) ?? null;
   const openWeekdays = new Set(openingHours.map((h) => h.weekday));
   const closedDates = new Set(salonQuery.data.closedDates ?? []);
-  const selectedSlot = availabilityQuery.data?.slots.find((s) => s.time === time) ?? null;
-  const availableStylists = selectedSlot
-    ? stylists.filter((s) => selectedSlot.stylistIds.includes(s.id))
-    : [];
+  const slots = availabilityQuery.data?.slots ?? [];
+  const availableStylistIds = new Set(slots.flatMap((slot) => slot.stylistIds));
+  const availableStylists = stylists.filter((stylist) => availableStylistIds.has(stylist.id));
+  const availableTimes = stylistId
+    ? slots.filter((slot) => slot.stylistIds.includes(stylistId))
+    : slots;
 
   const canContinue =
     step === 0
       ? Boolean(serviceId)
       : step === 1
-        ? Boolean(time)
+        ? slots.length > 0
         : step === 2
-          ? true
-          : Boolean(authed) && customerName.trim().length >= 2 && customerPhone.trim().length >= 6;
+          ? stylistChosen
+          : step === 3
+            ? Boolean(time)
+            : Boolean(authed) &&
+              customerName.trim().length >= 2 &&
+              customerPhone.trim().length >= 6;
 
   function next() {
-    if (step === 3) {
+    if (step === 4) {
       bookMutation.mutate();
     } else {
       setStep(step + 1);
@@ -246,7 +266,7 @@ function BookingWizardPage() {
           </div>
         </div>
         <h2 className="mt-3 font-display text-xl font-bold tracking-tight">
-          {step === 3 && authed === false
+          {step === 4 && authed === false
             ? t('Inicia sesión para confirmar')
             : t(STEP_TITLES[step] ?? '')}
         </h2>
@@ -270,6 +290,8 @@ function BookingWizardPage() {
                     onClick={() => {
                       setServiceId(s.id);
                       setTime(null);
+                      setStylistId(null);
+                      setStylistChosen(false);
                     }}
                     className={cn(
                       'flex w-full items-center justify-between rounded-card border p-4 text-left transition-all',
@@ -306,6 +328,7 @@ function BookingWizardPage() {
                         setDate(d);
                         setTime(null);
                         setStylistId(null);
+                        setStylistChosen(false);
                       }}
                       className={cn(
                         'flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-2xl border py-2.5 transition-colors',
@@ -326,35 +349,40 @@ function BookingWizardPage() {
                 })}
               </div>
 
+              <label className="flex items-center justify-between rounded-xl border border-hairline bg-surface px-3 py-2 text-sm text-muted">
+                <span>{t('Otra fecha')}</span>
+                <input
+                  type="date"
+                  min={todayDateString()}
+                  max={addDays(todayDateString(), 60)}
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setTime(null);
+                    setStylistId(null);
+                    setStylistChosen(false);
+                  }}
+                  className="bg-transparent text-[16px] font-semibold text-ink outline-none"
+                />
+              </label>
+
               {availabilityQuery.isLoading ? (
                 <div className="flex justify-center py-10">
                   <Spinner />
                 </div>
-              ) : (availabilityQuery.data?.slots.length ?? 0) === 0 ? (
+              ) : slots.length === 0 ? (
                 <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
                   {t('No hay horas disponibles')}
                 </p>
               ) : (
-                <div className="grid grid-cols-4 gap-2">
-                  {availabilityQuery.data?.slots.map((slot) => (
-                    <button
-                      key={slot.time}
-                      type="button"
-                      onClick={() => {
-                        setTime(slot.time);
-                        setStylistId(null);
-                      }}
-                      className={cn(
-                        'min-h-11 rounded-full border text-sm font-bold tabular-nums transition-colors',
-                        time === slot.time
-                          ? 'border-lime bg-lime text-on-lime'
-                          : 'border-hairline bg-surface hover:border-ink',
+                <p className="rounded-card border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-ink">
+                  {availableStylists.length === 1
+                    ? t('1 profesional tiene huecos este día')
+                    : t('{n} profesionales tienen huecos este día').replace(
+                        '{n}',
+                        String(availableStylists.length),
                       )}
-                    >
-                      {slot.time}
-                    </button>
-                  ))}
-                </div>
+                </p>
               )}
             </div>
           ) : step === 2 ? (
@@ -362,24 +390,56 @@ function BookingWizardPage() {
               {availableStylists.length > 1 ? (
                 <li>
                   <StylistOption
-                    selected={stylistId === null}
+                    selected={stylistChosen && stylistId === null}
                     name={t('Cualquiera')}
                     initial="✦"
-                    onClick={() => setStylistId(null)}
+                    onClick={() => {
+                      setStylistId(null);
+                      setStylistChosen(true);
+                      setTime(null);
+                    }}
                   />
                 </li>
               ) : null}
               {availableStylists.map((s) => (
                 <li key={s.id}>
                   <StylistOption
-                    selected={stylistId === s.id || availableStylists.length === 1}
+                    selected={stylistId === s.id}
                     name={s.name}
                     initial={s.name.charAt(0).toUpperCase()}
-                    onClick={() => setStylistId(s.id)}
+                    onClick={() => {
+                      setStylistId(s.id);
+                      setStylistChosen(true);
+                      setTime(null);
+                    }}
                   />
                 </li>
               ))}
             </ul>
+          ) : step === 3 ? (
+            availableTimes.length === 0 ? (
+              <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
+                {t('No hay horas disponibles')}
+              </p>
+            ) : (
+              <div className="grid grid-cols-4 gap-2">
+                {availableTimes.map((slot) => (
+                  <button
+                    key={slot.time}
+                    type="button"
+                    onClick={() => setTime(slot.time)}
+                    className={cn(
+                      'min-h-11 rounded-full border text-sm font-bold tabular-nums transition-colors',
+                      time === slot.time
+                        ? 'border-lime bg-lime text-on-lime'
+                        : 'border-hairline bg-surface hover:border-ink',
+                    )}
+                  >
+                    {slot.time}
+                  </button>
+                ))}
+              </div>
+            )
           ) : authed === null ? (
             <div className="flex justify-center py-10">
               <Spinner />
@@ -465,7 +525,7 @@ function BookingWizardPage() {
             onClick={next}
             className="w-full"
           >
-            {step === 3 ? (
+            {step === 4 ? (
               bookMutation.isPending ? (
                 t('Reservando…')
               ) : (

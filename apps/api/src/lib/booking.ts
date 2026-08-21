@@ -26,7 +26,7 @@ import {
   utcToLocalDateString,
   utcToLocalMinutes,
 } from '@korttes/shared';
-import { and, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm';
 
 export interface Slot {
   /** "HH:mm" local salon time. */
@@ -183,6 +183,20 @@ function minStartForToday(salon: Salon, dateStr: string): number | undefined {
   return utcToLocalMinutes(now, salon.timezone) + BOOKING_LEAD_TIME_MINUTES;
 }
 
+function isWithinStylistAdvanceWindow(
+  stylist: Stylist,
+  dateStr: string,
+  timezone: string,
+): boolean {
+  if (stylist.bookingAdvanceDays == null) return true;
+  const today = utcToLocalDateString(new Date(), timezone);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const daysAhead = Math.round(
+    (Date.parse(`${dateStr}T00:00:00.000Z`) - Date.parse(`${today}T00:00:00.000Z`)) / dayMs,
+  );
+  return daysAhead <= stylist.bookingAdvanceDays;
+}
+
 /**
  * Computes the bookable slots for a salon/service/date. With `stylistId` the
  * result covers only that stylist; otherwise it is the per-time union of all
@@ -220,6 +234,7 @@ export async function getDayAvailability(
 
   const byTime = new Map<number, string[]>();
   for (const stylist of candidates) {
+    if (!isWithinStylistAdvanceWindow(stylist, dateStr, salon.timezone)) continue;
     // Effective hours: a stylist's own schedule overrides the salon's; a stylist
     // with a custom schedule but no row for this weekday simply doesn't work it.
     let hours = salonHours;
@@ -253,6 +268,12 @@ export async function getDayAvailability(
 export class SlotTakenError extends Error {
   constructor() {
     super('slot_taken');
+  }
+}
+
+export class CustomerDailyLimitError extends Error {
+  constructor() {
+    super('stylist_daily_limit');
   }
 }
 
@@ -314,7 +335,28 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
     candidateIds = [...candidateIds].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0));
   }
 
+  let dailyLimitHit = false;
+  const { from, to } = dayUtcRange(dateStr, salon.timezone);
   for (const candidateId of candidateIds) {
+    const candidate = await db.query.stylists.findFirst({ where: eq(stylists.id, candidateId) });
+    if (args.customerId && candidate?.maxCustomerBookingsPerDay != null) {
+      const [aggregate] = await db
+        .select({ total: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.customerId, args.customerId),
+            eq(bookings.stylistId, candidateId),
+            eq(bookings.status, 'confirmed'),
+            gte(bookings.startsAt, from),
+            lt(bookings.startsAt, to),
+          ),
+        );
+      if ((aggregate?.total ?? 0) >= candidate.maxCustomerBookingsPerDay) {
+        dailyLimitHit = true;
+        continue;
+      }
+    }
     try {
       const [created] = await db
         .insert(bookings)
@@ -338,6 +380,7 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
       throw err;
     }
   }
+  if (dailyLimitHit) throw new CustomerDailyLimitError();
   throw new SlotTakenError();
 }
 

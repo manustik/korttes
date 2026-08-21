@@ -23,6 +23,8 @@ interface Detail {
     id: string;
     startsAt: string;
     status: 'confirmed' | 'cancelled' | 'no_show';
+    cancellationReason: string | null;
+    cancelledBy: 'customer' | 'salon' | 'system' | null;
     serviceName: string;
     stylistName: string;
     priceCents: number;
@@ -128,7 +130,10 @@ function ClientDetailPage() {
           <div className="flex items-baseline justify-between">
             <p className="text-[15px] font-medium">{t('Fidelidad')}</p>
             <p className="text-sm tabular-nums text-muted">
-              {Math.min(d.loyalty.visits - d.loyalty.redeemed * d.loyalty.threshold, d.loyalty.threshold)}
+              {Math.min(
+                d.loyalty.visits - d.loyalty.redeemed * d.loyalty.threshold,
+                d.loyalty.threshold,
+              )}
               /{d.loyalty.threshold}
             </p>
           </div>
@@ -203,6 +208,11 @@ function ClientDetailPage() {
                 <p className="truncate text-sm text-muted">
                   {b.serviceName} · {b.stylistName}
                 </p>
+                {b.cancellationReason ? (
+                  <p className="mt-1 text-xs text-muted">
+                    {t('Motivo')}: {b.cancellationReason}
+                  </p>
+                ) : null}
               </div>
               <div className="shrink-0 text-right">
                 {b.status === 'cancelled' ? (

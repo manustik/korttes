@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
-import { CircleUserRound, Gift, LogOut, Star } from 'lucide-react';
+import { CalendarPlus, CircleUserRound, Gift, LogOut, MoveRight, Star, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
-import { meApi } from '@/lib/api';
+import { ApiError, meApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
@@ -18,16 +18,24 @@ interface CustomerBooking {
   startsAt: string;
   endsAt: string;
   status: 'confirmed' | 'cancelled' | 'no_show';
+  cancellationReason: string | null;
+  cancelledBy: 'customer' | 'salon' | 'system' | null;
+  cancelledAt: string | null;
+  modificationDeadline: string | null;
+  minCancellationHours: number | null;
+  canCancel: boolean;
+  canReschedule: boolean;
   reviewed?: boolean;
   salon: {
     name: string;
     slug: string;
     address: string | null;
+    phone: string | null;
     timezone: string;
     googleReviewUrl?: string | null;
   } | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
-  stylist: { name: string } | null;
+  stylist: { id: string; name: string } | null;
 }
 
 interface LoyaltyCard {
@@ -49,18 +57,76 @@ export const Route = createFileRoute('/mis-reservas')({
 });
 
 function formatDay(iso: string, timezone?: string): string {
-  return new Intl.DateTimeFormat(currentLocale(), {
+  const value = new Intl.DateTimeFormat(currentLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     ...(timezone ? { timeZone: timezone } : {}),
   }).format(new Date(iso));
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function icsEscape(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function icsDate(iso: string): string {
+  return new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+}
+
+async function addToCalendar(booking: CustomerBooking): Promise<void> {
+  const salon = booking.salon?.name ?? 'korttes';
+  const service = booking.service?.name ?? 'Cita';
+  const content = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//korttes//Reservas//ES',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${booking.id}@korttes.com`,
+    `DTSTAMP:${icsDate(new Date().toISOString())}`,
+    `DTSTART:${icsDate(booking.startsAt)}`,
+    `DTEND:${icsDate(booking.endsAt)}`,
+    `SUMMARY:${icsEscape(`${service} en ${salon}`)}`,
+    booking.salon?.address ? `LOCATION:${icsEscape(booking.salon.address)}` : null,
+    booking.stylist
+      ? `DESCRIPTION:${icsEscape(`Con ${booking.stylist.name} · Reserva gestionada con korttes`)}`
+      : null,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+  const file = new File([content], 'cita-korttes.ics', { type: 'text/calendar;charset=utf-8' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: `${service} · ${salon}` });
+      return;
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function MisReservasPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [cancelTarget, setCancelTarget] = useState<CustomerBooking | null>(null);
 
   const query = useQuery({
     queryKey: ['my-bookings'],
@@ -77,12 +143,23 @@ function MisReservasPage() {
   });
 
   const cancel = useMutation({
-    mutationFn: (id: string) => meApi(`/bookings/${id}/cancel`, { method: 'POST' }),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      meApi(`/bookings/${id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      setCancelTarget(null);
       toast.success(tx('Cita cancelada'));
     },
-    onError: () => toast.error(tx('No se ha podido guardar')),
+    onError: (error) => {
+      if (error instanceof ApiError && error.message === 'modification_window_closed') {
+        toast.error(tx('Ya ha pasado el límite para cancelar online'));
+      } else {
+        toast.error(tx('No se ha podido guardar'));
+      }
+    },
   });
 
   async function signOut() {
@@ -220,10 +297,8 @@ function MisReservasPage() {
                     <BookingCard
                       key={b.id}
                       booking={b}
-                      onCancel={() => {
-                        if (window.confirm(t('¿Seguro que quieres cancelar la cita?')))
-                          cancel.mutate(b.id);
-                      }}
+                      onCancel={() => setCancelTarget(b)}
+                      onCalendar={() => addToCalendar(b)}
                     />
                   ))}
                 </div>
@@ -245,11 +320,27 @@ function MisReservasPage() {
           </div>
         )}
       </section>
+      {cancelTarget ? (
+        <CancelBookingSheet
+          booking={cancelTarget}
+          pending={cancel.isPending}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={(reason) => cancel.mutate({ id: cancelTarget.id, reason })}
+        />
+      ) : null}
     </main>
   );
 }
 
-function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel?: () => void }) {
+function BookingCard({
+  booking,
+  onCancel,
+  onCalendar,
+}: {
+  booking: CustomerBooking;
+  onCancel?: () => void;
+  onCalendar?: () => void;
+}) {
   const { t } = useI18n();
   const tz = booking.salon?.timezone;
   const cancelled = booking.status === 'cancelled';
@@ -274,9 +365,9 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <p className={`text-[15px] ${inactive ? 'text-muted line-through' : 'text-ink'}`}>
-          <span className="capitalize">{formatDay(booking.startsAt, tz)}</span>
+          <span>{formatDay(booking.startsAt, tz)}</span>
           {' · '}
           {formatTime(booking.startsAt, tz)}
         </p>
@@ -284,16 +375,148 @@ function BookingCard({ booking, onCancel }: { booking: CustomerBooking; onCancel
           <span className="text-sm font-medium text-coral">{t('Cancelada')}</span>
         ) : noShow ? (
           <span className="text-sm font-medium text-coral">{t('Ausencia')}</span>
-        ) : onCancel ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
-          >
-            {t('Cancelar la reserva')}
-          </button>
         ) : null}
       </div>
+
+      {onCancel || onCalendar ? (
+        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-hairline bg-paper">
+          {booking.canReschedule ? (
+            <Link
+              to="/mis-reservas/$id/mover"
+              params={{ id: booking.id }}
+              className="col-span-2 flex min-h-12 items-center justify-between border-b border-hairline bg-lime/20 px-3 text-sm font-bold text-ink"
+            >
+              <span className="flex items-center gap-2">
+                <MoveRight className="size-4" />
+                {t('Mover cita')}
+              </span>
+              <span className="font-normal text-muted">{t('Elige otro hueco')}</span>
+            </Link>
+          ) : null}
+          {onCalendar ? (
+            <button
+              type="button"
+              onClick={onCalendar}
+              className="flex min-h-11 items-center justify-center gap-1.5 border-r border-hairline px-2 text-xs font-semibold text-ink"
+            >
+              <CalendarPlus className="size-4" />
+              {t('Calendario')}
+            </button>
+          ) : null}
+          {onCancel && booking.canCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="flex min-h-11 items-center justify-center px-2 text-xs font-semibold text-coral"
+            >
+              {t('Cancelar')}
+            </button>
+          ) : booking.salon?.phone ? (
+            <a
+              href={`tel:${booking.salon.phone}`}
+              className="flex min-h-11 items-center justify-center px-2 text-xs font-semibold text-ink"
+            >
+              {t('Contactar')}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+      {onCancel && !booking.canCancel ? (
+        <p className="mt-2 text-xs leading-relaxed text-muted">
+          {t('El plazo de cambios online ha terminado. Contacta con el negocio.')}
+        </p>
+      ) : null}
+      {booking.cancellationReason ? (
+        <p className="mt-2 text-xs text-muted">
+          {t('Motivo')}: {booking.cancellationReason}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const CANCELLATION_REASONS = [
+  'Me ha surgido un imprevisto',
+  'Quiero cambiar la fecha',
+  'Ya no necesito el servicio',
+  'Otro motivo',
+] as const;
+
+function CancelBookingSheet({
+  booking,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  booking: CustomerBooking;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const { t } = useI18n();
+  const [reason, setReason] = useState<string>('');
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-ink/55 px-3 pt-16 backdrop-blur-sm">
+      <button
+        type="button"
+        aria-label={t('Cerrar')}
+        onClick={onClose}
+        className="absolute inset-0 cursor-default"
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-title"
+        className="safe-bottom relative mx-auto w-full max-w-md rounded-t-[28px] bg-paper px-5 pt-5 pb-5 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-coral">
+              {t('Cancelar cita')}
+            </p>
+            <h2 id="cancel-title" className="mt-1 font-display text-2xl font-bold leading-tight">
+              {booking.salon?.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('Cerrar')}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          <span>{formatDay(booking.startsAt, booking.salon?.timezone)}</span>
+          {' · '}
+          {formatTime(booking.startsAt, booking.salon?.timezone)}
+        </p>
+        <p className="mt-5 text-[15px] font-semibold">{t('¿Por qué cancelas?')}</p>
+        <div className="mt-2 flex flex-col gap-2">
+          {CANCELLATION_REASONS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setReason(item)}
+              className={`min-h-11 rounded-xl border px-3 text-left text-[15px] transition-colors ${
+                reason === item ? 'border-ink bg-ink text-paper' : 'border-hairline bg-surface'
+              }`}
+            >
+              {t(item)}
+            </button>
+          ))}
+        </div>
+        <Button
+          size="lg"
+          variant="danger"
+          disabled={!reason || pending}
+          onClick={() => onConfirm(reason)}
+          className="mt-5 w-full"
+        >
+          {pending ? t('Cancelando…') : t('Confirmar cancelación')}
+        </Button>
+      </section>
     </div>
   );
 }

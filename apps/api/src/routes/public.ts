@@ -19,7 +19,13 @@ import {
 import { and, asc, count, eq, gte } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
+import {
+  CustomerDailyLimitError,
+  createBooking,
+  getDayAvailability,
+  SlotTakenError,
+} from '../lib/booking.js';
+import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { assertRateLimit } from '../middleware/rate-limit.js';
@@ -201,7 +207,7 @@ export const publicRoutes = new Hono()
           const stylist = await db.query.stylists.findFirst({
             where: eq(stylists.id, booking.stylistId),
           });
-          if (stylist?.workerId) {
+          if (stylist?.workerId && stylist.notifyNewBooking) {
             const worker = await db.query.workers.findFirst({
               where: eq(workers.id, stylist.workerId),
             });
@@ -231,6 +237,9 @@ export const publicRoutes = new Hono()
     } catch (err) {
       if (err instanceof SlotTakenError) {
         throw new HTTPException(409, { message: 'slot_taken' });
+      }
+      if (err instanceof CustomerDailyLimitError) {
+        throw new HTTPException(409, { message: 'stylist_daily_limit' });
       }
       throw err;
     }
@@ -279,18 +288,38 @@ export const publicRoutes = new Hono()
       where: eq(bookings.cancelToken, c.req.param('token')),
     });
     if (!row) throw new HTTPException(404, { message: 'Booking not found' });
-    if (row.status === 'cancelled') return c.json({ status: 'cancelled' });
-    if (row.startsAt.getTime() < Date.now()) {
-      throw new HTTPException(400, { message: 'Booking already started' });
+    const authUser = await authUserFromHeader(c.req.header('authorization'));
+    if (!authUser) throw new HTTPException(401, { message: 'login_required' });
+    const customer = await ensureCustomer(authUser.id, { email: authUser.email ?? null });
+    if (!row.customerId || row.customerId !== customer.id) {
+      throw new HTTPException(404, { message: 'Booking not found' });
     }
-    await db
+    if (row.status === 'cancelled') return c.json({ status: 'cancelled' });
+    if (row.status !== 'confirmed') {
+      throw new HTTPException(409, { message: 'booking_not_confirmed' });
+    }
+    const [salon, stylist] = await Promise.all([
+      db.query.salons.findFirst({ where: eq(salons.id, row.salonId) }),
+      db.query.stylists.findFirst({ where: eq(stylists.id, row.stylistId) }),
+    ]);
+    if (!salon || !stylist) {
+      throw new HTTPException(404, { message: 'Booking context not found' });
+    }
+    if (!customerModificationPolicy(salon, stylist, row.startsAt).allowed) {
+      throw new HTTPException(409, { message: 'modification_window_closed' });
+    }
+    const [cancelled] = await db
       .update(bookings)
       .set({
         status: 'cancelled',
+        cancelledBy: 'customer',
+        cancelledAt: new Date(),
         reminderStatus: 'cancelled',
         reminderClaimedAt: null,
         reminderNextAttemptAt: null,
       })
-      .where(eq(bookings.id, row.id));
+      .where(and(eq(bookings.id, row.id), eq(bookings.status, 'confirmed')))
+      .returning({ id: bookings.id });
+    if (!cancelled) throw new HTTPException(409, { message: 'booking_not_confirmed' });
     return c.json({ status: 'cancelled' });
   });

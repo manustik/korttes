@@ -13,6 +13,8 @@ interface Protection {
   maxNoShows: number | null;
   maxActiveBookings: number | null;
   allowSameDay: boolean;
+  minCancellationHours: number;
+  allowCustomerReschedule: boolean;
   sanctionMessage: string | null;
 }
 interface Block {
@@ -45,6 +47,8 @@ function ProtectionPage() {
   const [maxNoShows, setMaxNoShows] = useState('');
   const [maxActive, setMaxActive] = useState('');
   const [allowSameDay, setAllowSameDay] = useState(true);
+  const [minCancellationHours, setMinCancellationHours] = useState('2');
+  const [allowCustomerReschedule, setAllowCustomerReschedule] = useState(true);
   const [sanctionMessage, setSanctionMessage] = useState('');
 
   useEffect(() => {
@@ -53,6 +57,8 @@ function ProtectionPage() {
       setMaxNoShows(p.maxNoShows?.toString() ?? '');
       setMaxActive(p.maxActiveBookings?.toString() ?? '');
       setAllowSameDay(p.allowSameDay);
+      setMinCancellationHours(String(p.minCancellationHours));
+      setAllowCustomerReschedule(p.allowCustomerReschedule);
       setSanctionMessage(p.sanctionMessage ?? '');
     }
   }, [query.data]);
@@ -65,6 +71,8 @@ function ProtectionPage() {
           maxNoShows: maxNoShows ? Number(maxNoShows) : null,
           maxActiveBookings: maxActive ? Number(maxActive) : null,
           allowSameDay,
+          minCancellationHours: Number(minCancellationHours || 0),
+          allowCustomerReschedule,
           sanctionMessage: sanctionMessage.trim() || null,
         }),
       }),
@@ -119,6 +127,36 @@ function ProtectionPage() {
         <div className="flex items-center justify-between rounded-card border border-hairline bg-surface p-4">
           <span className="text-[15px] font-medium">{t('Permitir reservas el mismo día')}</span>
           <Toggle on={allowSameDay} onClick={() => setAllowSameDay((v) => !v)} />
+        </div>
+
+        <div className="rounded-card border border-hairline bg-surface p-4">
+          <p className="text-[15px] font-medium">{t('Antelación mínima para cancelar')}</p>
+          <p className="mb-3 text-sm text-muted">
+            {t('Pasado este límite, el cliente deberá contactar directamente con el negocio.')}
+          </p>
+          <div className="flex items-center gap-3">
+            <input
+              value={minCancellationHours}
+              onChange={(e) => setMinCancellationHours(e.target.value.replace(/\D/g, ''))}
+              inputMode="numeric"
+              aria-label={t('Horas de antelación')}
+              className={`${inputCls} max-w-24`}
+            />
+            <span className="text-[15px] text-muted">{t('horas antes')}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-card border border-hairline bg-surface p-4">
+          <div>
+            <p className="text-[15px] font-medium">{t('Permitir que el cliente mueva su cita')}</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {t('Solo podrá elegir un hueco disponible antes del límite de cancelación.')}
+            </p>
+          </div>
+          <Toggle
+            on={allowCustomerReschedule}
+            onClick={() => setAllowCustomerReschedule((value) => !value)}
+          />
         </div>
 
         <div>

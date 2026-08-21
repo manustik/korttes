@@ -670,6 +670,8 @@ app.post('/bookings/:id/cancel', async (c) => {
     .update(bookings)
     .set({
       status: 'cancelled',
+      cancelledBy: 'salon',
+      cancelledAt: new Date(),
       reminderStatus: 'cancelled',
       reminderClaimedAt: null,
       reminderNextAttemptAt: null,
@@ -892,6 +894,8 @@ const protectionSchema = z.object({
   maxNoShows: z.number().int().min(1).nullable(),
   maxActiveBookings: z.number().int().min(1).nullable(),
   allowSameDay: z.boolean(),
+  minCancellationHours: z.number().int().min(0).max(168),
+  allowCustomerReschedule: z.boolean(),
   sanctionMessage: z.string().max(280).nullable(),
 });
 
@@ -901,6 +905,8 @@ app.get('/protection', (c) => {
     maxNoShows: s.maxNoShows,
     maxActiveBookings: s.maxActiveBookings,
     allowSameDay: s.allowSameDay,
+    minCancellationHours: s.minCancellationHours,
+    allowCustomerReschedule: s.allowCustomerReschedule,
     sanctionMessage: s.sanctionMessage,
   });
 });
@@ -1055,6 +1061,8 @@ app.get('/customers/:customerId', async (c) => {
       id: bookings.id,
       startsAt: bookings.startsAt,
       status: bookings.status,
+      cancellationReason: bookings.cancellationReason,
+      cancelledBy: bookings.cancelledBy,
       serviceName: services.name,
       stylistName: stylists.name,
       priceCents: services.priceCents,

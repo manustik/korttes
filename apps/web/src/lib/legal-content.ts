@@ -1,6 +1,4 @@
-// Legal documents for korttes, a personal project operated from Andorra.
-// Castellano-first with a Catalan translation. DRAFT — the owner's legal name,
-// tax identifier and address must be completed and reviewed before launch.
+// Legal documents for korttes. Castellano-first with a Catalan translation.
 
 export type LegalSection = { h: string; p: string[] };
 export type LegalDoc = { title: string; updated: string; intro?: string; sections: LegalSection[] };
@@ -14,10 +12,10 @@ export const LEGAL_SLUGS: Record<string, LegalKey> = {
 };
 
 const UPDATED = '2026-08-21';
-const OWNER = 'el titular particular de korttes';
+const OWNER = 'Titular del servicio, empresario individual';
 const OWNER_LONG =
-  'el titular particular de korttes [nombre legal, identificador fiscal y domicilio pendientes de completar], residente en Andorra';
-const CONTACT = 'legal@korttes.com';
+  'Titular del servicio, empresario individual con domicilio profesional en Dirección profesional';
+const CONTACT = 'contacto@korttes.com';
 
 export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
   privacy: {
@@ -70,7 +68,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
             'Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ' +
               CONTACT +
               '.',
-            'Si resides en Andorra, puedes reclamar ante la Agència Andorrana de Protecció de Dades (APDA). Si resides en España, ante la Agencia Española de Protección de Datos (AEPD).',
+            'Puedes presentar una reclamación ante la Agencia Española de Protección de Datos (AEPD).',
           ],
         },
         {
@@ -119,7 +117,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '4. Encarregats del tractament',
           p: [
-            'Per prestar el servei fem servir Hetzner (infraestructura de l’aplicació) i Supabase (base de dades, autenticació i emmagatzematge). La passarel·la de pagament s’identificarà aquí abans d’activar els cobraments reals.',
+            'Per prestar el servei fem servir Hetzner (infraestructura de l’aplicació), Supabase (base de dades, autenticació i emmagatzematge) i Stripe (processament de pagaments i facturació).',
             'Aquests proveïdors poden allotjar dades a la Unió Europea. No venem les teves dades a tercers.',
           ],
         },
@@ -136,7 +134,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
             'Pots exercir els drets d’accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a ' +
               CONTACT +
               '.',
-            'Si resideixes a Andorra, pots reclamar davant l’Agència Andorrana de Protecció de Dades (APDA). Si resideixes a Espanya, davant l’Agència Espanyola de Protecció de Dades (AEPD).',
+            'Pots presentar una reclamació davant l’Agència Espanyola de Protecció de Dades (AEPD).',
           ],
         },
         {
@@ -209,7 +207,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '8. Ley aplicable',
           p: [
-            'Estas condiciones se rigen por la legislación del Principado de Andorra y se someten a sus tribunales, salvo que una norma imperativa de protección al consumidor disponga otra cosa.',
+            'Estas condiciones se rigen por la legislación española y se someten a los tribunales que resulten competentes, sin perjuicio de las normas imperativas de protección de consumidores y usuarios.',
             `Para cualquier consulta: ${CONTACT}.`,
           ],
         },
@@ -269,7 +267,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '8. Llei aplicable',
           p: [
-            'Aquestes condicions es regeixen per la legislació del Principat d’Andorra i se sotmeten als seus tribunals, llevat que una norma imperativa de protecció al consumidor disposi una altra cosa.',
+            'Aquestes condicions es regeixen per la legislació espanyola i se sotmeten als tribunals que siguin competents, sens perjudici de les normes imperatives de protecció de consumidors i usuaris.',
             `Per a qualsevol consulta: ${CONTACT}.`,
           ],
         },
@@ -308,7 +306,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         },
         {
           h: '5. Legislación aplicable',
-          p: ['Este aviso legal se rige por la legislación del Principado de Andorra.'],
+          p: ['Este aviso legal se rige por la legislación española.'],
         },
       ],
     },
@@ -343,7 +341,7 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         },
         {
           h: '5. Legislació aplicable',
-          p: ['Aquest avís legal es regeix per la legislació del Principat d’Andorra.'],
+          p: ['Aquest avís legal es regeix per la legislació espanyola.'],
         },
       ],
     },

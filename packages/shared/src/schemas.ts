@@ -150,8 +150,8 @@ export const createBookingSchema = z.object({
   time: timeSchema,
   customerName: z.string().trim().min(2).max(80),
   customerPhone: z.string().trim().min(6).max(32),
-  // Clients don't register: the booking only needs name + phone. The cancel
-  // link is delivered by SMS. Email is optional (kept for future use).
+  // The authenticated customer profile is backfilled from these contact fields
+  // on the first booking. Email comes from Auth when available.
   customerEmail: z.string().trim().email().max(120).optional().nullable(),
   lang: z.enum(['ca', 'es']).optional(),
 });

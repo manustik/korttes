@@ -22,6 +22,7 @@ import { HTTPException } from 'hono/http-exception';
 import { createBooking, getDayAvailability, SlotTakenError } from '../lib/booking.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
 import { formatWhen, sendPush } from '../lib/push.js';
+import { assertRateLimit } from '../middleware/rate-limit.js';
 
 async function getSalonBySlug(slug: string) {
   const db = getDb();
@@ -130,6 +131,12 @@ export const publicRoutes = new Hono()
     if (!authUser) {
       throw new HTTPException(401, { message: 'login_required' });
     }
+    assertRateLimit({
+      name: 'create-booking-user',
+      key: `${salon.id}:${authUser.id}`,
+      limit: 5,
+      windowMs: 10 * 60 * 1000,
+    });
     const customer = await ensureCustomer(authUser.id, {
       email: authUser.email ?? body.customerEmail ?? null,
       name: body.customerName,
@@ -176,7 +183,7 @@ export const publicRoutes = new Hono()
         customerName: body.customerName,
         customerPhone: body.customerPhone,
         customerEmail: body.customerEmail ?? null,
-        customerLang: body.lang ?? 'ca',
+        customerLang: body.lang ?? 'es',
         customerId,
       });
 

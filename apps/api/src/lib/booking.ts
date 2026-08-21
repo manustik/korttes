@@ -7,11 +7,11 @@ import {
   type Salon,
   type Service,
   type Stylist,
-  type TimeBlock,
   salonClosures,
   serviceStylists,
   stylistHours,
   stylists,
+  type TimeBlock,
   timeBlocks,
 } from '@korttes/db';
 import {
@@ -26,7 +26,7 @@ import {
   utcToLocalDateString,
   utcToLocalMinutes,
 } from '@korttes/shared';
-import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm';
 
 export interface Slot {
   /** "HH:mm" local salon time. */
@@ -46,6 +46,7 @@ async function loadDayContext(
   dateStr: string,
   stylistId?: string,
   allowedStylistIds?: Set<string> | null,
+  excludeBookingId?: string,
 ) {
   const db = getDb();
   const weekday = localWeekday(dateStr);
@@ -71,6 +72,7 @@ async function loadDayContext(
         where: and(
           eq(bookings.salonId, salon.id),
           eq(bookings.status, 'confirmed'),
+          excludeBookingId ? ne(bookings.id, excludeBookingId) : undefined,
           inArray(
             bookings.stylistId,
             candidates.map((s) => s.id),
@@ -191,6 +193,7 @@ export async function getDayAvailability(
   service: Service,
   dateStr: string,
   stylistId?: string,
+  options?: { excludeBookingId?: string },
 ): Promise<Slot[]> {
   if (await isClosedDate(salon.id, dateStr)) return [];
   const allowed = await serviceStylistSet(service.id);
@@ -199,6 +202,7 @@ export async function getDayAvailability(
     dateStr,
     stylistId,
     allowed,
+    options?.excludeBookingId,
   );
   if (!hoursRow || candidates.length === 0) return [];
 
@@ -277,7 +281,7 @@ export interface CreateBookingArgs {
   customerPhone: string;
   customerEmail: string | null;
   customerLang: 'ca' | 'es';
-  /** Set when the booking is made by a logged-in customer; guests stay null. */
+  /** Set for customer bookings; owner-created phone/walk-in bookings stay null. */
   customerId?: string | null;
 }
 

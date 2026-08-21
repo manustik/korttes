@@ -113,9 +113,9 @@ export const salons = pgTable('salons', {
   rebookIntervalWeeks: integer('rebook_interval_weeks'),
   // ── Protection (anti-abuse) ─────────────────────────────────────────────────
   /** After this many no-shows the customer is auto-blocked from booking (null = off). */
-  maxNoShows: integer('max_no_shows'),
+  maxNoShows: integer('max_no_shows').default(3),
   /** Max upcoming bookings a customer may hold at once (null = unlimited). */
-  maxActiveBookings: integer('max_active_bookings'),
+  maxActiveBookings: integer('max_active_bookings').default(3),
   /** Whether customers can book for the current day. */
   allowSameDay: boolean('allow_same_day').notNull().default(true),
   /** Optional message shown to blocked/sanctioned customers. */
@@ -426,7 +426,7 @@ export const bookings = pgTable(
     customerPhone: text('customer_phone').notNull(),
     customerEmail: text('customer_email'),
     /** Language the customer used while booking; drives notification copy. */
-    customerLang: text('customer_lang').notNull().default('ca'),
+    customerLang: text('customer_lang').notNull().default('es'),
     /** Set when the 24h reminder has been sent (idempotency guard). */
     reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
     /** Optional account link; guests keep it null. Claimed via cancelToken. */
@@ -440,6 +440,7 @@ export const bookings = pgTable(
   (t) => [
     index('bookings_salon_starts_idx').on(t.salonId, t.startsAt),
     index('bookings_stylist_starts_idx').on(t.stylistId, t.startsAt),
+    index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
   ],
 );
 

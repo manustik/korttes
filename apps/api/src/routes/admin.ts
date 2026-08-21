@@ -33,16 +33,38 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, sql } from 
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createBooking, pgErrorCode, SlotTakenError } from '../lib/booking.js';
+import { createBooking, getDayAvailability, pgErrorCode, SlotTakenError } from '../lib/booking.js';
+import { hasImageSignature, logoExtension } from '../lib/images.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { generateUid } from '../lib/worker.js';
-import { requireAuth, requireSalon, type SalonVariables } from '../middleware/auth.js';
+import {
+  requireActiveSubscription,
+  requireAuth,
+  requireSalon,
+  type SalonVariables,
+} from '../middleware/auth.js';
 
 function isUniqueViolation(err: unknown): boolean {
   return pgErrorCode(err) === '23505';
+}
+
+/** A salon may access CRM data only for customers who have booked that salon. */
+async function findSalonCustomer(salonId: string, customerId: string) {
+  const [customer] = await getDb()
+    .select({
+      id: customers.id,
+      name: customers.name,
+      email: customers.email,
+      phone: customers.phone,
+    })
+    .from(customers)
+    .innerJoin(bookings, eq(bookings.customerId, customers.id))
+    .where(and(eq(customers.id, customerId), eq(bookings.salonId, salonId)))
+    .limit(1);
+  return customer ?? null;
 }
 
 const app = new Hono<{ Variables: SalonVariables }>();
@@ -59,7 +81,11 @@ app.post('/salon', zValidator('json', salonSchema), async (c) => {
   try {
     const [salon] = await db
       .insert(salons)
-      .values({ ...c.req.valid('json'), authUserId: c.get('authUserId'), acceptedTermsAt: new Date() })
+      .values({
+        ...c.req.valid('json'),
+        authUserId: c.get('authUserId'),
+        acceptedTermsAt: new Date(),
+      })
       .returning();
     return c.json({ salon }, 201);
   } catch (err) {
@@ -87,23 +113,20 @@ app.patch('/salon', zValidator('json', salonUpdateSchema), async (c) => {
 });
 
 // Logo upload → Supabase Storage (public bucket), then save the URL on the salon.
-const LOGO_TYPES: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/svg+xml': 'svg',
-};
-app.post('/logo', async (c) => {
+app.post('/logo', requireActiveSubscription, async (c) => {
   const body = await c.req.parseBody();
   const file = body.file;
   if (!(file instanceof File)) throw new HTTPException(400, { message: 'no_file' });
-  const ext = LOGO_TYPES[file.type];
+  const ext = logoExtension(file.type);
   if (!ext) throw new HTTPException(400, { message: 'bad_type' });
   if (file.size > 2 * 1024 * 1024) throw new HTTPException(400, { message: 'too_large' });
 
   const salon = c.get('salon');
   const path = `${salon.id}/logo-${Date.now()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (!hasImageSignature(buffer, file.type)) {
+    throw new HTTPException(400, { message: 'bad_image' });
+  }
   const storage = getSupabaseAdmin().storage.from('salon-logos');
   const { error } = await storage.upload(path, buffer, {
     contentType: file.type,
@@ -293,7 +316,7 @@ app.put(
     });
     if (!svc) throw new HTTPException(404, { message: 'Service not found' });
 
-    const requested = c.req.valid('json').stylistIds;
+    const requested = [...new Set(c.req.valid('json').stylistIds)];
     const valid = requested.length
       ? await db
           .select({ id: stylists.id })
@@ -301,6 +324,9 @@ app.put(
           .where(and(eq(stylists.salonId, salonId), inArray(stylists.id, requested)))
       : [];
     const validIds = valid.map((v) => v.id);
+    if (validIds.length !== requested.length) {
+      throw new HTTPException(400, { message: 'invalid_stylist' });
+    }
 
     await db.transaction(async (tx) => {
       await tx.delete(serviceStylists).where(eq(serviceStylists.serviceId, serviceId));
@@ -351,6 +377,10 @@ app.delete('/services/:id', async (c) => {
   await db.delete(services).where(eq(services.id, id));
   return c.json({ deleted: true, deactivated: false });
 });
+
+// Everything below is an operational paid capability. Keeping this guard in
+// the API prevents bypassing the web panel's subscription redirect.
+app.use('*', requireActiveSubscription);
 
 app.get('/bookings', zValidator('query', z.object({ date: dateSchema })), async (c) => {
   const db = getDb();
@@ -435,6 +465,9 @@ app.post(
     const db = getDb();
     const salon = c.get('salon');
     const body = c.req.valid('json');
+    if (body.date < utcToLocalDateString(new Date(), salon.timezone)) {
+      throw new HTTPException(400, { message: 'date_in_past' });
+    }
     const service = await db.query.services.findFirst({
       where: and(eq(services.id, body.serviceId), eq(services.salonId, salon.id)),
     });
@@ -474,11 +507,35 @@ app.patch(
       where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salon.id)),
     });
     if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
+    if (existing.status !== 'confirmed') {
+      throw new HTTPException(409, { message: 'booking_not_confirmed' });
+    }
     const service = await db.query.services.findFirst({
-      where: eq(services.id, existing.serviceId),
+      where: and(eq(services.id, existing.serviceId), eq(services.salonId, salon.id)),
     });
     if (!service) throw new HTTPException(404, { message: 'Service not found' });
     const body = c.req.valid('json');
+    const stylist = await db.query.stylists.findFirst({
+      where: and(
+        eq(stylists.id, body.stylistId),
+        eq(stylists.salonId, salon.id),
+        eq(stylists.isActive, true),
+      ),
+    });
+    if (!stylist) throw new HTTPException(404, { message: 'Stylist not found' });
+    const today = utcToLocalDateString(new Date(), salon.timezone);
+    if (body.date < today) throw new HTTPException(400, { message: 'date_in_past' });
+
+    // Reuse the same source of truth as public booking. Excluding the current
+    // row lets a booking remain at its existing time while every other booking,
+    // closure, break, time block and service assignment is still enforced.
+    const slots = await getDayAvailability(salon, service, body.date, body.stylistId, {
+      excludeBookingId: existing.id,
+    });
+    if (!slots.some((slot) => slot.time === body.time)) {
+      throw new HTTPException(409, { message: 'slot_taken' });
+    }
+
     const [h, m] = body.time.split(':').map(Number);
     const startMin = (h ?? 0) * 60 + (m ?? 0);
     const startsAt = new Date(localToUtcIso(body.date, startMin, salon.timezone));
@@ -489,7 +546,7 @@ app.patch(
       const [updated] = await db
         .update(bookings)
         .set({ startsAt, endsAt, stylistId: body.stylistId })
-        .where(eq(bookings.id, existing.id))
+        .where(and(eq(bookings.id, existing.id), eq(bookings.salonId, salon.id)))
         .returning();
       return c.json({ booking: updated });
     } catch (err) {
@@ -518,7 +575,11 @@ app.get('/time-blocks', zValidator('query', z.object({ date: dateSchema })), asy
     .from(timeBlocks)
     .leftJoin(stylists, eq(timeBlocks.stylistId, stylists.id))
     .where(
-      and(eq(timeBlocks.salonId, salon.id), lt(timeBlocks.startsAt, to), gt(timeBlocks.endsAt, from)),
+      and(
+        eq(timeBlocks.salonId, salon.id),
+        lt(timeBlocks.startsAt, to),
+        gt(timeBlocks.endsAt, from),
+      ),
     )
     .orderBy(asc(timeBlocks.startsAt));
   return c.json({ blocks: rows });
@@ -540,6 +601,15 @@ app.post(
     const db = getDb();
     const salon = c.get('salon');
     const body = c.req.valid('json');
+    if (body.date < utcToLocalDateString(new Date(), salon.timezone)) {
+      throw new HTTPException(400, { message: 'date_in_past' });
+    }
+    if (body.stylistId) {
+      const stylist = await db.query.stylists.findFirst({
+        where: and(eq(stylists.id, body.stylistId), eq(stylists.salonId, salon.id)),
+      });
+      if (!stylist) throw new HTTPException(404, { message: 'Stylist not found' });
+    }
     const toMin = (t: string) => {
       const [h, m] = t.split(':').map(Number);
       return (h ?? 0) * 60 + (m ?? 0);
@@ -852,10 +922,12 @@ app.delete('/blocks/:customerId', async (c) => {
 
 app.post('/blocks', zValidator('json', z.object({ customerId: z.string().uuid() })), async (c) => {
   const db = getDb();
-  await db
-    .insert(salonBlocks)
-    .values({ salonId: c.get('salon').id, customerId: c.req.valid('json').customerId })
-    .onConflictDoNothing();
+  const salonId = c.get('salon').id;
+  const customerId = c.req.valid('json').customerId;
+  if (!(await findSalonCustomer(salonId, customerId))) {
+    throw new HTTPException(404, { message: 'Customer not found' });
+  }
+  await db.insert(salonBlocks).values({ salonId, customerId }).onConflictDoNothing();
   return c.json({ ok: true });
 });
 
@@ -951,7 +1023,7 @@ app.get('/customers/:customerId', async (c) => {
   const customerId = c.req.param('customerId');
   const now = Date.now();
 
-  const customer = await db.query.customers.findFirst({ where: eq(customers.id, customerId) });
+  const customer = await findSalonCustomer(salonId, customerId);
   if (!customer) throw new HTTPException(404, { message: 'Customer not found' });
 
   const history = await db
@@ -1030,6 +1102,9 @@ app.put(
     const salonId = c.get('salon').id;
     const customerId = c.req.param('customerId');
     const { note } = c.req.valid('json');
+    if (!(await findSalonCustomer(salonId, customerId))) {
+      throw new HTTPException(404, { message: 'Customer not found' });
+    }
     await db
       .insert(customerNotes)
       .values({ salonId, customerId, note, updatedAt: new Date() })
@@ -1044,7 +1119,11 @@ app.put(
 // ── Loyalty (opt-in stamp card; the salon sets the reward) ───────────────────
 app.get('/loyalty', (c) => {
   const s = c.get('salon');
-  return c.json({ enabled: s.loyaltyEnabled, threshold: s.loyaltyThreshold, reward: s.loyaltyReward });
+  return c.json({
+    enabled: s.loyaltyEnabled,
+    threshold: s.loyaltyThreshold,
+    reward: s.loyaltyReward,
+  });
 });
 
 app.put(
@@ -1081,6 +1160,9 @@ app.post('/customers/:customerId/redeem-loyalty', async (c) => {
     throw new HTTPException(400, { message: 'loyalty_off' });
   }
   const customerId = c.req.param('customerId');
+  if (!(await findSalonCustomer(salon.id, customerId))) {
+    throw new HTTPException(404, { message: 'Customer not found' });
+  }
   const status = await loyaltyStatus(salon.id, customerId, salon.loyaltyThreshold);
   if (status.rewardsAvailable < 1) throw new HTTPException(409, { message: 'no_reward' });
   await db.insert(loyaltyRedemptions).values({ salonId: salon.id, customerId });

@@ -56,6 +56,28 @@ export const requireSalon = createMiddleware<{ Variables: SalonVariables }>(asyn
   await next();
 });
 
+/** The database paid-through date is authoritative alongside the provider status. */
+export function hasActiveSalonSubscription(salon: Salon, now = new Date()): boolean {
+  return (
+    salon.subscriptionStatus === 'active' &&
+    salon.currentPeriodEnd !== null &&
+    salon.currentPeriodEnd > now
+  );
+}
+
+/**
+ * Server-side payment guard. The web route guard is only UX; every paid API
+ * capability must stack this middleware after `requireSalon`.
+ */
+export const requireActiveSubscription = createMiddleware<{ Variables: SalonVariables }>(
+  async (c, next) => {
+    if (!hasActiveSalonSubscription(c.get('salon'))) {
+      throw new HTTPException(402, { message: 'subscription_required' });
+    }
+    await next();
+  },
+);
+
 /**
  * Gates the superadmin panel: the token's verified email must match
  * SUPERADMIN_EMAIL. Does NOT require a salon (the superadmin account has none).

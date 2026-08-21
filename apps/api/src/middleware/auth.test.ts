@@ -20,15 +20,18 @@ vi.mock('../lib/supabase.js', () => ({
 
 import {
   type AuthVariables,
+  hasActiveSalonSubscription,
+  requireActiveSubscription,
   requireAuth,
   requireSalon,
   requireSuperadmin,
 } from './auth.js';
 
-function testApp(options: { salon?: boolean; superadmin?: boolean } = {}) {
+function testApp(options: { salon?: boolean; subscription?: boolean; superadmin?: boolean } = {}) {
   const app = new Hono<{ Variables: AuthVariables }>();
   app.use('*', requireAuth);
   if (options.salon) app.use('*', requireSalon);
+  if (options.subscription) app.use('*', requireActiveSubscription);
   if (options.superadmin) app.use('*', requireSuperadmin);
   app.get('/', (c) =>
     c.json({
@@ -125,5 +128,58 @@ describe('authentication middleware', () => {
       headers: { Authorization: 'Bearer valid' },
     });
     expect(rejected.status).toBe(403);
+  });
+
+  it('rejects paid salon routes when the subscription is inactive or expired', async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: { id: 'owner-1', email: 'owner@example.com' } },
+      error: null,
+    });
+    mocks.findSalon.mockResolvedValue({
+      id: 'salon-1',
+      subscriptionStatus: 'active',
+      currentPeriodEnd: new Date(Date.now() - 1_000),
+    });
+
+    const response = await testApp({ salon: true, subscription: true }).request('/', {
+      headers: { Authorization: 'Bearer valid' },
+    });
+    expect(response.status).toBe(402);
+  });
+
+  it('allows paid salon routes only through the paid-through date', async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: { id: 'owner-1', email: 'owner@example.com' } },
+      error: null,
+    });
+    mocks.findSalon.mockResolvedValue({
+      id: 'salon-1',
+      subscriptionStatus: 'active',
+      currentPeriodEnd: new Date(Date.now() + 60_000),
+    });
+
+    const response = await testApp({ salon: true, subscription: true }).request('/', {
+      headers: { Authorization: 'Bearer valid' },
+    });
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('subscription status', () => {
+  const base = {
+    subscriptionStatus: 'active',
+    currentPeriodEnd: new Date('2026-09-01T00:00:00Z'),
+  } as Parameters<typeof hasActiveSalonSubscription>[0];
+
+  it('requires both an active status and a future paid-through date', () => {
+    const now = new Date('2026-08-21T00:00:00Z');
+    expect(hasActiveSalonSubscription(base, now)).toBe(true);
+    expect(hasActiveSalonSubscription({ ...base, subscriptionStatus: 'past_due' }, now)).toBe(
+      false,
+    );
+    expect(
+      hasActiveSalonSubscription({ ...base, currentPeriodEnd: new Date('2026-08-20') }, now),
+    ).toBe(false);
+    expect(hasActiveSalonSubscription({ ...base, currentPeriodEnd: null }, now)).toBe(false);
   });
 });

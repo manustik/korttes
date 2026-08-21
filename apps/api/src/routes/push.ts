@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { getDb, pushSubscriptions } from '@korttes/db';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
@@ -33,7 +33,12 @@ app.post('/unsubscribe', zValidator('json', z.object({ endpoint: z.string() })),
   const db = getDb();
   await db
     .delete(pushSubscriptions)
-    .where(eq(pushSubscriptions.endpoint, c.req.valid('json').endpoint));
+    .where(
+      and(
+        eq(pushSubscriptions.endpoint, c.req.valid('json').endpoint),
+        eq(pushSubscriptions.authUserId, c.get('authUserId')),
+      ),
+    );
   return c.json({ ok: true });
 });
 

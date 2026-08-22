@@ -2,16 +2,17 @@
 
 export type LegalSection = { h: string; p: string[] };
 export type LegalDoc = { title: string; updated: string; intro?: string; sections: LegalSection[] };
-export type LegalKey = 'privacy' | 'terms' | 'notice';
+export type LegalKey = 'privacy' | 'terms' | 'cookies' | 'notice';
 
 /** URL slug ↔ document key. Slugs are stable (linked from registration/footer). */
 export const LEGAL_SLUGS: Record<string, LegalKey> = {
   privacidad: 'privacy',
   terminos: 'terms',
+  cookies: 'cookies',
   'aviso-legal': 'notice',
 };
 
-const UPDATED = '2026-08-21';
+const UPDATED = '2026-08-22';
 const OWNER = 'Titular del servicio, empresario individual';
 const OWNER_LONG =
   'Titular del servicio, empresario individual con domicilio profesional en Dirección profesional';
@@ -270,6 +271,84 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
             'Aquestes condicions es regeixen per la legislació espanyola i se sotmeten als tribunals que siguin competents, sens perjudici de les normes imperatives de protecció de consumidors i usuaris.',
             `Per a qualsevol consulta: ${CONTACT}.`,
           ],
+        },
+      ],
+    },
+  },
+  cookies: {
+    es: {
+      title: 'Política de cookies',
+      updated: UPDATED,
+      intro:
+        'Esta política explica qué tecnologías de almacenamiento utiliza korttes y para qué sirven.',
+      sections: [
+        {
+          h: '1. Qué utilizamos',
+          p: [
+            'Korttes utiliza almacenamiento local y tecnologías equivalentes necesarias para mantener la sesión, recordar el idioma, permitir la instalación de la PWA y proteger el funcionamiento de la plataforma.',
+            'No utilizamos actualmente cookies publicitarias ni herramientas de analítica de terceros en la landing.',
+          ],
+        },
+        {
+          h: '2. Servicios de terceros',
+          p: [
+            'Al iniciar sesión con Google o completar un pago en Stripe, estos proveedores pueden utilizar sus propias cookies estrictamente necesarias en sus respectivos dominios.',
+            'Puedes consultar las políticas de privacidad y cookies de Google y Stripe antes de utilizar esos servicios.',
+          ],
+        },
+        {
+          h: '3. Cómo gestionar el almacenamiento',
+          p: [
+            'Puedes eliminar los datos almacenados por korttes desde la configuración de tu navegador. Si bloqueas el almacenamiento necesario, el inicio de sesión, el idioma o la instalación de la aplicación pueden dejar de funcionar correctamente.',
+          ],
+        },
+        {
+          h: '4. Cambios futuros',
+          p: [
+            'Si incorporamos analítica, publicidad u otras tecnologías no esenciales, actualizaremos esta política y solicitaremos el consentimiento cuando sea legalmente necesario.',
+          ],
+        },
+        {
+          h: '5. Contacto',
+          p: [`Para cualquier consulta sobre esta política puedes escribir a ${CONTACT}.`],
+        },
+      ],
+    },
+    ca: {
+      title: 'Política de galetes',
+      updated: UPDATED,
+      intro:
+        'Aquesta política explica quines tecnologies d’emmagatzematge utilitza korttes i per a què serveixen.',
+      sections: [
+        {
+          h: '1. Què utilitzem',
+          p: [
+            'Korttes utilitza emmagatzematge local i tecnologies equivalents necessàries per mantenir la sessió, recordar l’idioma, permetre la instal·lació de la PWA i protegir el funcionament de la plataforma.',
+            'Actualment no utilitzem galetes publicitàries ni eines d’analítica de tercers a la landing.',
+          ],
+        },
+        {
+          h: '2. Serveis de tercers',
+          p: [
+            'En iniciar sessió amb Google o completar un pagament a Stripe, aquests proveïdors poden utilitzar les seves pròpies galetes estrictament necessàries als seus dominis respectius.',
+            'Pots consultar les polítiques de privacitat i galetes de Google i Stripe abans d’utilitzar aquests serveis.',
+          ],
+        },
+        {
+          h: '3. Com gestionar l’emmagatzematge',
+          p: [
+            'Pots eliminar les dades emmagatzemades per korttes des de la configuració del navegador. Si bloqueges l’emmagatzematge necessari, l’inici de sessió, l’idioma o la instal·lació de l’aplicació poden deixar de funcionar correctament.',
+          ],
+        },
+        {
+          h: '4. Canvis futurs',
+          p: [
+            'Si incorporem analítica, publicitat o altres tecnologies no essencials, actualitzarem aquesta política i sol·licitarem el consentiment quan sigui legalment necessari.',
+          ],
+        },
+        {
+          h: '5. Contacte',
+          p: [`Per a qualsevol consulta sobre aquesta política pots escriure a ${CONTACT}.`],
         },
       ],
     },

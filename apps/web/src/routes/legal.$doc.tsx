@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { SeoMeta } from '@/components/ui/seo-meta';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale } from '@/lib/i18n-core';
 import { LEGAL, LEGAL_SLUGS } from '@/lib/legal-content';
@@ -35,6 +36,11 @@ function LegalDocPage() {
 
   return (
     <main className="px-5 py-6">
+      <SeoMeta
+        title={`${d.title} | Korttes`}
+        description={d.intro ?? `${d.title} de la plataforma Korttes.`}
+        path={`/legal/${doc}`}
+      />
       <h1 className="font-display text-3xl font-bold tracking-tight">{d.title}</h1>
       <p className="mt-1 text-xs text-muted">
         {t('Última actualización')}: {updatedLabel}

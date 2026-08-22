@@ -62,7 +62,7 @@ function ActivatePage() {
   const [discount, setDiscount] = useState<DiscountPreview | null>(null);
   const [referralInput, setReferralInput] = useState('');
 
-  // Prefill the referral code captured from an invite link (?ref= on /negocio).
+  // Prefill the referral code captured from an invite link (?ref= on the landing).
   useEffect(() => {
     const ref = localStorage.getItem('korttes.ref');
     if (ref) setReferralInput(ref);

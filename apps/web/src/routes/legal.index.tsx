@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
+import { SeoMeta } from '@/components/ui/seo-meta';
 import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute('/legal/')({
@@ -9,6 +10,7 @@ export const Route = createFileRoute('/legal/')({
 const DOCS = [
   { slug: 'privacidad', label: 'Política de privacidad' },
   { slug: 'terminos', label: 'Términos y condiciones' },
+  { slug: 'cookies', label: 'Política de cookies' },
   { slug: 'aviso-legal', label: 'Aviso legal' },
 ] as const;
 
@@ -16,6 +18,13 @@ function LegalIndex() {
   const { t } = useI18n();
   return (
     <main className="px-5 py-6">
+      <SeoMeta
+        title={t('Información legal | Korttes')}
+        description={t(
+          'Documentación legal, privacidad, condiciones y política de cookies de Korttes.',
+        )}
+        path="/legal"
+      />
       <h1 className="mb-4 font-display text-3xl font-bold tracking-tight">
         {t('Documentos legales')}
       </h1>

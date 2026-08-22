@@ -24,10 +24,134 @@ const CA: Record<string, string> = {
   'para peluquerías': 'per a perruqueries',
   '¿Cómo quieres empezar?': 'Com vols començar?',
   'Para tu negocio': 'Per al teu negoci',
+  'Navegación principal': 'Navegació principal',
+  Producto: 'Producte',
+  'Cómo funciona': 'Com funciona',
+  Precio: 'Preu',
+  Preguntas: 'Preguntes',
+  'Crear cuenta': 'Crea un compte',
+  'Reservas para peluquerías y barberías': 'Reserves per a perruqueries i barberies',
+  'Software de reservas para peluquerías y barberías | Korttes':
+    'Programari de reserves per a perruqueries i barberies | Korttes',
+  'Agenda, reservas online, clientes y equipo en una sola app. Sin comisiones ni permanencia por 16,99 € al mes.':
+    'Agenda, reserves en línia, clients i equip en una sola app. Sense comissions ni permanència per 16,99 € al mes.',
+  'Acceso a Korttes': 'Accés a Korttes',
+  'Accede a Korttes como negocio, cliente o trabajador.':
+    'Accedeix a Korttes com a negoci, client o treballador.',
+  'Información legal | Korttes': 'Informació legal | Korttes',
+  'Documentación legal, privacidad, condiciones y política de cookies de Korttes.':
+    'Documentació legal, privacitat, condicions i política de galetes de Korttes.',
+  'Más sillas': 'Més cadires',
+  'ocupadas.': 'ocupades.',
+  'Menos llamadas.': 'Menys trucades.',
+  'Agenda, reservas, equipo y clientes en un solo lugar. Tus clientes reservan 24/7 y tú mantienes el control.':
+    'Agenda, reserves, equip i clients en un sol lloc. Els teus clients reserven 24/7 i tu mantens el control.',
+  'Empieza con Korttes': 'Comença amb Korttes',
+  'Ver cómo funciona': 'Mira com funciona',
+  'Sin comisiones': 'Sense comissions',
+  'Sin permanencia': 'Sense permanència',
+  'Todo incluido': 'Tot inclòs',
+  'Hoy · 16:30 · Laura': 'Avui · 16:30 · Laura',
+  'Comisión por cita': 'Comissió per cita',
+  'Profesionales y servicios': 'Professionals i serveis',
+  'Precio claro': 'Preu clar',
+  'Todo el negocio, conectado': 'Tot el negoci, connectat',
+  'Deja de gestionar citas en cinco sitios distintos.':
+    'Deixa de gestionar cites en cinc llocs diferents.',
+  'Korttes reúne la agenda, el equipo y la relación con tus clientes para que cada reserva termine exactamente donde debe.':
+    'Korttes reuneix l’agenda, l’equip i la relació amb els teus clients perquè cada reserva acabi exactament on toca.',
+  'Una agenda que se entiende de un vistazo': 'Una agenda que s’entén d’un cop d’ull',
+  'Consulta el día o el mes, mueve citas y bloquea huecos sin perder el contexto de cada profesional.':
+    'Consulta el dia o el mes, mou cites i bloqueja buits sense perdre el context de cada professional.',
+  'Tu equipo, con sus propias reglas': 'El teu equip, amb les seves pròpies regles',
+  'Asigna servicios, horarios y citas a cada profesional. Cada trabajador ve únicamente lo que necesita.':
+    'Assigna serveis, horaris i cites a cada professional. Cada treballador veu només el que necessita.',
+  'Protección frente a las ausencias': 'Protecció davant les absències',
+  'Define límites, registra ausencias y evita que una reserva fantasma vuelva a ocupar una silla.':
+    'Defineix límits, registra absències i evita que una reserva fantasma torni a ocupar una cadira.',
+  'Avisos sin pagar cada mensaje': 'Avisos sense pagar cada missatge',
+  'Korttes utiliza notificaciones push para avisar de nuevas citas, cambios y cancelaciones.':
+    'Korttes utilitza notificacions push per avisar de noves cites, canvis i cancel·lacions.',
+  'Fidelización a tu manera': 'Fidelització a la teva manera',
+  'Activa una tarjeta digital, elige las visitas necesarias y decide qué recompensa recibe el cliente.':
+    'Activa una targeta digital, tria les visites necessàries i decideix quina recompensa rep el client.',
+  'Clientes que vuelven y dejan reseña': 'Clients que tornen i deixen ressenya',
+  'Detecta quién lleva tiempo sin venir, recupera citas y dirige a los clientes satisfechos a Google.':
+    'Detecta qui fa temps que no ve, recupera cites i dirigeix els clients satisfets a Google.',
+  'Menos huecos perdidos': 'Menys buits perduts',
+  'Una ausencia no debería costarte todo el día.': 'Una absència no t’hauria de costar tot el dia.',
+  'Configura tus normas de reserva, controla las ausencias y permite que una lista de espera recupere los huecos que vuelven a quedar libres.':
+    'Configura les normes de reserva, controla les absències i permet que una llista d’espera recuperi els buits que tornen a quedar lliures.',
+  'Límite configurable de citas y ausencias': 'Límit configurable de cites i absències',
+  'Cancelación y cambio de cita desde el móvil': 'Cancel·lació i canvi de cita des del mòbil',
+  'Lista de espera para huecos liberados': 'Llista d’espera per als buits alliberats',
+  'Bloqueos manuales para descansos e imprevistos':
+    'Bloquejos manuals per a descansos i imprevistos',
+  'Hueco liberado': 'Buit alliberat',
+  'Avisamos a tu lista de espera': 'Avisem la teva llista d’espera',
+  'Tus clientes pueden ocupar el hueco sin que tengas que llamar a nadie.':
+    'Els teus clients poden ocupar el buit sense que hagis de trucar a ningú.',
+  'Listo en tres pasos': 'A punt en tres passos',
+  'Tu agenda online antes del próximo corte.': 'La teva agenda online abans del pròxim tall.',
+  'Configura tu espacio': 'Configura el teu espai',
+  'Añade horarios, servicios, precios y profesionales.':
+    'Afegeix horaris, serveis, preus i professionals.',
+  'Comparte tu enlace': 'Comparteix el teu enllaç',
+  'Ponlo en Instagram, Google, WhatsApp o en el QR de tu local.':
+    'Posa’l a Instagram, Google, WhatsApp o al QR del teu local.',
+  'Recibe reservas': 'Rep reserves',
+  'Cada cita entra en la agenda del profesional correcto y avisa a las personas implicadas.':
+    'Cada cita entra a l’agenda del professional correcte i avisa les persones implicades.',
+  'Un único plan': 'Un únic pla',
+  'Todo Korttes. Sin letra pequeña.': 'Tot Korttes. Sense lletra petita.',
+  'Reservas, equipo, clientes, estadísticas y fidelización incluidos desde el primer día.':
+    'Reserves, equip, clients, estadístiques i fidelització inclosos des del primer dia.',
+  'Tarifa plana mensual': 'Tarifa plana mensual',
+  mes: 'mes',
+  'Reservas y clientes ilimitados': 'Reserves i clients il·limitats',
+  'Profesionales y servicios ilimitados': 'Professionals i serveis il·limitats',
+  'Todas las funciones incluidas': 'Totes les funcions incloses',
+  'Sin comisiones y sin permanencia': 'Sense comissions i sense permanència',
+  'Crear mi cuenta': 'Crear el meu compte',
+  'Lo que querrás saber antes de empezar.': 'El que voldràs saber abans de començar.',
+  '¿Mis clientes tienen que descargar una app?': 'Els meus clients han de descarregar una app?',
+  'No. Pueden reservar desde el enlace de tu peluquería con Google o correo. Si quieren recibir avisos, pueden instalar Korttes como PWA en su móvil.':
+    'No. Poden reservar des de l’enllaç de la teva perruqueria amb Google o correu. Si volen rebre avisos, poden instal·lar Korttes com a PWA al mòbil.',
+  '¿Puedo añadir varios trabajadores?': 'Puc afegir diversos treballadors?',
+  'Sí. Puedes añadir profesionales, configurar sus horarios y asignar qué servicios realiza cada uno. También pueden acceder con su propia cuenta.':
+    'Sí. Pots afegir professionals, configurar els seus horaris i assignar quins serveis fa cadascun. També poden accedir amb el seu propi compte.',
+  '¿Korttes cobra comisión por cada reserva?': 'Korttes cobra comissió per cada reserva?',
+  'No. La suscripción cuesta 16,99 € al mes y no añadimos comisiones por cita ni límites artificiales de reservas.':
+    'No. La subscripció costa 16,99 € al mes i no afegim comissions per cita ni límits artificials de reserves.',
+  '¿Puedo cancelar cuando quiera?': 'Puc cancel·lar quan vulgui?',
+  'Sí. No hay permanencia. Puedes gestionar o cancelar la suscripción desde tu panel.':
+    'Sí. No hi ha permanència. Pots gestionar o cancel·lar la subscripció des del teu panell.',
+  '¿Sirve para barberías y centros de estética?': 'Serveix per a barberies i centres d’estètica?',
+  'Sí. Korttes funciona para negocios que reservan servicios por tiempo y profesional: peluquerías, barberías y pequeños centros de estética.':
+    'Sí. Korttes funciona per a negocis que reserven serveis per temps i professional: perruqueries, barberies i petits centres d’estètica.',
+  'Tu próxima reserva puede entrar sola': 'La teva pròxima reserva pot entrar sola',
+  'Abre tu agenda mientras tú sigues trabajando.':
+    'Obre la teva agenda mentre tu continues treballant.',
+  'Reservas online para peluquerías, barberías y centros de estética.':
+    'Reserves online per a perruqueries, barberies i centres d’estètica.',
+  Acceso: 'Accés',
+  'Elegir perfil': 'Triar perfil',
+  'Reservar como cliente': 'Reservar com a client',
+  'Hecho para que tu agenda trabaje contigo.': 'Fet perquè la teva agenda treballi amb tu.',
+  'Viernes, 22 de agosto': 'Divendres, 22 d’agost',
+  'En directo': 'En directe',
+  'Corte + barba': 'Tall + barba',
+  Color: 'Color',
+  '¿Cómo quieres': 'Com vols',
+  'entrar?': 'entrar?',
+  'Gestionar mi negocio': 'Gestionar el meu negoci',
+  'Entrar como trabajador': 'Entrar com a treballador',
+  '¿Todavía no usas Korttes?': 'Encara no fas servir Korttes?',
   Legal: 'Legal',
   'Documentos legales': 'Documents legals',
   'Política de privacidad': 'Política de privacitat',
   'Términos y condiciones': 'Termes i condicions',
+  'Política de cookies': 'Política de galetes',
   'Aviso legal': 'Avís legal',
   'Última actualización': 'Última actualització',
   'Documento no encontrado': 'Document no trobat',

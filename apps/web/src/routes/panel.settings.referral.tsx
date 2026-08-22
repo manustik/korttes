@@ -35,7 +35,7 @@ function ReferralPage() {
   }
 
   const { code, earnedMonths } = query.data;
-  const link = `${window.location.origin}/negocio?ref=${code}`;
+  const link = `${window.location.origin}/?ref=${code}`;
   const message = t(
     'Te invito a korttes, el sistema de reservas para peluquerías. Usa mi código {code} al suscribirte.',
   ).replace('{code}', code);

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const ORIGIN = 'https://korttes.manustik.com';
+const ORIGIN = (import.meta.env.VITE_APP_URL ?? 'https://korttes.com').replace(/\/$/, '');
 const DEFAULT_IMAGE = `${ORIGIN}/og.png`;
 const DEFAULT_DESCRIPTION =
   'Agenda, reservas online, clientes y equipo en una sola app para peluquerías y barberías.';

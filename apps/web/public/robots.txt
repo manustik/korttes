@@ -13,4 +13,4 @@ Disallow: /cliente
 Disallow: /mis-reservas
 Disallow: /b/
 
-Sitemap: https://korttes.manustik.com/sitemap.xml
+Sitemap: https://korttes.com/sitemap.xml

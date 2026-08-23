@@ -18,6 +18,8 @@ import { superadminRoutes } from './routes/superadmin.js';
 import { workerRoutes } from './routes/worker.js';
 
 const app = new Hono().basePath('/api/v1');
+const LEGACY_API_HOST = 'api.korttes.manustik.com';
+const PRIMARY_API_ORIGIN = 'https://api.korttes.com';
 
 // Allowed browser origins in production (comma-separated). When unset (local
 // dev) we reflect whatever origin calls us; in production set CORS_ORIGINS to
@@ -29,6 +31,13 @@ const corsOrigins = (process.env.CORS_ORIGINS ?? '')
 
 app.use('*', logger());
 app.use('*', secureHeaders());
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  if (url.hostname === LEGACY_API_HOST) {
+    return c.redirect(`${PRIMARY_API_ORIGIN}${url.pathname}${url.search}`, 308);
+  }
+  await next();
+});
 app.use(
   '*',
   cors({

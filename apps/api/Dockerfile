@@ -24,4 +24,6 @@ COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/apps/api/package.json ./package.json
 # The app reads PORT from the environment (defaults to 4000) and binds 0.0.0.0.
 EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 4000}/api/v1/health`).then((response) => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
 CMD ["node", "dist/index.js"]

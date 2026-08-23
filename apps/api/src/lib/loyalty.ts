@@ -32,10 +32,7 @@ export async function loyaltyStatus(
     .select({ n: count() })
     .from(loyaltyRedemptions)
     .where(
-      and(
-        eq(loyaltyRedemptions.salonId, salonId),
-        eq(loyaltyRedemptions.customerId, customerId),
-      ),
+      and(eq(loyaltyRedemptions.salonId, salonId), eq(loyaltyRedemptions.customerId, customerId)),
     );
   const visits = Number(visitRow?.n ?? 0);
   const redeemed = Number(redeemRow?.n ?? 0);

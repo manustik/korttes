@@ -62,9 +62,15 @@ app.get('/overview', async (c) => {
       .where(and(eq(payments.status, 'paid'), gte(payments.createdAt, since30))),
     db
       .select({
-        sentLast30d: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'sent' and ${bookings.reminderSentAt} >= ${since30})`,
+        sentLast30d: sql<number>`count(*) filter (where ${and(
+          eq(bookings.reminderStatus, 'sent'),
+          gte(bookings.reminderSentAt, since30),
+        )})`,
         retrying: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'failed')`,
-        skippedLast30d: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'skipped' and ${bookings.startsAt} >= ${since30})`,
+        skippedLast30d: sql<number>`count(*) filter (where ${and(
+          eq(bookings.reminderStatus, 'skipped'),
+          gte(bookings.startsAt, since30),
+        )})`,
         noSubscription: sql<number>`count(*) filter (where ${bookings.reminderStatus} = 'failed' and ${bookings.reminderLastError} = 'no_subscription')`,
       })
       .from(bookings),

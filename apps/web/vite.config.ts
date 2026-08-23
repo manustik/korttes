@@ -61,6 +61,36 @@ export default defineConfig({
     },
   },
   envDir: fileURLToPath(new URL('../..', import.meta.url)),
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'tanstack-vendor',
+              test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'motion-vendor',
+              test: /node_modules[\\/](motion|framer-motion)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'icons-vendor',
+              test: /node_modules[\\/](lucide-react|react-icons)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: true,

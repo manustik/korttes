@@ -39,7 +39,10 @@ function Stars({ value, size }: { value: number; size: string }) {
 
 function ReviewsPage() {
   const { t } = useI18n();
-  const query = useQuery({ queryKey: ['reviews'], queryFn: () => adminApi<ReviewsData>('/reviews') });
+  const query = useQuery({
+    queryKey: ['reviews'],
+    queryFn: () => adminApi<ReviewsData>('/reviews'),
+  });
 
   if (query.isLoading || !query.data) {
     return (
@@ -63,7 +66,7 @@ function ReviewsPage() {
           <Stars value={d.average} size="size-4" />
         </div>
         <p className="mt-1 text-sm text-muted">
-          {d.count} {t('reseñas')}
+          {d.count} {t(d.count === 1 ? 'reseña' : 'reseñas')}
         </p>
       </div>
 

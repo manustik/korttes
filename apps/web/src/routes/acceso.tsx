@@ -52,7 +52,7 @@ function AccessChooser() {
           to="/cliente"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold text-surface"
         >
-          {t('Reservar como cliente')}
+          {t('Clientes')}
         </Link>
         <Link
           to="/trabajador"

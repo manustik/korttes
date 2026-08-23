@@ -44,9 +44,9 @@ function ClientsPage() {
   const rebookQuery = useQuery({
     queryKey: ['rebook-due'],
     queryFn: () =>
-      adminApi<{ customers: { id: string; name: string | null; phone: string | null; lastVisit: string }[] }>(
-        '/rebook-due',
-      ),
+      adminApi<{
+        customers: { id: string; name: string | null; phone: string | null; lastVisit: string }[];
+      }>('/rebook-due'),
   });
 
   const clients = query.data?.customers ?? [];

@@ -33,7 +33,7 @@ const STEP_TITLES = [
   'Elige el día',
   'Elige profesional',
   'Elige la hora',
-  'Tus datos',
+  'Confirma tu reserva',
 ] as const;
 
 function BookingWizardPage() {
@@ -89,8 +89,10 @@ function BookingWizardPage() {
   useEffect(() => {
     const c = profileQuery.data?.customer;
     if (!c) return;
-    if (c.name) setCustomerName((prev) => prev || c.name || '');
-    if (c.phone) setCustomerPhone((prev) => prev || c.phone || '');
+    // The persisted customer profile is authoritative. OAuth metadata can be
+    // stale after a customer updates their name in Korttes.
+    if (c.name) setCustomerName(c.name);
+    if (c.phone) setCustomerPhone(c.phone);
   }, [profileQuery.data]);
 
   async function switchAccount() {
@@ -101,7 +103,7 @@ function BookingWizardPage() {
     setCustomerPhone('');
   }
 
-  const identityLabel = profileQuery.data?.customer?.name || authEmail || '';
+  const identityLabel = profileQuery.data?.customer?.name || customerName || authEmail || '';
 
   // Union availability ("any stylist"): each slot carries the ids of the
   // stylists free at that time, which drives the stylist step afterwards.
@@ -224,6 +226,8 @@ function BookingWizardPage() {
   const availableTimes = stylistId
     ? slots.filter((slot) => slot.stylistIds.includes(stylistId))
     : slots;
+  const needsCustomerName = customerName.trim().length < 2;
+  const needsCustomerPhone = customerPhone.trim().length < 6;
 
   const canContinue =
     step === 0
@@ -235,8 +239,9 @@ function BookingWizardPage() {
           : step === 3
             ? Boolean(time)
             : Boolean(authed) &&
-              customerName.trim().length >= 2 &&
-              customerPhone.trim().length >= 6;
+              !profileQuery.isPending &&
+              !needsCustomerName &&
+              !needsCustomerPhone;
 
   function next() {
     if (step === 4) {
@@ -550,38 +555,50 @@ function BookingWizardPage() {
                 </Link>
               </p>
             </div>
+          ) : profileQuery.isPending ? (
+            <div className="flex justify-center py-10">
+              <Spinner />
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {/* Who's booking — let them switch to a different account. */}
               <div className="rounded-card border border-hairline bg-surface px-4 py-3">
                 <p className="text-sm text-muted">
-                  {t('Reservando como')}{' '}
-                  <span className="font-semibold text-ink">{identityLabel}</span>
+                  {t('¿Es la cuenta de')}{' '}
+                  <span className="font-semibold text-ink">{identityLabel}</span>?
                 </p>
                 <button
                   type="button"
                   onClick={switchAccount}
                   className="mt-1 text-sm font-bold text-ink underline underline-offset-2"
                 >
-                  {t('¿No eres tú? Usa otra cuenta')}
+                  {t('No, usar otra cuenta')}
                 </button>
               </div>
-              <Field
-                label={t('Nombre')}
-                required
-                autoComplete="name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-              />
-              <Field
-                label={t('Teléfono')}
-                type="tel"
-                required
-                autoComplete="tel"
-                hint={t('Por si el salón necesita contactarte')}
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-              />
+              {needsCustomerName || needsCustomerPhone ? (
+                <p className="text-sm text-muted">
+                  {t('Completa los datos que faltan para reservar')}
+                </p>
+              ) : null}
+              {needsCustomerName ? (
+                <Field
+                  label={t('Nombre')}
+                  required
+                  autoComplete="name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              ) : null}
+              {needsCustomerPhone ? (
+                <Field
+                  label={t('Teléfono')}
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  hint={t('Por si el salón necesita contactarte')}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+              ) : null}
             </div>
           )}
         </motion.section>

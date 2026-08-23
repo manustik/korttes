@@ -105,7 +105,12 @@ function RebookPage() {
           </Field>
         ) : null}
 
-        <Button type="submit" size="lg" disabled={!valid || saveMutation.isPending} className="mt-2">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={!valid || saveMutation.isPending}
+          className="mt-2"
+        >
           {saveMutation.isPending ? t('Guardando…') : t('Guardar')}
         </Button>
       </form>

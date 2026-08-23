@@ -49,7 +49,24 @@ function OverviewPage() {
     queryFn: () => superadminApi<Timeseries>(`/metrics/timeseries?range=${range}`),
   });
 
-  if (overview.isLoading || !overview.data) return <PageLoader />;
+  if (overview.isLoading) return <PageLoader />;
+  if (overview.isError || !overview.data) {
+    return (
+      <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-card border border-hairline bg-surface p-8 text-center">
+        <p className="font-display text-xl font-bold">No se pudo cargar el resumen</p>
+        <p className="max-w-sm text-sm text-muted">
+          El resto del panel sigue disponible. Reintenta para actualizar las métricas.
+        </p>
+        <button
+          type="button"
+          onClick={() => overview.refetch()}
+          className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-surface"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
   const o = overview.data;
 
   const seriesMeta: Record<Series, { label: string; fmt: (n: number) => string }> = {

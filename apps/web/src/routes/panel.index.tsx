@@ -4,9 +4,9 @@ import { ChevronLeft, ChevronRight, Phone, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
 import { PageLoader } from '@/components/ui/spinner';
-import { adminApi, ApiError } from '@/lib/api';
+import { ApiError, adminApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import type { AgendaBooking, Service, Stylist, TimeBlockDto } from '@/lib/types';
@@ -369,7 +369,7 @@ function DayGrid({
             <div className="sticky top-0 z-10 flex h-9 items-center justify-center truncate border-b border-hairline bg-paper px-1 text-xs font-semibold">
               {st.name}
             </div>
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: tap-to-create on the grid; bookings inside stay keyboard-accessible */}
+            {/* biome-ignore lint/a11y: tap-to-create on the grid; bookings inside stay keyboard-accessible */}
             <div
               className={cn('relative cursor-pointer', moving && 'bg-lime/5')}
               style={{ height: bodyH }}
@@ -425,10 +425,7 @@ function DayGrid({
                   const top =
                     GRID_PAD +
                     ((s.getHours() * 60 + s.getMinutes() - startHour * 60) / 60) * HOUR_PX;
-                  const height = Math.max(
-                    18,
-                    ((e.getTime() - s.getTime()) / 60000 / 60) * HOUR_PX,
-                  );
+                  const height = Math.max(18, ((e.getTime() - s.getTime()) / 60000 / 60) * HOUR_PX);
                   return (
                     <button
                       type="button"

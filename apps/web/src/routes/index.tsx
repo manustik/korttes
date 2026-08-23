@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
+import { CompleteProductTour } from '@/components/marketing/complete-product-tour';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { SeoMeta } from '@/components/ui/seo-meta';
 import { useI18n } from '@/lib/i18n';
@@ -185,7 +186,7 @@ function MarketingLanding() {
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <a
-                  href="#producto"
+                  href="#como-funciona"
                   className="flex h-14 items-center justify-center rounded-full border border-ink/20 px-7 font-display font-bold transition-colors hover:bg-surface"
                 >
                   {t('Ver cómo funciona')}
@@ -343,52 +344,7 @@ function MarketingLanding() {
           </div>
         </section>
 
-        <section id="como-funciona" className="scroll-mt-24 py-24 sm:py-32">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8">
-            <motion.div {...fadeUp} transition={{ duration: 0.45 }} className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
-                {t('Listo en tres pasos')}
-              </p>
-              <h2 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.92] tracking-[-0.045em] sm:text-6xl">
-                {t('Tu agenda online antes del próximo corte.')}
-              </h2>
-            </motion.div>
-            <div className="mt-14 grid border-y border-hairline md:grid-cols-3 md:divide-x md:divide-hairline">
-              {(
-                [
-                  [
-                    '01',
-                    'Configura tu espacio',
-                    'Añade horarios, servicios, precios y profesionales.',
-                  ],
-                  [
-                    '02',
-                    'Comparte tu enlace',
-                    'Ponlo en Instagram, Google, WhatsApp o en el QR de tu local.',
-                  ],
-                  [
-                    '03',
-                    'Recibe reservas',
-                    'Cada cita entra en la agenda del profesional correcto y avisa a las personas implicadas.',
-                  ],
-                ] as const
-              ).map(([number, title, body]) => (
-                <motion.article
-                  key={number}
-                  {...fadeUp}
-                  transition={{ duration: 0.42 }}
-                  className="border-b border-hairline py-8 last:border-b-0 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0"
-                >
-                  <span className="font-display text-sm font-bold text-muted">{number}</span>
-                  <h3 className="mt-12 font-display text-2xl font-bold tracking-tight">
-                    {t(title)}
-                  </h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-muted">{t(body)}</p>
-                </motion.article>
-              ))}
-            </div>
-          </div>
-        </section>
+        <CompleteProductTour t={t} />
 
         <section id="precio" className="scroll-mt-24 bg-lime py-24 sm:py-28">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_0.8fr] lg:items-end">
@@ -505,7 +461,7 @@ function MarketingLanding() {
                 {t('Crear cuenta')}
               </Link>
               <Link to="/cliente" className="hover:underline">
-                {t('Reservar como cliente')}
+                {t('Clientes')}
               </Link>
             </nav>
           </div>

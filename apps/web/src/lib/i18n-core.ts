@@ -27,6 +27,220 @@ const CA: Record<string, string> = {
   'Navegación principal': 'Navegació principal',
   Producto: 'Producte',
   'Cómo funciona': 'Com funciona',
+  'El recorrido completo': 'El recorregut complet',
+  'Tres perfiles. Un negocio siempre sincronizado.': 'Tres perfils. Un negoci sempre sincronitzat.',
+  'El negocio configura las reglas, el cliente reserva y el trabajador recibe su cita. Cada persona ve exactamente lo que necesita.':
+    'El negoci configura les regles, el client reserva i el treballador rep la seva cita. Cada persona veu exactament el que necessita.',
+  'Flujos por perfil': 'Fluxos per perfil',
+  'Una cuenta, el perfil que necesites': 'Un compte, el perfil que necessitis',
+  'Empieza por tu negocio y conecta al equipo cuando estés listo.':
+    'Comença pel teu negoci i connecta l’equip quan estiguis a punt.',
+  'Tus clientes y trabajadores acceden gratis. La suscripción de 16,99 € al mes corresponde únicamente al negocio.':
+    'Els teus clients i treballadors hi accedeixen gratis. La subscripció de 16,99 € al mes correspon únicament al negoci.',
+  'Crear mi negocio': 'Crear el meu negoci',
+  'Pantallas reales del flujo': 'Pantalles reals del flux',
+  'Desliza para verlas todas': 'Llisca per veure-les totes',
+  'Todo el negocio en una sola agenda': 'Tot el negoci en una sola agenda',
+  'El propietario controla la presencia pública, la operativa, el equipo, los clientes y la suscripción desde su panel.':
+    'El propietari controla la presència pública, l’operativa, l’equip, els clients i la subscripció des del seu panell.',
+  'Control completo del establecimiento': 'Control complet de l’establiment',
+  'De descubrir un servicio a gestionar la cita': 'De descobrir un servei a gestionar la cita',
+  'El cliente reserva desde el enlace del establecimiento, conserva su historial y puede ocuparse de los cambios permitidos sin llamar.':
+    'El client reserva des de l’enllaç de l’establiment, conserva el seu historial i pot gestionar els canvis permesos sense trucar.',
+  'Solo sus datos, reservas y recompensas': 'Només les seves dades, reserves i recompenses',
+  'Su agenda, sin las llaves del negocio': 'La seva agenda, sense les claus del negoci',
+  'El profesional tiene identidad propia y puede cambiar de establecimiento sin perder su cuenta, pero nunca entra en la administración del salón.':
+    'El professional té identitat pròpia i pot canviar d’establiment sense perdre el compte, però mai entra en l’administració del saló.',
+  'Solo su perfil y sus citas asignadas': 'Només el seu perfil i les seves cites assignades',
+  'Crea y activa el negocio': 'Crea i activa el negoci',
+  'El propietario entra con Google o correo, completa el onboarding y activa el plan mensual para abrir su panel.':
+    'El propietari entra amb Google o correu, completa l’alta i activa el pla mensual per obrir el seu panell.',
+  'Construye la página pública': 'Construeix la pàgina pública',
+  'La ficha del negocio es el escaparate desde el que reservan los clientes.':
+    'La fitxa del negoci és l’aparador des d’on reserven els clients.',
+  'Define cuándo y qué se puede reservar': 'Defineix quan i què es pot reservar',
+  'La disponibilidad nace de reglas reales, no de una lista de horas fija.':
+    'La disponibilitat neix de regles reals, no d’una llista d’hores fixa.',
+  'Organiza el equipo': 'Organitza l’equip',
+  'El negocio puede trabajar con profesionales internos o con trabajadores que tengan su propia cuenta.':
+    'El negoci pot treballar amb professionals interns o amb treballadors que tinguin el seu propi compte.',
+  'Gestiona el día desde la agenda': 'Gestiona el dia des de l’agenda',
+  'La agenda muestra cada profesional en su columna y evita perder el contexto del negocio.':
+    'L’agenda mostra cada professional a la seva columna i evita perdre el context del negoci.',
+  'Conoce y protege a tus clientes': 'Coneix i protegeix els teus clients',
+  'Cada reserva alimenta automáticamente un CRM práctico para el trabajo diario.':
+    'Cada reserva alimenta automàticament un CRM pràctic per a la feina diària.',
+  'Mide y recupera negocio': 'Mesura i recupera negoci',
+  'El resumen convierte las citas en decisiones concretas para llenar mejor la agenda.':
+    'El resum converteix les cites en decisions concretes per omplir millor l’agenda.',
+  'Controla cuenta y facturación': 'Controla el compte i la facturació',
+  'La suscripción y los avisos se gestionan sin salir del producto.':
+    'La subscripció i els avisos es gestionen sense sortir del producte.',
+  'Accede con una cuenta real': 'Accedeix amb un compte real',
+  'Reservar requiere sesión para proteger la agenda frente a reservas falsas y conservar el historial del cliente.':
+    'Reservar requereix sessió per protegir l’agenda davant de reserves falses i conservar l’historial del client.',
+  'Reserva desde el enlace o el QR': 'Reserva des de l’enllaç o el QR',
+  'No hace falta buscar el negocio dentro de un marketplace ni descargar otra aplicación.':
+    'No cal buscar el negoci dins d’un marketplace ni descarregar una altra aplicació.',
+  'Recibe una hora realmente disponible': 'Rep una hora realment disponible',
+  'Cada opción se calcula en ese momento con todas las reglas configuradas por el negocio.':
+    'Cada opció es calcula en aquell moment amb totes les regles configurades pel negoci.',
+  'Gestiona la cita desde Mis reservas': 'Gestiona la cita des de Les meves reserves',
+  'El cliente mantiene el control sin llamar mientras se encuentre dentro del plazo permitido.':
+    'El client manté el control sense trucar mentre es trobi dins del termini permès.',
+  'Vuelve sin empezar de cero': 'Torna sense començar de zero',
+  'Las herramientas de relación solo aparecen cuando el negocio decide activarlas.':
+    'Les eines de relació només apareixen quan el negoci decideix activar-les.',
+  'Crea una cuenta gratuita de trabajador': 'Crea un compte gratuït de treballador',
+  'Es un tercer perfil independiente: no necesita abrir una peluquería ni contratar una suscripción.':
+    'És un tercer perfil independent: no necessita obrir una perruqueria ni contractar una subscripció.',
+  'Únete por invitación o mediante tu UID': 'Uneix-te per invitació o mitjançant el teu UID',
+  'La vinculación no comparte contraseñas ni convierte al trabajador en propietario del negocio.':
+    'La vinculació no comparteix contrasenyes ni converteix el treballador en propietari del negoci.',
+  'Consulta únicamente tu trabajo': 'Consulta únicament la teva feina',
+  'La agenda del trabajador reúne las próximas citas que tiene asignadas en todos sus salones.':
+    'L’agenda del treballador reuneix les properes cites que té assignades a tots els seus salons.',
+  'Permisos separados por diseño': 'Permisos separats per disseny',
+  'Ser parte de un equipo nunca permite administrar ese negocio.':
+    'Formar part d’un equip mai permet administrar aquell negoci.',
+  'Agenda diaria de Korttes con una columna por profesional y citas distribuidas por hora':
+    'Agenda diària de Korttes amb una columna per professional i cites distribuïdes per hora',
+  'Agenda diaria': 'Agenda diària',
+  'Resumen del negocio en Korttes con ingresos, citas y estadísticas':
+    'Resum del negoci a Korttes amb ingressos, cites i estadístiques',
+  'Resumen y estadísticas': 'Resum i estadístiques',
+  'Pantalla de Korttes donde el cliente elige el servicio':
+    'Pantalla de Korttes on el client tria el servei',
+  '1 · Servicio': '1 · Servei',
+  'Calendario de Korttes donde el cliente elige el día':
+    'Calendari de Korttes on el client tria el dia',
+  '2 · Día': '2 · Dia',
+  'Pantalla de Korttes donde el cliente elige profesional':
+    'Pantalla de Korttes on el client tria professional',
+  '3 · Profesional': '3 · Professional',
+  'Pantalla de Korttes donde el cliente elige una hora disponible':
+    'Pantalla de Korttes on el client tria una hora disponible',
+  '4 · Hora': '4 · Hora',
+  'Confirmación de una reserva en Korttes': 'Confirmació d’una reserva a Korttes',
+  '5 · Confirmación': '5 · Confirmació',
+  'Panel Mis reservas de Korttes con fidelidad, próxima cita y lista de espera':
+    'Panell Les meves reserves de Korttes amb fidelitat, propera cita i llista d’espera',
+  '6 · Gestión': '6 · Gestió',
+  'Panel de trabajador en Korttes con UID, salones vinculados, agenda y perfil':
+    'Panell de treballador a Korttes amb UID, salons vinculats, agenda i perfil',
+  'Panel del trabajador': 'Panell del treballador',
+  'El negocio prepara': 'El negoci prepara',
+  'Horarios, servicios, equipo y reglas': 'Horaris, serveis, equip i regles',
+  'El cliente reserva': 'El client reserva',
+  'Servicio, día, profesional y hora': 'Servei, dia, professional i hora',
+  'El equipo lo recibe': 'L’equip ho rep',
+  'Una cita, en la agenda correcta': 'Una cita, a l’agenda correcta',
+  'Nombre, enlace público, dirección, teléfono y zona horaria.':
+    'Nom, enllaç públic, adreça, telèfon i zona horària.',
+  'Primer horario, profesional y servicio durante el alta.':
+    'Primer horari, professional i servei durant l’alta.',
+  'Un único plan de 16,99 € al mes, sin permanencia ni comisión por cita.':
+    'Un únic pla de 16,99 € al mes, sense permanència ni comissió per cita.',
+  'Logo, datos de contacto, Instagram y aviso opcional para clientes.':
+    'Logo, dades de contacte, Instagram i avís opcional per a clients.',
+  'Visibilidad controlada, enlace directo y código QR descargable.':
+    'Visibilitat controlada, enllaç directe i codi QR descarregable.',
+  'Enlace de Google para solicitar reseñas después de una visita.':
+    'Enllaç de Google per demanar ressenyes després d’una visita.',
+  'Horario semanal, descansos y festivos o cierres concretos.':
+    'Horari setmanal, descansos i festius o tancaments concrets.',
+  'Servicios con nombre, duración y precio.': 'Serveis amb nom, durada i preu.',
+  'Asignación de uno, varios o todos los profesionales a cada servicio.':
+    'Assignació d’un, diversos o tots els professionals a cada servei.',
+  'Alta por nombre, UID personal o enlace de invitación.':
+    'Alta per nom, UID personal o enllaç d’invitació.',
+  'Horario y disponibilidad individual por profesional.':
+    'Horari i disponibilitat individual per professional.',
+  'Reglas propias de antelación, cancelación y límite diario de citas.':
+    'Regles pròpies d’antelació, cancel·lació i límit diari de cites.',
+  'Vista diaria y mensual con navegación por fechas.':
+    'Vista diària i mensual amb navegació per dates.',
+  'Creación manual de citas y movimiento a otro hueco disponible.':
+    'Creació manual de cites i moviment a un altre buit disponible.',
+  'Bloqueo de descansos o imprevistos para una persona o todo el salón.':
+    'Bloqueig de descansos o imprevistos per a una persona o tot el saló.',
+  'Cancelar, llamar, marcar una ausencia o deshacerla desde la cita.':
+    'Cancel·lar, trucar, marcar una absència o desfer-la des de la cita.',
+  'Buscador, filtro de ausencias, historial, gasto, notas y fidelidad.':
+    'Cercador, filtre d’absències, historial, despesa, notes i fidelitat.',
+  'Bloqueo y desbloqueo manual de clientes.': 'Bloqueig i desbloqueig manual de clients.',
+  'Límites de ausencias, citas activas, reservas del mismo día y cambios online.':
+    'Límits d’absències, cites actives, reserves del mateix dia i canvis online.',
+  'Bloqueo automático al superar el máximo de ausencias definido.':
+    'Bloqueig automàtic en superar el màxim d’absències definit.',
+  'Ingresos, citas, ticket medio, horas punta y evolución mensual.':
+    'Ingressos, cites, tiquet mitjà, hores punta i evolució mensual.',
+  'Rendimiento por empleado, recurrentes frente a nuevos y tasa de ausencias.':
+    'Rendiment per empleat, recurrents davant de nous i taxa d’absències.',
+  'Lista de espera, recordatorio para volver y solicitud de reseñas.':
+    'Llista d’espera, recordatori per tornar i sol·licitud de ressenyes.',
+  'Fidelización opcional con visitas y recompensa elegidas por el negocio.':
+    'Fidelització opcional amb visites i recompensa triades pel negoci.',
+  'Pago, facturas y cancelación mediante el portal seguro de Stripe.':
+    'Pagament, factures i cancel·lació mitjançant el portal segur de Stripe.',
+  'Datos fiscales adaptados a España y Andorra.': 'Dades fiscals adaptades a Espanya i Andorra.',
+  'Notificaciones Web Push y PWA instalable en el móvil.':
+    'Notificacions Web Push i PWA instal·lable al mòbil.',
+  'Un mes gratis cuando otro negocio se suscribe con tu código.':
+    'Un mes gratis quan un altre negoci se subscriu amb el teu codi.',
+  'Registro e inicio de sesión con Google o correo y contraseña.':
+    'Registre i inici de sessió amb Google o correu i contrasenya.',
+  'La sesión permanece iniciada en el dispositivo.': 'La sessió es manté iniciada al dispositiu.',
+  'Antes de confirmar, Korttes muestra con qué cuenta se está reservando y permite cambiarla.':
+    'Abans de confirmar, Korttes mostra amb quin compte s’està reservant i permet canviar-lo.',
+  'Consulta el perfil, la dirección, el teléfono y los avisos del establecimiento.':
+    'Consulta el perfil, l’adreça, el telèfon i els avisos de l’establiment.',
+  'Elige servicio, día, profesional y hora, en ese orden.':
+    'Tria servei, dia, professional i hora, en aquest ordre.',
+  'La duración completa del servicio queda ocupada para evitar solapamientos.':
+    'La durada completa del servei queda ocupada per evitar solapaments.',
+  'Horarios del salón y del profesional, descansos, festivos y bloqueos.':
+    'Horaris del saló i del professional, descansos, festius i bloquejos.',
+  'Servicios que realiza cada profesional y citas que ya están ocupando tiempo.':
+    'Serveis que fa cada professional i cites que ja estan ocupant temps.',
+  'Límites de citas activas, ausencias y reservas para el mismo día.':
+    'Límits de cites actives, absències i reserves per al mateix dia.',
+  'Consulta próximas citas, anteriores, canceladas y ausencias.':
+    'Consulta properes cites, anteriors, cancel·lades i absències.',
+  'Añade la cita al calendario del teléfono.': 'Afegeix la cita al calendari del telèfon.',
+  'Mueve la reserva sin perder la hora original hasta confirmar la nueva.':
+    'Mou la reserva sense perdre l’hora original fins a confirmar la nova.',
+  'Cancela indicando un motivo o contacta con el negocio cuando el plazo ya terminó.':
+    'Cancel·la indicant un motiu o contacta amb el negoci quan el termini ja hagi acabat.',
+  'Lista de espera y aviso Push cuando se libera un hueco compatible.':
+    'Llista d’espera i avís Push quan s’allibera un buit compatible.',
+  'Tarjeta de fidelidad digital con la recompensa definida por el establecimiento.':
+    'Targeta de fidelitat digital amb la recompensa definida per l’establiment.',
+  'Recordatorio para volver y valoración después de la visita.':
+    'Recordatori per tornar i valoració després de la visita.',
+  'Instalación opcional como PWA para entrar y recibir avisos más rápido.':
+    'Instal·lació opcional com a PWA per entrar i rebre avisos més ràpid.',
+  'Registro autónomo con Google o correo.': 'Registre autònom amb Google o correu.',
+  'El perfil puede existir aunque todavía no pertenezca a ningún salón.':
+    'El perfil pot existir encara que no pertanyi a cap saló.',
+  'Korttes genera un UID personal que no cambia al cambiar de trabajo.':
+    'Korttes genera un UID personal que no canvia en canviar de feina.',
+  'El salón puede añadir el UID desde su panel.': 'El saló pot afegir el UID des del seu panell.',
+  'Un enlace de invitación enlaza la cuenta durante el registro o después.':
+    'Un enllaç d’invitació vincula el compte durant el registre o després.',
+  'La misma cuenta puede estar vinculada a más de un establecimiento.':
+    'El mateix compte pot estar vinculat a més d’un establiment.',
+  'Fecha, hora, cliente, servicio y establecimiento.': 'Data, hora, client, servei i establiment.',
+  'Perfil personal y nombre visible para clientes.':
+    'Perfil personal i nom visible per als clients.',
+  'El salón decide su horario, servicios, disponibilidad y si aparece activo.':
+    'El saló decideix el seu horari, serveis, disponibilitat i si apareix actiu.',
+  'Sin acceso a facturación, estadísticas o configuración del salón.':
+    'Sense accés a facturació, estadístiques o configuració del saló.',
+  'Sin acceso al CRM completo ni a las citas de otros profesionales.':
+    'Sense accés al CRM complet ni a les cites d’altres professionals.',
+  'El propietario puede quitarlo del equipo sin borrar su cuenta personal.':
+    'El propietari pot treure’l de l’equip sense esborrar el seu compte personal.',
   Precio: 'Preu',
   Preguntas: 'Preguntes',
   'Crear cuenta': 'Crea un compte',
@@ -236,6 +450,7 @@ const CA: Record<string, string> = {
   'Hace {n} semanas de tu última cita en {salon}':
     'Fa {n} setmanes de la teva última cita a {salon}',
   reseñas: 'ressenyes',
+  reseña: 'ressenya',
   'Sin reseñas todavía': 'Encara sense ressenyes',
   'Enlace de reseñas de Google': 'Enllaç de ressenyes de Google',
   'Añade tu enlace de Google en Perfil para enviar a los clientes contentos a dejar reseña.':
@@ -419,12 +634,16 @@ const CA: Record<string, string> = {
   Cualquiera: 'Qualsevol',
   'Elige día y hora': 'Tria dia i hora',
   'Tus datos': 'Les teves dades',
+  'Confirma tu reserva': 'Confirma la teva reserva',
   'Inicia sesión para confirmar': 'Inicia sessió per confirmar',
   'Para reservar necesitas una cuenta. Es rápido con Google.':
     'Per reservar necessites un compte. És ràpid amb Google.',
   'o entra con email': 'o entra amb correu',
   'Reservando como': 'Reservant com a',
   '¿No eres tú? Usa otra cuenta': 'No ets tu? Fes servir un altre compte',
+  '¿Es la cuenta de': 'És el compte de',
+  'No, usar otra cuenta': 'No, fes servir un altre compte',
+  'Completa los datos que faltan para reservar': 'Completa les dades que falten per reservar',
   'Correo (opcional)': 'Correu (opcional)',
   'Te enviaremos la confirmación y un recordatorio': 'Hi enviarem la confirmació i un recordatori',
   'Por si el salón necesita contactarte': 'Per si el saló necessita contactar-te',

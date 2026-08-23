@@ -22,7 +22,7 @@ interface SalonList {
   salons: SalonRow[];
 }
 
-export const Route = createFileRoute('/superadmin/salones')({
+export const Route = createFileRoute('/superadmin/salones/')({
   component: SalonesPage,
 });
 

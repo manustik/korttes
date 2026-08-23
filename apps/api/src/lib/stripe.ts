@@ -39,6 +39,20 @@ function subscriptionUsesKorttesPrice(subscription: Stripe.Subscription): boolea
   });
 }
 
+export function checkoutCustomerOptions(
+  customer: string | undefined,
+  email: string,
+): Pick<Stripe.Checkout.SessionCreateParams, 'customer' | 'customer_email' | 'customer_update'> {
+  if (!customer) return { customer_email: email };
+  return {
+    customer,
+    customer_update: {
+      name: 'auto',
+      address: 'auto',
+    },
+  };
+}
+
 function localSubscriptionStatus(status: Stripe.Subscription.Status) {
   if (status === 'active' || status === 'trialing') return 'active' as const;
   if (status === 'past_due' || status === 'unpaid' || status === 'paused') {
@@ -101,8 +115,7 @@ export async function createStripeCheckout(args: {
       mode: 'subscription',
       line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
       client_reference_id: args.salon.id,
-      customer,
-      ...(!customer ? { customer_email: args.email } : {}),
+      ...checkoutCustomerOptions(customer, args.email),
       success_url: `${env.VITE_APP_URL}/activate?checkout=success`,
       cancel_url: `${env.VITE_APP_URL}/activate?checkout=cancelled`,
       branding_settings: {

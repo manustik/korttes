@@ -1,0 +1,144 @@
+================================================================================
+  KORTTES · KIT DE POSTS DE INSTAGRAM (para Pencil)
+================================================================================
+
+Genera VARIAS variantes de cada post y guarda la que más te guste.
+Formato base: 1080x1080 (feed). Para stories usa 1080x1920 (mismo diseño,
+más aire arriba/abajo por las safe-areas).
+
+·························· CONTEXTO DE MARCA (pégalo SIEMPRE) ··················
+  korttes — app de reservas online para peluquerías y barberías (Andorra/España).
+  Tono: audaz, moderno, enérgico, "reserva en 30 segundos". CASTELLANO.
+  Paleta: ink #111110 · lima neón #ccff00 · coral #ff5a3c · blanco hueso #f6f6f1.
+  Tipo: Space Grotesk Bold (display) + Inter (body). Wordmark "korttes" minúsculas
+  lima sobre ink, sin punto. Símbolo = la "k". SIN tijeras, SIN peines.
+  Estilo: flat vector, alto contraste, mucho espacio negativo, premium tech.
+······························································································
+
+  LEYENDA:   B2B = para captar peluquerías   ·   B2C = para el cliente final
+  Marca cada uno como [ ] pendiente / [✓] generado a medida que los hagas.
+
+
+================================================================================
+  BLOQUE A — CAPTAR SALONES (B2B)   el público que paga
+================================================================================
+
+[ ] A1 · LANZAMIENTO / PROPUESTA DE VALOR
+COPY:  Titular "TU PELUQUERÍA, CON RESERVAS ONLINE"
+       Subtítulo "Sin comisiones. Una cuota fija al mes."
+       CTA "Pruébalo gratis"
+PROMPT:
+Square Instagram post 1080x1080 for "korttes", booking software for hair salons.
+Ink-black #111110 background with a large lime #ccff00 "k" monogram motif on the
+right side, bleeding off the edge. Headline in Space Grotesk Bold, lime, uppercase,
+tight tracking, left-aligned: "TU PELUQUERÍA, CON RESERVAS ONLINE". Subline in
+white Inter: "Sin comisiones. Una cuota fija al mes." A lime #ccff00 pill button
+at the bottom-left with ink #111110 text: "Pruébalo gratis". Small lime "korttes"
+wordmark top-left. Flat vector, high contrast, premium, lots of negative space.
+No scissors.
+
+[ ] A2 · ANTI-COMISIONES (el dolor de Booksy/Treatwell)
+COPY:  Titular "0% DE COMISIÓN POR RESERVA"
+       Subtítulo "Otras apps se llevan un % de cada cita. korttes no."
+       CTA "Una cuota fija, y ya"
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Ink-black #111110 background. A huge
+lime #ccff00 "0%" in Space Grotesk Bold dominating the center, with a small "de
+comisión" label next to it in white Inter. Headline below in lime: "TÚ TE QUEDAS
+TODO". Subline in muted white #f6f6f1: "Otras apps se llevan un % de cada cita.
+korttes no — una cuota fija al mes." Small korttes wordmark top-left. Bold, flat,
+high contrast, confident. No scissors.
+
+[ ] A3 · TODO EN UNO (features para el salón)
+COPY:  Titular "AGENDA, RESERVAS Y RECORDATORIOS"
+       Subtítulo "Todo en una app. Tus clientes reservan solos."
+PROMPT:
+Square Instagram post 1080x1080 for "korttes", booking app for salons. Ink-black
+#111110 background. Three clean lime #ccff00 outline icons in a row (a calendar, a
+clock, a chat/SMS bubble) with tiny white Inter labels under each: "Agenda",
+"Reservas 24/7", "Recordatorios". Headline above in Space Grotesk Bold lime:
+"TODO EN UNA APP". Subline in white: "Tus clientes reservan solos, tú gestionas
+la agenda." korttes wordmark top-left, lime "k" motif faint in the background.
+Flat vector, premium, high contrast. No scissors.
+
+[ ] A4 · LOCAL / ANDORRA-PRIMERO
+COPY:  Titular "HECHO PARA PELUQUERÍAS DE AQUÍ"
+       Subtítulo "Andorra y España. Soporte cercano, sin líos."
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Ink-black #111110 background with a
+subtle lime #ccff00 outline of a simple location pin. Headline in Space Grotesk
+Bold lime: "HECHO PARA PELUQUERÍAS DE AQUÍ". Subline in white Inter: "Andorra y
+España. Soporte cercano, en tu idioma." Small korttes wordmark top-left. Warm,
+confident, flat vector, high contrast. No scissors.
+
+
+================================================================================
+  BLOQUE B — CLIENTE FINAL (B2C)   los que reservan
+================================================================================
+
+[ ] B1 · RESERVA EN 30 SEGUNDOS (el hero)
+COPY:  Titular "RESERVA EN 30 SEGUNDOS"
+       Subtítulo "Tu cita en la peluquería, sin llamadas ni esperas."
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Bold ink-black #111110 background.
+Giant lime #ccff00 headline in Space Grotesk Bold, uppercase, tight tracking:
+"RESERVA EN 30 SEGUNDOS". An oversized lime "k" monogram bleeding off the
+bottom-right corner. Small "korttes" wordmark top-left in lime. One short white
+Inter subline: "Tu cita en la peluquería, sin llamadas ni esperas." Energetic,
+high-contrast, flat vector, lots of negative space. No scissors, no comb cliches.
+
+[ ] B2 · SIN LLAMADAS
+COPY:  Titular "DEJA DE LLAMAR PARA PEDIR CITA"
+       Subtítulo "Reserva online cuando quieras, también de noche."
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Ink-black #111110 background. A lime
+#ccff00 outline of a phone handset crossed out with a clean lime stroke, centered.
+Headline below in Space Grotesk Bold lime: "DEJA DE LLAMAR". Subline in white Inter:
+"Reserva tu cita online cuando quieras — también de noche." korttes wordmark
+top-left. Flat, bold, high contrast. No scissors.
+
+[ ] B3 · RECORDATORIO (no te pierdas la cita)
+COPY:  Titular "TE AVISAMOS ANTES DE TU CITA"
+       Subtítulo "Un SMS de recordatorio. Cero plantones."
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Ink-black #111110 background. A clean
+lime #ccff00 chat/SMS bubble in the center with a tiny lime "k" inside it. Headline
+in Space Grotesk Bold lime: "TE AVISAMOS ANTES". Subline in white Inter: "Un SMS de
+recordatorio antes de tu cita. Cero plantones." korttes wordmark top-left. Flat
+vector, friendly, high contrast. No scissors.
+
+
+================================================================================
+  BLOQUE C — EDUCATIVO / FORMATO CARRUSEL
+================================================================================
+
+[ ] C1 · CÓMO FUNCIONA (3 pasos — carrusel o 1 sola pieza)
+COPY:  "RESERVAR ES ASÍ DE FÁCIL"
+       1) Elige servicio   2) Elige día y hora   3) Confirma. Listo.
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Ink-black #111110 background. Three
+big lime #ccff00 numbers (1, 2, 3) stacked or in a row, each with a short white
+Inter label: "1 Elige servicio", "2 Elige día y hora", "3 Confirma. Listo." Headline
+at top in Space Grotesk Bold lime: "RESERVAR ES ASÍ DE FÁCIL". korttes wordmark
+top-left, faint lime "k" motif in the background. Clean, flat, high contrast,
+editorial. No scissors.
+
+[ ] C2 · QUOTE / FRASE DE MARCA
+COPY:  "Menos llamadas. Más cortes." (o "Menos esperas. Más clientes." para B2B)
+PROMPT:
+Square Instagram post 1080x1080 for "korttes". Off-white #f6f6f1 background (light
+variant for feed contrast). Large ink #111110 Space Grotesk Bold quote centered:
+"Menos llamadas. Más cortes." with the word "Más" highlighted in lime #ccff00.
+Small ink korttes wordmark bottom-center. Minimal, editorial, lots of negative
+space, flat. No scissors.
+
+
+================================================================================
+  CONSEJOS
+================================================================================
+  - Mantén la rejilla coherente: alterna fondos ink (mayoría) con alguno
+    off-white #f6f6f1 (C2) para que el feed respire.
+  - Reutiliza el mismo "korttes" top-left y el motivo "k" en todos.
+  - Para stories: pide "1080x1920, same design, extra top/bottom padding".
+  - Di "in the same style as the previous korttes posts" para mantener coherencia.
+================================================================================

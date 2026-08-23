@@ -1,0 +1,214 @@
+================================================================================
+  KORTTES · PROMPTS DE BRANDING PARA PENCIL   (v4 · estado marcado)
+================================================================================
+
+LOGO ELEGIDO (A2): wordmark "korttes" en minúsculas, limpio, SIN punto ni icono.
+El símbolo = la "k" en la MISMA letra. Concepto: tipográfico, tech, sin tijeras.
+
+·························· ESTADO (qué tenemos listo) ··························
+  Leyenda:  [✓ LISTO]  ·  [~ EN LA APP] ya implementado en código (provisional)
+            [ ] pendiente
+  ──────────────────────────────────────────────────────────────────────
+  [ ]  1 · Concepto / dirección visual        (opcional, mood board)
+  [✓]  2 · Logo principal (wordmark)          DECIDIDO — opción A2
+  [✓]  3 · Símbolo / isotipo (la "k")         DECIDIDO
+  [ ]  4 · Variantes del logo (sistema)
+  [~]  5 · App icon                           en la app (icon-512 desde la "k")
+  [~]  6 · Favicon                            en la app (favicon.svg + 32/180)
+  [ ]  7 · Paleta de color (lámina)           tokens ya definidos, falta lámina
+  [ ]  8 · Tipografía (lámina)
+  [ ]  9 · Post de Instagram (plantilla)
+  [~] 10 · Imagen OG / compartir              en la app (og.png provisional, ES)
+  [✓] 11 · Tarjeta "Reserva aquí" del salón   GENERADA
+  [ ] 12 · Tarjeta de visita
+  [✓] 13 · Splash / pantalla de carga         GENERADA
+  [ ] 14 · Mini guía de marca
+
+  IDIOMA: la app es CASTELLANO-FIRST. Todos los textos de marca en español
+  (headlines, taglines). El catalán es secundario (toggle en la app).
+  Siguiente recomendado: 13 (splash) y 9 (Instagram), luego 4/7/8 (sistema).
+······························································································
+
+·············· FICHA TÉCNICA (extraída del archivo korttes.pen) ················
+  Wordmark:   "korttes" (minúsculas)
+  Fuente:     Space Grotesk · Bold (700)
+  Tracking:   negativo/ajustado (−0.5 pequeño … −4 en display), line-height 0.92
+  Color logo: lima #CCFF00 sobre tinta #111110
+  Paleta:     ink #111110 · ink-soft #2A2A28 · lime #CCFF00 · on-lime #111110
+              coral #FF5A3C · paper #F6F6F1 · surface/white #FFFFFF
+              hairline #E4E4DD · hairline-dark #33332F · muted #6E6E67
+  Radios:     card 16 · chip 12 · pill 100
+  Fuentes:    display Space Grotesk · body Inter
+······························································································
+
+CONTEXTO DE MARCA (pégalo al inicio de cualquier prompt si Pencil pierde el hilo):
+
+  korttes — app de reservas online para peluquerías y barberías (Andorra/España).
+  Tono: audaz, moderno, enérgico, "reserva en 30 segundos".
+  Paleta: negro tinta #111110, verde lima neón #ccff00, coral #ff5a3c,
+  blanco hueso #f6f6f1.
+  Tipografía: Space Grotesk Bold (display) + Inter (body).
+
+CONSEJOS:
+  - Genera VARIAS variantes de cada prompt y elige la mejor.
+  - En el siguiente prompt di "in the same style as the previous korttes logo"
+    para mantener coherencia.
+  - Orden recomendado: 2 (wordmark) y 3 (símbolo "k") PRIMERO. Con esos dos
+    decididos, el resto sale coherente solo.
+
+
+--------------------------------------------------------------------------------
+1 · CONCEPTO / DIRECCIÓN VISUAL
+--------------------------------------------------------------------------------
+A bold, modern brand mood board for "korttes", an online booking app for
+barbershops and hair salons. Flat geometric design, high contrast, NO scissors,
+NO comb cliches. Palette: ink black #111110, neon lime #ccff00, coral accent
+#ff5a3c, off-white #f6f6f1. Vibe: confident, fast, youthful, premium tech
+startup (think Linear / Vercel energy). Big bold geometric sans-serif type
+(Space Grotesk style), a clean "k" monogram, and a lime dot motif (a booked
+appointment). Show type samples, color swatches, the "k" symbol and a couple of
+UI snippets. Dark background.
+
+
+--------------------------------------------------------------------------------
+2 · LOGO PRINCIPAL (wordmark)   ✓ DECIDIDO
+--------------------------------------------------------------------------------
+Wordmark logo "korttes" in lowercase, typeface Space Grotesk Bold (weight 700),
+tight negative letter spacing, neon lime #CCFF00 on an ink black #111110
+background. Clean, flat, vector, highly legible, no icon, no dot, no scissors,
+no gradients, no shadows. Centered, generous padding.
+(YA ELEGIDO — sólo regenéralo si quieres más resolución/variantes.)
+
+
+--------------------------------------------------------------------------------
+3 · SÍMBOLO / ISOTIPO (la "k")   ✓ DECIDIDO
+--------------------------------------------------------------------------------
+ELEGIDO: "k" lima #CCFF00 sobre ink #111110 (squircle) como app mark primaria,
++ versión invertida (ink sobre lima) + favicon 64/32/16. Prompt usado:
+
+RECOMENDADO (la "k" del propio wordmark):
+A brand symbol / app mark for "korttes": the single lowercase letter "k" taken
+from the SAME typeface as the wordmark — Space Grotesk, Bold (700), tight
+negative tracking. Neon lime #CCFF00 "k" centered on an ink black #111110
+rounded square. Identical letterform and weight to the korttes wordmark (do not
+redraw a different k). Flat vector, crisp at favicon size. Also give an inverted
+version (ink "k" on lime). No scissors, no extra ornament, no text besides the k.
+
+VARIANTE (la "k" con un corte/velocidad sutil):
+Same lowercase "k" in Space Grotesk Bold, lime #CCFF00 on ink #111110, but the
+tip of the diagonal leg is sliced at a sharp forward angle, hinting at speed.
+Subtle, still clearly a "k". Flat vector, app-icon and favicon ready.
+
+VARIANTE ANTIGUA (el slot/cita — sólo si quieres explorar):
+Alternative korttes symbol: a minimal rounded square with one filled neon lime
+#ccff00 cell among empty cells, representing a booked appointment slot. Flat,
+bold, geometric, app-icon ready, lime on ink #111110. No text.
+
+
+--------------------------------------------------------------------------------
+4 · VARIANTES DEL LOGO (sistema)
+--------------------------------------------------------------------------------
+Brand logo variants sheet for "korttes": (1) horizontal lockup = "k" symbol +
+wordmark, (2) stacked/vertical lockup, (3) symbol only, (4) all-lime on black,
+(5) all-black on white, (6) all-white on coral #ff5a3c. Consistent geometric
+bold sans-serif, flat vector, neat grid layout, labeled. No scissors.
+
+
+--------------------------------------------------------------------------------
+5 · APP ICON (iOS / Android)   [~ YA EN LA APP — icon-512.png]
+--------------------------------------------------------------------------------
+Mobile app icon for "korttes", rounded square (squircle), bold neon lime #ccff00
+"k" monogram centered on an ink black #111110 background. Bold, flat, no text,
+no gradient, crisp at small sizes. Show it on a phone home screen mockup too.
+
+
+--------------------------------------------------------------------------------
+6 · FAVICON   [~ YA EN LA APP — favicon.svg + favicon-32 + apple-touch-icon]
+--------------------------------------------------------------------------------
+Favicon for "korttes" at 32x32 and 16x16: the simplified bold "k" monogram,
+neon lime #ccff00 on ink black #111110, maximum legibility at small size, flat,
+bold, no text. Show the pixel-crisp small versions.
+
+
+--------------------------------------------------------------------------------
+7 · PALETA DE COLOR (lámina)
+--------------------------------------------------------------------------------
+Brand color palette board for "korttes". Large swatches with hex codes and
+names: Ink #111110, Neon Lime #ccff00, Coral #ff5a3c, Paper #f6f6f1, plus a
+neutral hairline grey #e4e4dd and muted grey #6e6e67. Show primary/secondary
+roles and a small accessible text-on-color contrast check. Clean editorial grid
+on off-white.
+
+
+--------------------------------------------------------------------------------
+8 · TIPOGRAFÍA (lámina)
+--------------------------------------------------------------------------------
+Typography specimen board for "korttes". Display typeface Space Grotesk Bold in
+big uppercase headlines ("RESERVA EN 30 SEGUNDOS"), body typeface Inter in
+paragraph and label sizes. Show the type scale, weights, and an example heading
++ paragraph pairing. Ink #111110 on off-white #f6f6f1, with one lime accent word.
+
+
+--------------------------------------------------------------------------------
+9 · POST DE INSTAGRAM (plantilla)
+--------------------------------------------------------------------------------
+>>> KIT COMPLETO de varios posts (B2B + B2C + educativos) en archivo aparte:
+    design/korttes-instagram-posts.txt  (también en el Escritorio)
+
+Instagram post (1080x1080) for "korttes", a barber/salon booking app. Bold
+ink-black background, giant lime #ccff00 Space-Grotesk-style headline "RESERVA
+EN 30 SEGUNDOS", an oversized lime "k" monogram (or lime dot motif) bleeding off
+one edge, small korttes wordmark top-left, a short subline in white. Energetic,
+high-contrast, flat. Leave room for a CTA at the bottom. No scissors.
+
+
+--------------------------------------------------------------------------------
+10 · IMAGEN DE COMPARTIR / OG (web)   [~ YA EN LA APP — og.png provisional]
+--------------------------------------------------------------------------------
+Social share / Open Graph cover (1200x630) for "korttes". Ink black #111110
+background, lime #ccff00 korttes wordmark (Space Grotesk Bold, no dot), tagline
+in Spanish "Reservas online para peluquerías, sin comisiones", a large "k"
+monogram motif, clean and bold, plenty of contrast, flat vector style. No scissors.
+(Cuando lo exportes, reemplaza apps/web/public/og.png por tu versión final.)
+
+
+--------------------------------------------------------------------------------
+11 · TARJETA "RESERVA AQUÍ" PARA EL SALÓN (clave para la venta)   [✓ GENERADA]
+--------------------------------------------------------------------------------
+A printed card/sticker a hair salon places at the counter: ink black #111110
+card, lime #ccff00 heading "Reserva tu cita", a clean QR code placeholder
+in the center on white, the korttes wordmark, a small lime "k" mark, and the
+salon's booking URL line. Modern, minimal, premium. Show both a vertical card
+and a round sticker version. No scissors.
+
+
+--------------------------------------------------------------------------------
+12 · TARJETA DE VISITA (korttes corporativa)
+--------------------------------------------------------------------------------
+Business card design (85x55mm, front and back) for "korttes". Front: ink black
+with the lime "k" monogram and wordmark, minimal. Back: name, role, email,
+website on off-white with a lime accent line. Bold geometric, lots of negative
+space, flat.
+
+
+--------------------------------------------------------------------------------
+13 · SPLASH / PANTALLA DE CARGA DE LA APP   [✓ GENERADA]
+--------------------------------------------------------------------------------
+Mobile app splash screen for "korttes": full ink-black #111110 screen, centered
+lime #ccff00 "k" monogram with the wordmark below, subtle and confident, flat.
+Show on an iPhone frame.
+
+
+--------------------------------------------------------------------------------
+14 · MINI GUÍA DE MARCA (resumen)
+--------------------------------------------------------------------------------
+One-page brand guidelines summary for "korttes": logo do's and don'ts, clear
+space, the color palette with hex, the type pairing (Space Grotesk + Inter), the
+"k" monogram usage, and the brand voice keywords (bold, fast, local,
+no-commission). Clean editorial layout, ink/lime/paper.
+
+
+================================================================================
+  LISTOS: 2, 3, 11, 13 (+ 5/6/10 ya en la app).  SIGUIENTE: 9 (IG), 4/7/8.
+  Mándame 3-4 capturas de cada nuevo prompt y ajusto el resto para que case.
+================================================================================

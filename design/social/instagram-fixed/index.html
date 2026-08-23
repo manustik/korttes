@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Korttes · Publicaciones fijadas</title>
+    <style>
+      @font-face {
+        font-family: "Space Grotesk";
+        src: url("./fonts/space-grotesk-700.woff2") format("woff2");
+        font-weight: 700;
+      }
+
+      @font-face {
+        font-family: "Space Grotesk";
+        src: url("./fonts/space-grotesk-500.woff2") format("woff2");
+        font-weight: 500;
+      }
+
+      @font-face {
+        font-family: "Inter";
+        src: url("./fonts/inter-700.woff2") format("woff2");
+        font-weight: 700;
+      }
+
+      @font-face {
+        font-family: "Inter";
+        src: url("./fonts/inter-400.woff2") format("woff2");
+        font-weight: 400;
+      }
+
+      :root {
+        --ink: #111110;
+        --lime: #ccff00;
+        --paper: #f6f6f1;
+        --coral: #ff5a3c;
+        --muted: #6e6e67;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1350px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--ink);
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      .post {
+        position: relative;
+        display: none;
+        width: 1080px;
+        height: 1350px;
+        overflow: hidden;
+      }
+
+      body[data-post="1"] #post-1,
+      body[data-post="2"] #post-2,
+      body[data-post="3"] #post-3 {
+        display: block;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 42px;
+        font-weight: 700;
+        letter-spacing: -1.8px;
+      }
+
+      .brand img {
+        width: 62px;
+        height: 62px;
+        border-radius: 16px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 22px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+
+      /* Post 1 */
+      #post-1 {
+        color: var(--paper);
+        background: var(--ink);
+      }
+
+      #post-1 .photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      #post-1::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background:
+          linear-gradient(90deg, rgba(17, 17, 16, 0.99) 0%, rgba(17, 17, 16, 0.9) 42%, rgba(17, 17, 16, 0.24) 78%),
+          linear-gradient(0deg, rgba(17, 17, 16, 0.98) 0%, transparent 44%);
+      }
+
+      #post-1 .content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        padding: 72px 72px 66px;
+      }
+
+      #post-1 .brand {
+        color: var(--lime);
+      }
+
+      #post-1 .eyebrow {
+        align-self: flex-start;
+        margin-top: 112px;
+        color: var(--lime);
+      }
+
+      #post-1 h1 {
+        max-width: 775px;
+        margin: 35px 0 0;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 102px;
+        font-weight: 700;
+        letter-spacing: -6px;
+        line-height: 0.89;
+        text-transform: uppercase;
+      }
+
+      #post-1 h1 span {
+        color: var(--lime);
+      }
+
+      #post-1 .footer {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 42px;
+        margin-top: auto;
+      }
+
+      #post-1 .subline {
+        max-width: 610px;
+        margin: 0;
+        font-size: 31px;
+        letter-spacing: -0.8px;
+        line-height: 1.28;
+      }
+
+      #post-1 .url {
+        flex: none;
+        padding: 17px 23px;
+        border-radius: 999px;
+        color: var(--ink);
+        background: var(--lime);
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      /* Post 2 */
+      #post-2 {
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      #post-2 .header {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 66px 70px 0;
+      }
+
+      #post-2 .brand {
+        color: var(--ink);
+      }
+
+      #post-2 .counter {
+        padding-top: 15px;
+        color: var(--muted);
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+      }
+
+      #post-2 h1 {
+        position: relative;
+        z-index: 2;
+        max-width: 900px;
+        margin: 76px 70px 0;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 82px;
+        font-weight: 700;
+        letter-spacing: -4.8px;
+        line-height: 0.94;
+        text-transform: uppercase;
+      }
+
+      #post-2 h1 span {
+        position: relative;
+        z-index: 1;
+        display: inline-block;
+      }
+
+      #post-2 h1 span::before {
+        position: absolute;
+        z-index: -1;
+        right: -10px;
+        bottom: 5px;
+        left: -8px;
+        height: 29px;
+        content: "";
+        background: var(--lime);
+        transform: rotate(-1deg);
+      }
+
+      .phones {
+        position: absolute;
+        top: 390px;
+        right: 0;
+        left: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 20px;
+      }
+
+      .phone-wrap {
+        position: relative;
+      }
+
+      .phone-wrap:nth-child(1) {
+        margin-top: 39px;
+        transform: rotate(-5deg);
+      }
+
+      .phone-wrap:nth-child(3) {
+        margin-top: 39px;
+        transform: rotate(5deg);
+      }
+
+      .phone {
+        width: 280px;
+        height: 606px;
+        padding: 10px;
+        overflow: hidden;
+        border: 4px solid var(--ink);
+        border-radius: 43px;
+        background: var(--ink);
+        box-shadow: 0 24px 45px rgba(17, 17, 16, 0.16);
+      }
+
+      .phone img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 31px;
+      }
+
+      .step {
+        position: absolute;
+        top: -26px;
+        left: -18px;
+        display: grid;
+        width: 70px;
+        height: 70px;
+        border: 4px solid var(--ink);
+        border-radius: 50%;
+        color: var(--ink);
+        background: var(--lime);
+        place-items: center;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 32px;
+        font-weight: 700;
+      }
+
+      #post-2 .bottom-card {
+        position: absolute;
+        right: 56px;
+        bottom: 52px;
+        left: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+        min-height: 178px;
+        padding: 34px 42px;
+        border-radius: 28px;
+        color: var(--paper);
+        background: var(--ink);
+      }
+
+      #post-2 .bottom-card strong {
+        max-width: 650px;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 37px;
+        line-height: 1.08;
+      }
+
+      #post-2 .bottom-card span {
+        flex: none;
+        color: var(--lime);
+        font-size: 25px;
+        font-weight: 700;
+      }
+
+      /* Post 3 */
+      #post-3 {
+        color: var(--ink);
+        background: var(--lime);
+      }
+
+      #post-3 .giant-k {
+        position: absolute;
+        top: -38px;
+        right: -87px;
+        width: 660px;
+        height: 660px;
+        opacity: 0.065;
+      }
+
+      #post-3 .content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        padding: 69px 70px 64px;
+      }
+
+      #post-3 .brand {
+        color: var(--ink);
+      }
+
+      #post-3 .eyebrow {
+        align-self: flex-start;
+        margin-top: 98px;
+      }
+
+      #post-3 h1 {
+        max-width: 930px;
+        margin: 34px 0 0;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 82px;
+        font-weight: 700;
+        letter-spacing: -5px;
+        line-height: 0.94;
+        text-transform: uppercase;
+      }
+
+      #post-3 .price-row {
+        display: flex;
+        align-items: flex-end;
+        margin-top: 28px;
+      }
+
+      #post-3 .price {
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 207px;
+        font-weight: 700;
+        letter-spacing: -14px;
+        line-height: 0.88;
+      }
+
+      #post-3 .period {
+        margin: 0 0 17px 24px;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      #post-3 .feature-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px 34px;
+        margin-top: auto;
+        padding: 44px;
+        border-radius: 30px;
+        color: var(--paper);
+        background: var(--ink);
+      }
+
+      #post-3 .feature {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+
+      #post-3 .check {
+        display: grid;
+        flex: none;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        color: var(--ink);
+        background: var(--lime);
+        place-items: center;
+        font-size: 21px;
+        font-weight: 700;
+      }
+
+      #post-3 .final-line {
+        grid-column: 1 / -1;
+        padding-top: 27px;
+        border-top: 1px solid #383833;
+        color: var(--lime);
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 28px;
+        font-weight: 700;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body data-post="1">
+    <article class="post" id="post-1">
+      <img class="photo" src="./assets/salon-editorial.png" alt="" />
+      <div class="content">
+        <div class="brand">
+          <img src="./assets/korttes-icon.png" alt="" />
+          <span>korttes</span>
+        </div>
+        <div class="eyebrow">Reservas online</div>
+        <h1>Menos<br />llamadas.<br /><span>Más cortes.</span></h1>
+        <div class="footer">
+          <p class="subline">Agenda, clientes y equipo desde el móvil. Sin comisiones por reserva.</p>
+          <div class="url">korttes.com</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="post" id="post-2">
+      <div class="header">
+        <div class="brand">
+          <img src="./assets/korttes-icon.png" alt="" />
+          <span>korttes</span>
+        </div>
+        <div class="counter">01 → 03</div>
+      </div>
+      <h1>Reservar es<br /><span>así de fácil</span></h1>
+      <div class="phones">
+        <div class="phone-wrap">
+          <div class="step">1</div>
+          <div class="phone"><img src="./assets/reserva-servicio.jpg" alt="" /></div>
+        </div>
+        <div class="phone-wrap">
+          <div class="step">2</div>
+          <div class="phone"><img src="./assets/reserva-profesional.jpg" alt="" /></div>
+        </div>
+        <div class="phone-wrap">
+          <div class="step">3</div>
+          <div class="phone"><img src="./assets/reserva-confirmada.jpg" alt="" /></div>
+        </div>
+      </div>
+      <div class="bottom-card">
+        <strong>Tus clientes reservan solos. Tú sigues trabajando.</strong>
+        <span>24/7</span>
+      </div>
+    </article>
+
+    <article class="post" id="post-3">
+      <svg class="giant-k" viewBox="0 0 100 100" aria-hidden="true">
+        <g fill="none" stroke="#111110" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M34 18 V82" />
+          <path d="M71 30 L39 51 L73 82" />
+        </g>
+      </svg>
+      <div class="content">
+        <div class="brand">
+          <img src="./assets/korttes-icon.png" alt="" />
+          <span>korttes</span>
+        </div>
+        <div class="eyebrow">Tarifa plana</div>
+        <h1>Una tarifa.<br />Cero comisiones.</h1>
+        <div class="price-row">
+          <div class="price">16,99 €</div>
+          <div class="period">al<br />mes</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature"><span class="check">✓</span><span>Reservas online</span></div>
+          <div class="feature"><span class="check">✓</span><span>Agenda y clientes</span></div>
+          <div class="feature"><span class="check">✓</span><span>Gestión del equipo</span></div>
+          <div class="feature"><span class="check">✓</span><span>Sin comisión por cita</span></div>
+          <div class="final-line">Empieza en korttes.com</div>
+        </div>
+      </div>
+    </article>
+
+    <script>
+      const requestedPost = new URLSearchParams(window.location.search).get("post");
+      document.body.dataset.post = ["1", "2", "3"].includes(requestedPost) ? requestedPost : "1";
+    </script>
+  </body>
+</html>

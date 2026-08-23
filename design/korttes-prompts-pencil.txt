@@ -1,0 +1,255 @@
+================================================================================
+KORTTES — PROMPTS PARA PENCIL (rediseño "Bold & modern")
+================================================================================
+
+Dirección estética: alto contraste · casi-negro + off-white · acento lima
+eléctrica · tipografía grotesk grande y rotunda · vibe barbería trendy / Gen-Z.
+
+CÓMO USARLOS:
+1. Pega primero el PROMPT 0 (sistema de diseño) para fijar paleta y tipografía.
+2. Genera pantalla por pantalla con los prompts 1–6 (empieza por la 1 y la 6,
+   que son las que más "venden").
+3. Itera con frases cortas: "más contraste", "el acento lima más presente",
+   "titulares más grandes", "menos bordes, más bloques sólidos".
+
+Nota: la fuente "Clash Display" es la que más empuja el rollo bold; si Pencil no
+la tiene, "Archivo Expanded" o "Space Grotesk" dan un efecto parecido.
+
+
+--------------------------------------------------------------------------------
+PROMPT 0 — SISTEMA DE DISEÑO (pégalo primero)
+--------------------------------------------------------------------------------
+
+Design system for "korttes", a mobile-first booking app for hair salons and
+barbershops. Two audiences: end clients booking online (no account) and salon
+owners managing their agenda. Aesthetic direction: BOLD & MODERN — high
+contrast, confident, statement typography, trendy barbershop / Gen-Z energy.
+
+PLATFORM: mobile-first, iPhone frame 390×844, respect safe areas (notch + home
+indicator). Sticky bottom CTAs. Bottom tab bar for the salon panel.
+
+COLOR:
+- Ink / near-black: #111110 (primary text, dark sections)
+- Paper / off-white: #F6F6F1 (default background)
+- Accent — electric lime: #CCFF00 (primary actions, highlights; ALWAYS with
+  black text on top, never white)
+- Coral #FF5A3C only for destructive/alert (cancel)
+- Hairline borders: #E4E4DD · Muted text: #6E6E67
+- Use full near-black background as a "statement moment" on the hero/splash and
+  the booking-confirmed screen (lime + white text on black).
+
+TYPOGRAPHY:
+- Display/headlines: a bold wide grotesk (Clash Display, or Archivo Expanded /
+  Space Grotesk). Oversized, tight tracking, uppercase for key labels.
+- Body/UI: clean grotesk (General Sans / Geist / Inter).
+- Make times and prices BIG and tabular (numbers are the hero).
+
+STYLE RULES: flat and confident — 1px hairline borders instead of heavy
+shadows, generous whitespace, large rounded-but-tight corners (~16px) on cards,
+full pill buttons (height ~52px). Chips and time-slot pills. Segmented
+controls. No gradients, no skeuomorphism. Microcopy in Catalan (source language).
+
+Generate a style/foundation I can reuse across all korttes screens.
+
+
+--------------------------------------------------------------------------------
+PROMPT 1 — FLUJO PÚBLICO DE RESERVA (pantalla estrella, 4 pasos)
+--------------------------------------------------------------------------------
+
+Using the korttes design system (bold & modern, electric lime accent, big
+grotesk), design the PUBLIC booking flow as 4 mobile screens (390×844). This is
+what a salon's clients see — no login. Header shows the salon name big
+(uppercase grotesk) + a small CA/ES language toggle, and a thin 4-step progress
+bar that fills with lime. Sticky bottom bar with a lime pill CTA "Següent" and a
+one-line summary of the selection.
+
+Step 1 — "Tria un servei": list of service cards (thin border, ~16px radius).
+Each card: service name (medium), duration small/muted, and the PRICE big on the
+right (e.g. "18 €"). Selected card → lime border + lime tint.
+
+Step 2 — "Tria dia i hora": a horizontal scrollable date strip (pills with
+weekday + day number; selected = solid black pill, disabled days dimmed), then a
+4-column grid of time-slot pills ("09:00", "09:15"…). Selected slot = lime fill
+with black text.
+
+Step 3 — "Amb qui?": pick a stylist. First option "Qualsevol" with a ✦ icon,
+then stylist rows with a round avatar (initial) + name. Selected = lime accent.
+
+Step 4 — "Les teves dades": clean form, 3 fields (Nom, Telèfon, Correu
+electrònic) with big labels, plus a final lime CTA "Confirma la reserva".
+
+Mobile, safe areas, statement typography, lots of contrast.
+
+
+--------------------------------------------------------------------------------
+PROMPT 2 — RESERVA CONFIRMADA + GESTIÓN DE CITA
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design two mobile screens (390×844):
+
+A) "Reserva confirmada!" — a STATEMENT MOMENT on a full near-black background.
+Big lime check mark, oversized white headline "Reserva confirmada!", a short
+muted line. Below, a booking detail card (dark card, hairline border): salon
+name, date + time BIG, service + stylist, price. A secondary outline button
+"Cancel·la la reserva" and a subtle "Continua amb Google" pill to save the
+booking. Confident, celebratory, high-contrast.
+
+B) Manage-booking screen (light background) titled "La teva cita": the same
+detail card with salon, date/time (big tabular numbers), service, stylist,
+address with a small map pin and a phone link. A coral "Cancel·la la reserva"
+button with a confirm state. Also a cancelled/expired empty state variant.
+
+
+--------------------------------------------------------------------------------
+PROMPT 3 — PANEL DEL SALÓN: AGENDA DIARIA
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design the salon owner's AGENDA screen
+(mobile 390×844). Title "Agenda" in big grotesk + a small "Avui" button top
+right. Below: a day selector row (‹ prev | "Divendres, 12 de juny" | next ›).
+A horizontal row of filter chips: "Tots", then each stylist (Laura, Marc) —
+selected chip = solid black.
+
+Main area: a vertical list of booking cards ordered by time. Each card (thin
+border, ~16px radius): the time range BIG and tabular on the left ("10:00 –
+10:30"), customer name (medium), service · stylist (muted), and a round lime
+call button on the right. A subtle "Cancel·la la cita" link. Show a cancelled
+booking variant (dimmed + coral badge) and an empty state "Sense cites aquest
+dia".
+
+Bottom tab bar fixed: two tabs — "Agenda" (calendar icon, active in lime/black)
+and "Ajustos" (gear icon). Respect the home-indicator safe area.
+
+
+--------------------------------------------------------------------------------
+PROMPT 4 — AJUSTES DEL SALÓN (lista + detalles)
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design the salon SETTINGS screens (mobile
+390×844):
+
+A) Settings menu "Ajustos": a clean list of rows, each with a small lime-tinted
+icon, label and chevron — "Perfil", "Horari", "Equip", "Serveis",
+"Subscripció". Below, a "Tanca la sessió" outline button.
+
+B) "Perfil": a highlighted card showing the salon's PUBLIC LINK
+(korttes.com/elteusalo) with a copy button, then a form (nom, enllaç públic,
+adreça, telèfon) and a lime "Desa" button.
+
+C) "Serveis": list of service rows (name, "30 min · 18 €", active toggle,
+delete) + an add form at top (nom, durada select, preu) with a lime "Afegeix".
+
+D) "Subscripció": pricing card — big "14,99 €/mes", "Peluquers i reserves
+il·limitats", an active/badge status, card-on-file row, and a "Cancel·la la
+subscripció" button. Bold, clean.
+
+
+--------------------------------------------------------------------------------
+PROMPT 5 — AUTH + ONBOARDING
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design mobile screens (390×844):
+
+A) Login + Register: minimal, big grotesk headline ("Accedeix al teu panell" /
+"Crea el teu compte"), email + password fields, a lime pill CTA, and a small
+link to switch. korttes wordmark top-left. High contrast, lots of air.
+
+B) Onboarding wizard (3 steps with a thin lime progress bar + dots):
+Step 1 "La teva perruqueria" (nom, enllaç públic with live preview
+korttes.com/slug, adreça, telèfon). Step 2 "Horari setmanal" (7 weekday rows,
+each with an open/closed toggle, open–close time inputs, optional break).
+Step 3 "Equip i serveis" (first stylist name + first service: nom, durada,
+preu). Sticky bottom with "Enrere" + lime "Següent / Acaba la configuració".
+
+
+--------------------------------------------------------------------------------
+PROMPT 6 — SPLASH / LANDING PÚBLICA
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design the public SPLASH / landing screen
+(mobile 390×844) — STATEMENT MOMENT on full near-black background. Huge
+uppercase grotesk headline that breaks across lines, e.g. "LA TEVA / AGENDA, /
+SEMPRE PLENA" with one word highlighted in electric lime. A short muted
+subheadline. korttes wordmark top-left, CA/ES toggle top-right. Two stacked
+sticky CTAs at the bottom: a lime pill "Crea el teu compte" (black text) and an
+outline "Entra". A small scissors/✦ motif. Bold, editorial, memorable.
+
+
+================================================================================
+PANTALLAS QUE FALTABAN (añadidas tras revisar el diseño de Pencil)
+================================================================================
+Genera estas con el mismo PROMPT 0 / sistema "bold & modern" aplicado.
+
+
+--------------------------------------------------------------------------------
+PROMPT 7 — "LES MEVES CITES" (pantalla del cliente con compte)
+--------------------------------------------------------------------------------
+
+Using the korttes design system (bold & modern, electric lime accent, big
+grotesk), design the logged-in client's bookings screen (mobile 390×844),
+titled "Les meves cites". This is for end clients who created an account
+(Google sign-in) — it lists their bookings across salons.
+
+Header: korttes wordmark top-left, CA/ES toggle + a small log-out icon button
+top-right. Big grotesk title "Les meves cites".
+
+Body: two sections with small uppercase muted section headers — "Properes" and
+"Anteriors". Each booking is a tappable card (hairline border, ~16px radius):
+salon name (medium), service · stylist (muted), and on the right the date BIG
+(e.g. "ds. 13 jun") with the time and price below in tabular numbers. Past /
+cancelled cards are dimmed; cancelled ones show a coral badge "Cancel·lada".
+
+Also design the EMPTY STATE variant: a calendar icon + "Encara no tens cap
+cita" centered, calm and confident. Mobile, safe areas, high contrast.
+
+
+--------------------------------------------------------------------------------
+PROMPT 8 — AJUSTOS → EQUIP (gestió de peluquers)
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design the salon's STYLISTS management screen
+(mobile 390×844), reached from Ajustos. Back chevron + title "Equip".
+
+Top: an add row — a text input "Nom" + a lime "Afegeix" pill button.
+
+Below: a list of stylist rows (hairline divider between them). Each row: a round
+avatar with the initial (lime tint), the name, a small "Actiu/Inactiu" label, an
+active/inactive TOGGLE (on = lime/black), and a delete (trash) icon. Show one
+inactive stylist (dimmed). Include an empty state "Encara no tens equip".
+Bold, clean, high contrast.
+
+
+--------------------------------------------------------------------------------
+PROMPT 9 — AJUSTOS → HORARI (horari setmanal)
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design the salon's WEEKLY HOURS screen (mobile
+390×844), reached from Ajustos. Back chevron + title "Horari".
+
+A card per weekday (Dilluns…Diumenge), each row with: the weekday name, an
+open/closed TOGGLE (on = lime), and when open, two time inputs "obre – tanca"
+plus an optional "Descans" checkbox that reveals a second time range. Closed
+days show a muted "Tancat". Sticky bottom lime "Desa" button. Tabular numbers
+for the times. Bold, clean.
+
+
+--------------------------------------------------------------------------------
+PROMPT 10 — ESTADOS QUE FALTAN (2 variantes)
+--------------------------------------------------------------------------------
+
+Using the korttes design system, design two mobile screen variants (390×844):
+
+A) Booking step 2 "Tria dia i hora" — EMPTY STATE when the chosen day has no
+free times: same header + date strip, but instead of the slot grid show a
+centered message "No hi ha hores disponibles" with a muted hint to try another
+day. Keep the sticky bottom bar (CTA disabled).
+
+B) Subscripció — TWO extra states of the subscription card (the active state
+already exists):
+   1) "Sense subscripció": pricing card with big "14,99 €/mes", "Peluquers i
+      reserves il·limitats", a muted "Sense subscripció" badge, and a prominent
+      lime CTA "Subscriu-te".
+   2) "Pagament pendent (past_due)": same card with a coral "Pagament pendent"
+      badge and a CTA "Actualitza el pagament".
+
+================================================================================

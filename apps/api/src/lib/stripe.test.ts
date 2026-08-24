@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutCustomerOptions } from './stripe.js';
+import { checkoutCustomerOptions, checkoutDiscountOptions } from './stripe.js';
 
 describe('checkoutCustomerOptions', () => {
   it('prefills the email when Stripe must create a new customer', () => {
@@ -16,5 +16,17 @@ describe('checkoutCustomerOptions', () => {
         address: 'auto',
       },
     });
+  });
+});
+
+describe('checkoutDiscountOptions', () => {
+  it('applies the generated coupon without sending promotion-code settings', () => {
+    expect(checkoutDiscountOptions('coupon_test')).toEqual({
+      discounts: [{ coupon: 'coupon_test' }],
+    });
+  });
+
+  it('omits discount-related parameters when no coupon is applied', () => {
+    expect(checkoutDiscountOptions(null)).toEqual({});
   });
 });

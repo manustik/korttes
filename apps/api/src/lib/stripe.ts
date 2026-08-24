@@ -53,6 +53,12 @@ export function checkoutCustomerOptions(
   };
 }
 
+export function checkoutDiscountOptions(
+  couponId: string | null,
+): Pick<Stripe.Checkout.SessionCreateParams, 'discounts'> {
+  return couponId ? { discounts: [{ coupon: couponId }] } : {};
+}
+
 function localSubscriptionStatus(status: Stripe.Subscription.Status) {
   if (status === 'active' || status === 'trialing') return 'active' as const;
   if (status === 'past_due' || status === 'unpaid' || status === 'paused') {
@@ -126,8 +132,7 @@ export async function createStripeCheckout(args: {
       },
       billing_address_collection: 'required',
       tax_id_collection: { enabled: true },
-      allow_promotion_codes: false,
-      ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
+      ...checkoutDiscountOptions(coupon?.id ?? null),
       metadata,
       subscription_data: {
         description: 'Suscripción mensual a korttes',

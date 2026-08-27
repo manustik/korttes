@@ -59,6 +59,13 @@ export function checkoutDiscountOptions(
   return couponId ? { discounts: [{ coupon: couponId }] } : {};
 }
 
+export function checkoutPaymentMethodOptions(): Pick<
+  Stripe.Checkout.SessionCreateParams,
+  'payment_method_collection'
+> {
+  return { payment_method_collection: 'always' };
+}
+
 function localSubscriptionStatus(status: Stripe.Subscription.Status) {
   if (status === 'active' || status === 'trialing') return 'active' as const;
   if (status === 'past_due' || status === 'unpaid' || status === 'paused') {
@@ -132,6 +139,7 @@ export async function createStripeCheckout(args: {
       },
       billing_address_collection: 'required',
       tax_id_collection: { enabled: true },
+      ...checkoutPaymentMethodOptions(),
       ...checkoutDiscountOptions(coupon?.id ?? null),
       metadata,
       subscription_data: {

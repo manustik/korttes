@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutCustomerOptions, checkoutDiscountOptions } from './stripe.js';
+import {
+  checkoutCustomerOptions,
+  checkoutDiscountOptions,
+  checkoutPaymentMethodOptions,
+} from './stripe.js';
 
 describe('checkoutCustomerOptions', () => {
   it('prefills the email when Stripe must create a new customer', () => {
@@ -28,5 +32,13 @@ describe('checkoutDiscountOptions', () => {
 
   it('omits discount-related parameters when no coupon is applied', () => {
     expect(checkoutDiscountOptions(null)).toEqual({});
+  });
+});
+
+describe('checkoutPaymentMethodOptions', () => {
+  it('always collects a card even when a coupon makes the first invoice free', () => {
+    expect(checkoutPaymentMethodOptions()).toEqual({
+      payment_method_collection: 'always',
+    });
   });
 });

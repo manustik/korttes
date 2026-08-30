@@ -55,7 +55,9 @@ app.use(
 
 app.use(
   '/public/bookings',
-  rateLimit({ name: 'create-booking', limit: 10, windowMs: 10 * 60 * 1000 }),
+  // Authenticated users are additionally limited per account and salon in the
+  // route. Keep the shared IP ceiling high enough for carrier NAT and salon Wi-Fi.
+  rateLimit({ name: 'create-booking', limit: 60, windowMs: 10 * 60 * 1000 }),
 );
 app.use(
   '/public/waitlist',

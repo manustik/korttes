@@ -267,6 +267,13 @@
       "when": 1788099986203,
       "tag": "0037_unique_the_anarchist",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1788100386770,
+      "tag": "0038_abnormal_bloodaxe",
+      "breakpoints": true
     }
   ]
 }

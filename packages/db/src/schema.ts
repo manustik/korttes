@@ -946,7 +946,7 @@ export const clientEntitlements = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     offerId: uuid('offer_id')
       .notNull()
-      .references(() => clientOffers.id, { onDelete: 'restrict' }),
+      .references(() => clientOffers.id, { onDelete: 'cascade' }),
     salonClientId: uuid('salon_client_id')
       .notNull()
       .references(() => salonClients.id, { onDelete: 'cascade' }),

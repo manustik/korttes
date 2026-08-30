@@ -138,6 +138,16 @@ export interface MeResponse {
   } | null;
 }
 
+export interface AccountSummaryResponse {
+  email: string | null;
+  roles: {
+    salon: boolean;
+    customer: boolean;
+    worker: boolean;
+  };
+  hasSubscription: boolean;
+}
+
 export function hasActiveSubscription(salon: NonNullable<MeResponse['salon']>): boolean {
   return (
     salon.subscriptionStatus === 'active' &&
@@ -177,13 +187,19 @@ export function clearMeCache(): void {
 
 /** Where a user should land right after authenticating. */
 export async function destinationAfterAuth(): Promise<
-  '/superadmin' | '/panel' | '/activate' | '/onboarding'
+  '/superadmin' | '/panel' | '/activate' | '/trabajador' | '/mis-reservas' | '/onboarding'
 > {
-  // The superadmin account has no salon; check it first so it isn't bounced to
-  // onboarding by the salon flow below.
+  // Resolve existing roles before treating an authenticated account as a new
+  // salon. The account endpoint only reads profiles and never provisions one.
   if (await isSuperadmin()) return '/superadmin';
-  const { salon } = await getMe();
-  if (!salon) return '/onboarding';
-  if (!hasActiveSubscription(salon)) return '/activate';
-  return '/panel';
+  const account = await accountApi<AccountSummaryResponse>('');
+  if (account.roles.salon) {
+    const { salon } = await getMe();
+    if (!salon) return '/onboarding';
+    if (!hasActiveSubscription(salon)) return '/activate';
+    return '/panel';
+  }
+  if (account.roles.worker) return '/trabajador';
+  if (account.roles.customer) return '/mis-reservas';
+  return '/onboarding';
 }

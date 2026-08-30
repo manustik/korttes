@@ -5,16 +5,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/ui/spinner';
-import { accountApi, clearMeCache } from '@/lib/api';
+import { type AccountSummaryResponse, accountApi, clearMeCache } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
-
-interface AccountSummary {
-  email: string | null;
-  roles: { salon: boolean; customer: boolean; worker: boolean };
-  hasSubscription: boolean;
-}
 
 const SUPPORT_MAILTO =
   'mailto:contacto@korttes.com?subject=Ayuda%20korttes&body=%0A%0A—%0AEscríbenos%20tu%20consulta%20y%20te%20ayudamos.';
@@ -35,7 +29,7 @@ function AccountPage() {
 
   const account = useQuery({
     queryKey: ['account-summary'],
-    queryFn: () => accountApi<AccountSummary>(''),
+    queryFn: () => accountApi<AccountSummaryResponse>(''),
   });
 
   const remove = useMutation({

@@ -47,7 +47,7 @@ function LoginPage() {
     try {
       navigate({ to: await destinationAfterAuth() });
     } catch {
-      navigate({ to: '/panel' });
+      navigate({ to: '/acceso' });
     } finally {
       setBusy(false);
     }

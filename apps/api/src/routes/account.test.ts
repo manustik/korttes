@@ -47,3 +47,30 @@ describe('account deletion confirmation', () => {
     expect(mocks.getDb).not.toHaveBeenCalled();
   });
 });
+
+describe('account role summary', () => {
+  it('returns existing roles without creating a profile', async () => {
+    const findSalon = vi.fn().mockResolvedValue({ stripeSubscriptionId: 'sub_123' });
+    const findCustomer = vi.fn().mockResolvedValue({ id: 'customer-1' });
+    const findWorker = vi.fn().mockResolvedValue(undefined);
+    mocks.getDb.mockReturnValue({
+      query: {
+        salons: { findFirst: findSalon },
+        customers: { findFirst: findCustomer },
+        workers: { findFirst: findWorker },
+      },
+    });
+
+    const response = await accountRoutes.request('/');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      email: 'owner@example.com',
+      roles: { salon: true, customer: true, worker: false },
+      hasSubscription: true,
+    });
+    expect(findSalon).toHaveBeenCalledOnce();
+    expect(findCustomer).toHaveBeenCalledOnce();
+    expect(findWorker).toHaveBeenCalledOnce();
+  });
+});

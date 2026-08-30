@@ -80,7 +80,7 @@ export function GoogleSignInButton({
             try {
               navigate({ to: await destinationAfterAuth() });
             } catch {
-              navigate({ to: '/panel' });
+              navigate({ to: '/acceso' });
             }
           },
         });

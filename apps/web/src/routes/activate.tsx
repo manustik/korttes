@@ -6,7 +6,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { PageLoader } from '@/components/ui/spinner';
-import { billingApi, clearMeCache, getMe, hasActiveSubscription } from '@/lib/api';
+import {
+  billingApi,
+  clearMeCache,
+  destinationAfterAuth,
+  getMe,
+  hasActiveSubscription,
+} from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
@@ -40,7 +46,7 @@ export const Route = createFileRoute('/activate')({
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
     const { salon } = await getMe();
-    if (!salon) throw redirect({ to: '/onboarding' });
+    if (!salon) throw redirect({ to: await destinationAfterAuth() });
     if (hasActiveSubscription(salon)) throw redirect({ to: '/panel' });
   },
   component: ActivatePage,

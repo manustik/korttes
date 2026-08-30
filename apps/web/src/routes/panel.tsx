@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { BarChart3, CalendarDays, Settings, Users } from 'lucide-react';
 import { motion } from 'motion/react';
-import { getMe, hasActiveSubscription } from '@/lib/api';
+import { destinationAfterAuth, getMe, hasActiveSubscription } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/panel')({
     if (!data.session) throw redirect({ to: '/login' });
     // getMe() is cached/deduped so preloads don't flood /admin/me.
     const { salon } = await getMe();
-    if (!salon) throw redirect({ to: '/onboarding' });
+    if (!salon) throw redirect({ to: await destinationAfterAuth() });
     // Panel is locked until the subscription is active.
     if (!hasActiveSubscription(salon)) throw redirect({ to: '/activate' });
   },

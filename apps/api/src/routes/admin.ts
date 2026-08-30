@@ -1217,7 +1217,7 @@ app.post(
       where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salon.id)),
     });
     if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
-    if (existing.status === 'cancelled' || existing.status === 'no_show') {
+    if (existing.status !== 'confirmed') {
       throw new HTTPException(409, { message: 'booking_cannot_be_completed' });
     }
     if (existing.startsAt > new Date()) {

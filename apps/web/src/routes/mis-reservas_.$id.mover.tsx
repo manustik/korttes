@@ -61,7 +61,9 @@ function RescheduleBookingPage() {
         body: JSON.stringify({ date, stylistId, time }),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      // The bookings screen is unmounted here. Refetch its inactive cache before
+      // navigating so it never flashes the previous appointment time.
+      await queryClient.refetchQueries({ queryKey: ['my-bookings'], type: 'all' });
       toast.success(tx('Cita reprogramada'));
       navigate({ to: '/mis-reservas' });
     },

@@ -19,11 +19,28 @@ import type { AvailabilityResponse, PublicSalonResponse } from '@/lib/types';
 import { addDays, cn, formatPrice, todayDateString } from '@/lib/utils';
 
 export const Route = createFileRoute('/$slug')({
-  validateSearch: (search: Record<string, unknown>): { service?: string; date?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    service?: string;
+    date?: string;
+    ref?: string;
+    time?: string;
+    stylist?: string;
+    hold?: string;
+    options?: string;
+  } => ({
     ...(typeof search.service === 'string' ? { service: search.service } : {}),
     ...(typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date)
       ? { date: search.date }
       : {}),
+    ...(typeof search.ref === 'string' ? { ref: search.ref.slice(0, 32) } : {}),
+    ...(typeof search.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(search.time)
+      ? { time: search.time }
+      : {}),
+    ...(typeof search.stylist === 'string' ? { stylist: search.stylist } : {}),
+    ...(typeof search.hold === 'string' ? { hold: search.hold.slice(0, 128) } : {}),
+    ...(typeof search.options === 'string' ? { options: search.options.slice(0, 500) } : {}),
   }),
   component: BookingWizardPage,
 });
@@ -48,16 +65,23 @@ function BookingWizardPage() {
     retry: false,
   });
 
-  const [step, setStep] = useState(search.service ? 1 : 0);
+  const [step, setStep] = useState(search.hold ? 4 : search.service ? 1 : 0);
   const [serviceId, setServiceId] = useState<string | null>(search.service ?? null);
-  const [stylistId, setStylistId] = useState<string | null>(null);
-  const [stylistChosen, setStylistChosen] = useState(false);
+  const [optionIds, setOptionIds] = useState<string[]>(
+    search.options ? search.options.split(',').filter(Boolean) : [],
+  );
+  const [stylistId, setStylistId] = useState<string | null>(search.stylist ?? null);
+  const [stylistChosen, setStylistChosen] = useState(Boolean(search.stylist));
   const [date, setDate] = useState(
     search.date && search.date >= todayDateString() ? search.date : todayDateString(),
   );
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(search.time ?? null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [intakeResponse, setIntakeResponse] = useState('');
+  const [waitlistDateTo, setWaitlistDateTo] = useState(date);
+  const [waitlistTimeFrom, setWaitlistTimeFrom] = useState('');
+  const [waitlistTimeTo, setWaitlistTimeTo] = useState('');
   // Booking requires login; track the session reactively so a Google one-tap
   // at the last step swaps the login prompt for the details form in place.
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -108,13 +132,39 @@ function BookingWizardPage() {
   // Union availability ("any stylist"): each slot carries the ids of the
   // stylists free at that time, which drives the stylist step afterwards.
   const availabilityQuery = useQuery({
-    queryKey: ['availability', slug, serviceId, date],
+    queryKey: ['availability', slug, serviceId, optionIds, date, search.hold],
     queryFn: () =>
       publicApi<AvailabilityResponse>(
-        `/salons/${slug}/availability?serviceId=${serviceId}&date=${date}`,
+        `/salons/${slug}/availability?${new URLSearchParams({
+          serviceId: serviceId ?? '',
+          date,
+          ...(optionIds.length ? { optionIds: optionIds.join(',') } : {}),
+          ...(search.hold ? { holdToken: search.hold } : {}),
+        })}`,
       ),
     enabled: Boolean(serviceId) && step >= 1,
   });
+
+  useEffect(() => {
+    if (
+      !search.hold ||
+      !(availabilityQuery.error instanceof ApiError) ||
+      !['hold_not_found', 'hold_expired'].includes(availabilityQuery.error.message)
+    ) {
+      return;
+    }
+    toast.error(tx('El hueco reservado ha caducado. Puedes elegir otro disponible.'));
+    setTime(null);
+    setStylistId(null);
+    setStylistChosen(false);
+    setStep(1);
+    navigate({
+      to: '/$slug',
+      params: { slug },
+      search: { service: serviceId ?? undefined, date },
+      replace: true,
+    });
+  }, [availabilityQuery.error, date, navigate, search.hold, serviceId, slug]);
 
   const bookMutation = useMutation({
     mutationFn: () =>
@@ -123,11 +173,15 @@ function BookingWizardPage() {
         body: JSON.stringify({
           slug,
           serviceId,
+          optionIds,
           stylistId,
           date,
           time,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
+          intakeResponse: intakeResponse.trim() || null,
+          referralCode: search.ref ?? null,
+          holdToken: search.hold ?? null,
           lang,
         }),
       }),
@@ -175,7 +229,16 @@ function BookingWizardPage() {
     mutationFn: () =>
       publicApiMaybeAuth<{ existing: boolean }>('/waitlist', {
         method: 'POST',
-        body: JSON.stringify({ slug, serviceId, date, lang }),
+        body: JSON.stringify({
+          slug,
+          serviceId,
+          optionIds,
+          date,
+          dateTo: waitlistDateTo,
+          timeFrom: waitlistTimeFrom || null,
+          timeTo: waitlistTimeTo || null,
+          lang,
+        }),
       }),
     onSuccess: ({ existing }) => {
       toast.success(
@@ -200,11 +263,19 @@ function BookingWizardPage() {
 
   useEffect(() => {
     if (!serviceId || !salonQuery.data) return;
-    if (!salonQuery.data.services.some((item) => item.id === serviceId)) {
+    const selectedService = salonQuery.data.services.find((item) => item.id === serviceId);
+    if (!selectedService) {
       setServiceId(null);
       setStep(0);
+      return;
     }
-  }, [salonQuery.data, serviceId]);
+    if (optionIds.length === 0) {
+      const defaults = selectedService.options
+        .filter((option) => option.kind === 'variant' && option.isDefault)
+        .map((option) => option.id);
+      if (defaults.length > 0) setOptionIds(defaults);
+    }
+  }, [salonQuery.data, serviceId, optionIds.length]);
 
   if (salonQuery.isLoading) return <PageLoader />;
   if (salonQuery.isError || !salonQuery.data) {
@@ -218,6 +289,11 @@ function BookingWizardPage() {
 
   const { salon, services, stylists, openingHours } = salonQuery.data;
   const service = services.find((s) => s.id === serviceId) ?? null;
+  const selectedOptions = service?.options.filter((option) => optionIds.includes(option.id)) ?? [];
+  const selectedVariant = selectedOptions.find((option) => option.kind === 'variant');
+  const serviceNeedsVariant = Boolean(
+    service?.options.some((option) => option.kind === 'variant') && !selectedVariant,
+  );
   const openWeekdays = new Set(openingHours.map((h) => h.weekday));
   const closedDates = new Set(salonQuery.data.closedDates ?? []);
   const slots = availabilityQuery.data?.slots ?? [];
@@ -226,12 +302,25 @@ function BookingWizardPage() {
   const availableTimes = stylistId
     ? slots.filter((slot) => slot.stylistIds.includes(stylistId))
     : slots;
+  const selectedSlot = slots.find((slot) => slot.time === time);
+  const estimatedDuration =
+    availabilityQuery.data?.selection.durationMinutes ??
+    (selectedVariant?.durationMinutes ?? service?.durationMinutes ?? 0) +
+      selectedOptions
+        .filter((option) => option.kind === 'extra')
+        .reduce((sum, option) => sum + option.durationMinutes, 0);
+  const estimatedPrice =
+    selectedSlot?.quote?.priceCents ??
+    (selectedVariant?.priceCents ?? service?.priceCents ?? 0) +
+      selectedOptions
+        .filter((option) => option.kind === 'extra')
+        .reduce((sum, option) => sum + option.priceCents, 0);
   const needsCustomerName = customerName.trim().length < 2;
   const needsCustomerPhone = customerPhone.trim().length < 6;
 
   const canContinue =
     step === 0
-      ? Boolean(serviceId)
+      ? Boolean(serviceId) && !serviceNeedsVariant
       : step === 1
         ? slots.length > 0
         : step === 2
@@ -339,6 +428,12 @@ function BookingWizardPage() {
                     type="button"
                     onClick={() => {
                       setServiceId(s.id);
+                      setOptionIds(
+                        s.options
+                          .filter((option) => option.kind === 'variant' && option.isDefault)
+                          .map((option) => option.id),
+                      );
+                      setIntakeResponse('');
                       setTime(null);
                       setStylistId(null);
                       setStylistChosen(false);
@@ -350,8 +445,18 @@ function BookingWizardPage() {
                         : 'border-hairline bg-surface hover:border-ink',
                     )}
                   >
-                    <span>
+                    {s.imageUrl ? (
+                      <img
+                        src={s.imageUrl}
+                        alt=""
+                        className="mr-3 size-14 shrink-0 rounded-xl object-cover"
+                      />
+                    ) : null}
+                    <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-medium">{s.name}</span>
+                      {s.description ? (
+                        <span className="line-clamp-2 text-xs text-muted">{s.description}</span>
+                      ) : null}
                       <span className="text-sm text-muted">
                         {s.durationMinutes} {t('min')}
                       </span>
@@ -362,6 +467,68 @@ function BookingWizardPage() {
                   </button>
                 </li>
               ))}
+              {service && service.options.length > 0 ? (
+                <li className="mt-2 rounded-card border border-hairline bg-surface p-4">
+                  <p className="font-display text-base font-bold">{t('Personaliza el servicio')}</p>
+                  {service.options.some((option) => option.kind === 'variant') ? (
+                    <div className="mt-3">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                        {t('Elige una variante')}
+                      </p>
+                      <div className="flex flex-col gap-2">
+                        {service.options
+                          .filter((option) => option.kind === 'variant')
+                          .map((option) => (
+                            <OptionRow
+                              key={option.id}
+                              label={option.name}
+                              detail={`${option.durationMinutes} min · ${formatPrice(option.priceCents)}`}
+                              selected={optionIds.includes(option.id)}
+                              onClick={() =>
+                                setOptionIds((current) => [
+                                  ...current.filter(
+                                    (id) =>
+                                      !service.options.some(
+                                        (candidate) =>
+                                          candidate.id === id && candidate.kind === 'variant',
+                                      ),
+                                  ),
+                                  option.id,
+                                ])
+                              }
+                            />
+                          ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {service.options.some((option) => option.kind === 'extra') ? (
+                    <div className="mt-4">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                        {t('Añade extras')}
+                      </p>
+                      <div className="flex flex-col gap-2">
+                        {service.options
+                          .filter((option) => option.kind === 'extra')
+                          .map((option) => (
+                            <OptionRow
+                              key={option.id}
+                              label={option.name}
+                              detail={`+${option.durationMinutes} min · +${formatPrice(option.priceCents)}`}
+                              selected={optionIds.includes(option.id)}
+                              onClick={() =>
+                                setOptionIds((current) =>
+                                  current.includes(option.id)
+                                    ? current.filter((id) => id !== option.id)
+                                    : [...current, option.id],
+                                )
+                              }
+                            />
+                          ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </li>
+              ) : null}
             </ul>
           ) : step === 1 ? (
             <div className="flex flex-col gap-5">
@@ -432,16 +599,51 @@ function BookingWizardPage() {
                       <Spinner />
                     </div>
                   ) : authed ? (
-                    <button
-                      type="button"
-                      disabled={waitlistMutation.isPending}
-                      onClick={() => waitlistMutation.mutate()}
-                      className="mt-4 min-h-11 rounded-full bg-ink px-5 font-display text-sm font-bold text-paper disabled:opacity-50"
-                    >
-                      {waitlistMutation.isPending
-                        ? t('Guardando…')
-                        : t('Avisarme si se libera un hueco')}
-                    </button>
+                    <div className="mt-4 space-y-3 text-left">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Field label={t('Hasta el día')}>
+                          <input
+                            type="date"
+                            min={date}
+                            max={addDays(date, 30)}
+                            value={waitlistDateTo < date ? date : waitlistDateTo}
+                            onChange={(event) => setWaitlistDateTo(event.target.value)}
+                            className="h-11 w-full rounded-xl border border-hairline bg-surface px-2 text-[16px]"
+                          />
+                        </Field>
+                        <div className="grid grid-cols-2 gap-1">
+                          <Field label={t('Desde')}>
+                            <input
+                              type="time"
+                              value={waitlistTimeFrom}
+                              onChange={(event) => setWaitlistTimeFrom(event.target.value)}
+                              className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
+                            />
+                          </Field>
+                          <Field label={t('Hasta')}>
+                            <input
+                              type="time"
+                              value={waitlistTimeTo}
+                              onChange={(event) => setWaitlistTimeTo(event.target.value)}
+                              className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
+                            />
+                          </Field>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={
+                          waitlistMutation.isPending ||
+                          Boolean(waitlistTimeFrom) !== Boolean(waitlistTimeTo)
+                        }
+                        onClick={() => waitlistMutation.mutate()}
+                        className="min-h-11 w-full rounded-full bg-ink px-5 font-display text-sm font-bold text-paper disabled:opacity-50"
+                      >
+                        {waitlistMutation.isPending
+                          ? t('Guardando…')
+                          : t('Avisarme si se libera un hueco')}
+                      </button>
+                    </div>
                   ) : (
                     <Link
                       to="/login"
@@ -530,7 +732,10 @@ function BookingWizardPage() {
                         : 'border-hairline bg-surface hover:border-ink',
                     )}
                   >
-                    {slot.time}
+                    <span>{slot.time}</span>
+                    {slot.quote?.discountCents ? (
+                      <span className="ml-1 text-[10px]">{formatPrice(slot.quote.priceCents)}</span>
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -599,6 +804,22 @@ function BookingWizardPage() {
                   onChange={(e) => setCustomerPhone(e.target.value)}
                 />
               ) : null}
+              {service?.intakePrompt ? (
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium" htmlFor="intake-response">
+                    {service.intakePrompt}
+                  </label>
+                  <textarea
+                    id="intake-response"
+                    value={intakeResponse}
+                    onChange={(event) => setIntakeResponse(event.target.value)}
+                    rows={3}
+                    maxLength={1200}
+                    className="w-full rounded-xl border border-hairline bg-surface p-3 text-[16px] outline-none focus:border-ink"
+                    placeholder={t('Opcional')}
+                  />
+                </div>
+              ) : null}
             </div>
           )}
         </motion.section>
@@ -623,7 +844,12 @@ function BookingWizardPage() {
                 </>
               ) : null}
               {' · '}
-              {formatPrice(service.priceCents)}
+              {estimatedDuration} {t('min')} · {formatPrice(estimatedPrice)}
+              {selectedSlot?.quote?.promotion ? (
+                <span className="ml-1 font-semibold text-coral">
+                  {selectedSlot.quote.promotion.name}
+                </span>
+              ) : null}
             </p>
           ) : null}
           <Button
@@ -680,6 +906,42 @@ function StylistOption({
         {initial}
       </span>
       <span className="text-[15px] font-medium">{name}</span>
+    </button>
+  );
+}
+
+function OptionRow({
+  label,
+  detail,
+  selected,
+  onClick,
+}: {
+  label: string;
+  detail: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left',
+        selected ? 'border-lime bg-lime/10' : 'border-hairline',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-5 shrink-0 items-center justify-center rounded-full border text-xs',
+          selected ? 'border-lime bg-lime text-ink' : 'border-hairline',
+        )}
+      >
+        {selected ? '✓' : ''}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-xs text-muted">{detail}</span>
+      </span>
     </button>
   );
 }

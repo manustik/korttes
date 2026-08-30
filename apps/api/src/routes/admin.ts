@@ -1,15 +1,24 @@
 import { zValidator } from '@hono/zod-validator';
 import {
+  bookingItems,
   bookings,
+  clientReferrals,
+  clientSanctions,
   customerNotes,
   customers,
   getDb,
+  inventoryMovements,
   loyaltyRedemptions,
   openingHours,
+  products,
   reviews,
   salonBlocks,
+  salonClients,
   salonClosures,
   salons,
+  serviceComboItems,
+  serviceOptions,
+  serviceProductUsage,
   serviceStylists,
   services,
   stylistHours,
@@ -22,14 +31,32 @@ import {
   dateSchema,
   localToUtcIso,
   MINUTES_IN_DAY,
+  minutesToTimeString,
+  type ServiceConfigurationInput,
   salonSchema,
   salonUpdateSchema,
+  serviceConfigurationSchema,
   serviceSchema,
   stylistSchema,
+  timeStringToMinutes,
   utcToLocalDateString,
+  utcToLocalMinutes,
   weeklyHoursSchema,
 } from '@korttes/shared';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+} from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -38,6 +65,12 @@ import { hasImageSignature, logoExtension } from '../lib/images.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
+import { ensureSalonClient } from '../lib/salon-client.js';
+import {
+  allowedStylistsForSelection,
+  resolveServiceSelection,
+  ServiceSelectionError,
+} from '../lib/service-selection.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { generateUid } from '../lib/worker.js';
@@ -66,6 +99,138 @@ async function findSalonCustomer(salonId: string, customerId: string) {
     .where(and(eq(customers.id, customerId), eq(bookings.salonId, salonId)))
     .limit(1);
   return customer ?? null;
+}
+
+async function persistServiceConfiguration(
+  salonId: string,
+  input: ServiceConfigurationInput,
+  serviceId?: string,
+) {
+  const db = getDb();
+  const kind = input.service.kind ?? 'standard';
+  const componentIds = [...new Set(input.comboServiceIds ?? [])];
+  const stylistIds = [...new Set(input.stylistIds ?? [])];
+  if (kind === 'combo' && componentIds.length < 2) {
+    throw new HTTPException(400, { message: 'combo_needs_components' });
+  }
+  if (kind === 'standard' && componentIds.length > 0) {
+    throw new HTTPException(400, { message: 'standard_cannot_have_components' });
+  }
+  if (serviceId && componentIds.includes(serviceId)) {
+    throw new HTTPException(400, { message: 'combo_cannot_include_itself' });
+  }
+  if (kind === 'combo' && input.options?.some((option) => option.kind === 'variant')) {
+    throw new HTTPException(400, { message: 'combo_cannot_have_variants' });
+  }
+  if (
+    (input.options ?? []).filter((option) => option.kind === 'variant' && option.isDefault).length >
+    1
+  ) {
+    throw new HTTPException(400, { message: 'multiple_default_variants' });
+  }
+
+  if (serviceId) {
+    const ownedService = await db.query.services.findFirst({
+      where: and(eq(services.id, serviceId), eq(services.salonId, salonId)),
+    });
+    if (!ownedService) throw new HTTPException(404, { message: 'Service not found' });
+  }
+  if (serviceId && (kind === 'combo' || input.service.isActive === false)) {
+    const usedByCombo = await db.query.serviceComboItems.findFirst({
+      where: eq(serviceComboItems.componentServiceId, serviceId),
+    });
+    if (usedByCombo) {
+      throw new HTTPException(409, { message: 'service_is_used_by_combo' });
+    }
+  }
+
+  const [components, validStylists] = await Promise.all([
+    componentIds.length
+      ? db.query.services.findMany({
+          where: and(
+            eq(services.salonId, salonId),
+            eq(services.kind, 'standard'),
+            eq(services.isActive, true),
+            inArray(services.id, componentIds),
+          ),
+        })
+      : Promise.resolve([]),
+    stylistIds.length
+      ? db.query.stylists.findMany({
+          where: and(eq(stylists.salonId, salonId), inArray(stylists.id, stylistIds)),
+        })
+      : Promise.resolve([]),
+  ]);
+  if (components.length !== componentIds.length) {
+    throw new HTTPException(400, { message: 'invalid_combo_component' });
+  }
+  if (validStylists.length !== stylistIds.length) {
+    throw new HTTPException(400, { message: 'invalid_stylist' });
+  }
+
+  const durationMinutes =
+    kind === 'combo' && input.autoTotals
+      ? components.reduce((sum, service) => sum + service.durationMinutes, 0)
+      : input.service.durationMinutes;
+  const priceCents =
+    kind === 'combo' && input.autoTotals
+      ? components.reduce((sum, service) => sum + service.priceCents, 0)
+      : input.service.priceCents;
+  if (durationMinutes < 5 || durationMinutes > 480 || durationMinutes % 5 !== 0) {
+    throw new HTTPException(400, { message: 'invalid_total_duration' });
+  }
+
+  return db.transaction(async (tx) => {
+    const values = {
+      ...input.service,
+      kind,
+      durationMinutes,
+      priceCents,
+      salonId,
+      updatedAt: new Date(),
+    };
+    const [service] = serviceId
+      ? await tx
+          .update(services)
+          .set(values)
+          .where(and(eq(services.id, serviceId), eq(services.salonId, salonId)))
+          .returning()
+      : await tx.insert(services).values(values).returning();
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+
+    await tx.delete(serviceOptions).where(eq(serviceOptions.serviceId, service.id));
+    await tx.delete(serviceComboItems).where(eq(serviceComboItems.comboServiceId, service.id));
+    await tx.delete(serviceStylists).where(eq(serviceStylists.serviceId, service.id));
+    if (input.options?.length) {
+      await tx.insert(serviceOptions).values(
+        input.options.map((option, index) => ({
+          serviceId: service.id,
+          kind: option.kind,
+          name: option.name,
+          durationMinutes: option.durationMinutes,
+          priceCents: option.priceCents,
+          isDefault: option.isDefault ?? false,
+          isActive: option.isActive ?? true,
+          sortOrder: option.sortOrder ?? index,
+        })),
+      );
+    }
+    if (componentIds.length) {
+      await tx.insert(serviceComboItems).values(
+        componentIds.map((componentServiceId, index) => ({
+          comboServiceId: service.id,
+          componentServiceId,
+          sortOrder: index,
+        })),
+      );
+    }
+    if (stylistIds.length) {
+      await tx
+        .insert(serviceStylists)
+        .values(stylistIds.map((stylistId) => ({ serviceId: service.id, stylistId })));
+    }
+    return service;
+  });
 }
 
 const app = new Hono<{ Variables: SalonVariables }>();
@@ -290,19 +455,97 @@ app.get('/services', async (c) => {
     where: eq(services.salonId, salonId),
     orderBy: [asc(services.sortOrder), asc(services.createdAt)],
   });
-  // Attach the assigned stylist ids (empty array = every stylist does it).
-  const links = await db
-    .select({ serviceId: serviceStylists.serviceId, stylistId: serviceStylists.stylistId })
-    .from(serviceStylists)
-    .innerJoin(services, eq(serviceStylists.serviceId, services.id))
-    .where(eq(services.salonId, salonId));
+  // Attach options, combo components and staff in batches to avoid N+1 queries.
+  const serviceIds = rows.map((service) => service.id);
+  const [links, options, comboItems] = await Promise.all([
+    serviceIds.length
+      ? db
+          .select({ serviceId: serviceStylists.serviceId, stylistId: serviceStylists.stylistId })
+          .from(serviceStylists)
+          .where(inArray(serviceStylists.serviceId, serviceIds))
+      : Promise.resolve([]),
+    serviceIds.length
+      ? db.query.serviceOptions.findMany({
+          where: inArray(serviceOptions.serviceId, serviceIds),
+          orderBy: [asc(serviceOptions.sortOrder), asc(serviceOptions.createdAt)],
+        })
+      : Promise.resolve([]),
+    serviceIds.length
+      ? db
+          .select({
+            comboServiceId: serviceComboItems.comboServiceId,
+            componentServiceId: serviceComboItems.componentServiceId,
+            sortOrder: serviceComboItems.sortOrder,
+          })
+          .from(serviceComboItems)
+          .where(inArray(serviceComboItems.comboServiceId, serviceIds))
+          .orderBy(asc(serviceComboItems.sortOrder))
+      : Promise.resolve([]),
+  ]);
   const map = new Map<string, string[]>();
   for (const l of links) {
     const arr = map.get(l.serviceId) ?? [];
     arr.push(l.stylistId);
     map.set(l.serviceId, arr);
   }
-  return c.json({ services: rows.map((s) => ({ ...s, stylistIds: map.get(s.id) ?? [] })) });
+  return c.json({
+    services: rows.map((service) => ({
+      ...service,
+      stylistIds: map.get(service.id) ?? [],
+      options: options.filter((option) => option.serviceId === service.id),
+      comboServiceIds: comboItems
+        .filter((item) => item.comboServiceId === service.id)
+        .map((item) => item.componentServiceId),
+    })),
+  });
+});
+
+app.post('/services/configuration', zValidator('json', serviceConfigurationSchema), async (c) => {
+  const service = await persistServiceConfiguration(c.get('salon').id, c.req.valid('json'));
+  return c.json({ service }, 201);
+});
+
+app.put(
+  '/services/:id/configuration',
+  zValidator('json', serviceConfigurationSchema),
+  async (c) => {
+    const service = await persistServiceConfiguration(
+      c.get('salon').id,
+      c.req.valid('json'),
+      c.req.param('id'),
+    );
+    return c.json({ service });
+  },
+);
+
+app.post('/services/:id/image', requireActiveSubscription, async (c) => {
+  const db = getDb();
+  const salon = c.get('salon');
+  const service = await db.query.services.findFirst({
+    where: and(eq(services.id, c.req.param('id')), eq(services.salonId, salon.id)),
+  });
+  if (!service) throw new HTTPException(404, { message: 'Service not found' });
+  const body = await c.req.parseBody();
+  const file = body.file;
+  if (!(file instanceof File)) throw new HTTPException(400, { message: 'no_file' });
+  const ext = logoExtension(file.type);
+  if (!ext) throw new HTTPException(400, { message: 'bad_type' });
+  if (file.size > 3 * 1024 * 1024) throw new HTTPException(400, { message: 'too_large' });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (!hasImageSignature(buffer, file.type)) {
+    throw new HTTPException(400, { message: 'bad_image' });
+  }
+  const path = `${salon.id}/services/${service.id}-${Date.now()}.${ext}`;
+  const storage = getSupabaseAdmin().storage.from('salon-logos');
+  const { error } = await storage.upload(path, buffer, { contentType: file.type, upsert: true });
+  if (error) throw new HTTPException(500, { message: 'upload_failed' });
+  const imageUrl = storage.getPublicUrl(path).data.publicUrl;
+  const [updated] = await db
+    .update(services)
+    .set({ imageUrl, updatedAt: new Date() })
+    .where(eq(services.id, service.id))
+    .returning();
+  return c.json({ service: updated });
 });
 
 app.put(
@@ -343,21 +586,41 @@ app.put(
 
 app.post('/services', zValidator('json', serviceSchema), async (c) => {
   const db = getDb();
+  const input = c.req.valid('json');
+  if (input.kind === 'combo') {
+    throw new HTTPException(400, { message: 'use_service_configuration' });
+  }
   const [row] = await db
     .insert(services)
-    .values({ ...c.req.valid('json'), salonId: c.get('salon').id })
+    .values({ ...input, salonId: c.get('salon').id })
     .returning();
   return c.json({ service: row }, 201);
 });
 
 app.patch('/services/:id', zValidator('json', serviceSchema.partial()), async (c) => {
   const db = getDb();
+  const body = c.req.valid('json');
+  if (body.kind !== undefined) {
+    throw new HTTPException(400, { message: 'use_service_configuration' });
+  }
+  const existing = await db.query.services.findFirst({
+    where: and(eq(services.id, c.req.param('id')), eq(services.salonId, c.get('salon').id)),
+  });
+  if (!existing) throw new HTTPException(404, { message: 'Service not found' });
+  if (body.isActive === false) {
+    const usedByCombo = await db.query.serviceComboItems.findFirst({
+      where: eq(serviceComboItems.componentServiceId, existing.id),
+    });
+    if (usedByCombo) {
+      throw new HTTPException(409, { message: 'service_is_used_by_combo' });
+    }
+  }
   const [row] = await db
     .update(services)
-    .set(c.req.valid('json'))
-    .where(and(eq(services.id, c.req.param('id')), eq(services.salonId, c.get('salon').id)))
+    .set({ ...body, updatedAt: new Date() })
+    .where(and(eq(services.id, existing.id), eq(services.salonId, c.get('salon').id)))
     .returning();
-  if (!row) throw new HTTPException(404, { message: 'Service not found' });
+  if (!row) throw new HTTPException(409, { message: 'service_update_conflict' });
   return c.json({ service: row });
 });
 
@@ -371,6 +634,12 @@ app.delete('/services/:id', async (c) => {
   if (!existing) throw new HTTPException(404, { message: 'Service not found' });
 
   const hasBookings = await db.query.bookings.findFirst({ where: eq(bookings.serviceId, id) });
+  const usedByCombo = await db.query.serviceComboItems.findFirst({
+    where: eq(serviceComboItems.componentServiceId, id),
+  });
+  if (usedByCombo) {
+    throw new HTTPException(409, { message: 'service_is_used_by_combo' });
+  }
   if (hasBookings) {
     await db.update(services).set({ isActive: false }).where(eq(services.id, id));
     return c.json({ deleted: false, deactivated: true });
@@ -396,12 +665,15 @@ app.get('/bookings', zValidator('query', z.object({ date: dateSchema })), async 
       startsAt: bookings.startsAt,
       endsAt: bookings.endsAt,
       status: bookings.status,
+      source: bookings.source,
+      confirmationStatus: bookings.confirmationStatus,
       customerName: bookings.customerName,
       customerPhone: bookings.customerPhone,
+      salonClientId: bookings.salonClientId,
       stylistId: bookings.stylistId,
       stylistName: stylists.name,
-      serviceName: services.name,
-      priceCents: services.priceCents,
+      serviceName: bookings.serviceNameSnapshot,
+      priceCents: bookings.priceCentsSnapshot,
     })
     .from(bookings)
     .innerJoin(stylists, eq(bookings.stylistId, stylists.id))
@@ -447,26 +719,43 @@ app.get(
   },
 );
 
-// Owner-created booking (walk-in / phone). No customer account needed.
+// Owner-created booking (walk-in / phone). A local CRM contact is always kept,
+// while a Korttes customer account remains optional.
 const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
 app.post(
   '/bookings',
   zValidator(
     'json',
-    z.object({
-      serviceId: z.string().uuid(),
-      stylistId: z.string().uuid().optional(),
-      date: dateSchema,
-      time: z.string().regex(timeRe),
-      customerName: z.string().trim().min(1).max(80),
-      customerPhone: z.string().trim().min(3).max(32),
-    }),
+    z
+      .object({
+        serviceId: z.string().uuid(),
+        optionIds: z.array(z.string().uuid()).max(20).optional(),
+        stylistId: z.string().uuid().optional(),
+        mode: z.enum(['custom', 'now', 'next']).default('custom'),
+        date: dateSchema.optional(),
+        time: z.string().regex(timeRe).optional(),
+        salonClientId: z.string().uuid().optional(),
+        customerName: z.string().trim().min(1).max(80).optional(),
+        customerPhone: z.string().trim().min(3).max(32).nullable().optional(),
+        customerEmail: z.string().trim().email().max(120).nullable().optional(),
+        source: z.enum(['phone', 'walk_in', 'admin']).default('walk_in'),
+        intakeResponse: z.string().trim().max(1200).nullable().optional(),
+      })
+      .refine((value) => value.mode !== 'custom' || (value.date && value.time), {
+        path: ['time'],
+        message: 'date_and_time_required',
+      })
+      .refine((value) => value.salonClientId || value.customerName, {
+        path: ['customerName'],
+        message: 'customer_required',
+      }),
   ),
   async (c) => {
     const db = getDb();
     const salon = c.get('salon');
     const body = c.req.valid('json');
-    if (body.date < utcToLocalDateString(new Date(), salon.timezone)) {
+    let date = body.date ?? utcToLocalDateString(new Date(), salon.timezone);
+    if (date < utcToLocalDateString(new Date(), salon.timezone)) {
       throw new HTTPException(400, { message: 'date_in_past' });
     }
     const service = await db.query.services.findFirst({
@@ -474,21 +763,87 @@ app.post(
     });
     if (!service) throw new HTTPException(404, { message: 'Service not found' });
     try {
+      const baseSelection = await resolveServiceSelection({
+        salonId: salon.id,
+        service,
+        optionIds: body.optionIds,
+      });
+      const allowedStylistIds = await allowedStylistsForSelection(
+        baseSelection.assignmentServiceIds,
+      );
+      if (allowedStylistIds?.size === 0) {
+        throw new HTTPException(409, { message: 'no_combo_stylist' });
+      }
+
+      let time = body.time;
+      if (body.mode !== 'custom') {
+        date = utcToLocalDateString(new Date(), salon.timezone);
+        const nowMinutes = utcToLocalMinutes(new Date(), salon.timezone);
+        const rounded =
+          Math.ceil(nowMinutes / salon.slotGranularityMinutes) * salon.slotGranularityMinutes;
+        const slots = await getDayAvailability(salon, service, date, body.stylistId, {
+          durationMinutes: baseSelection.durationMinutes,
+          allowedStylistIds,
+          leadTimeMinutes: 0,
+        });
+        const chosen =
+          body.mode === 'now'
+            ? slots.find((slot) => slot.time === minutesToTimeString(rounded))
+            : slots.find((slot) => timeStringToMinutes(slot.time) >= rounded);
+        if (!chosen) throw new HTTPException(409, { message: 'no_walk_in_slot' });
+        time = chosen.time;
+      }
+      if (!time) throw new HTTPException(400, { message: 'time_required' });
+
+      const selection = await resolveServiceSelection({
+        salonId: salon.id,
+        service,
+        optionIds: body.optionIds,
+        appointment: { date, time, timezone: salon.timezone },
+      });
+      const existingClient = body.salonClientId
+        ? await db.query.salonClients.findFirst({
+            where: and(eq(salonClients.id, body.salonClientId), eq(salonClients.salonId, salon.id)),
+          })
+        : null;
+      if (body.salonClientId && !existingClient) {
+        throw new HTTPException(404, { message: 'Client not found' });
+      }
+      const customerName = body.customerName ?? existingClient?.name ?? 'Cliente';
+      const salonClient = await ensureSalonClient({
+        salonId: salon.id,
+        customerId: existingClient?.customerId ?? null,
+        name: customerName,
+        phone: body.customerPhone ?? existingClient?.phone ?? null,
+        email: body.customerEmail ?? existingClient?.email ?? null,
+        source: body.source === 'admin' ? 'manual' : body.source,
+      });
       const booking = await createBooking({
         salon,
         service,
-        dateStr: body.date,
-        time: body.time,
+        dateStr: date,
+        time,
         stylistId: body.stylistId ?? null,
-        customerName: body.customerName,
-        customerPhone: body.customerPhone,
-        customerEmail: null,
+        customerName,
+        customerPhone: body.customerPhone ?? salonClient.phone,
+        customerEmail: body.customerEmail ?? salonClient.email,
         customerLang: 'es',
-        customerId: null,
+        customerId: salonClient.customerId,
+        salonClientId: salonClient.id,
+        source: body.source,
+        selection,
+        allowedStylistIds,
+        intakeResponse: body.intakeResponse,
+        confirmationRequired: false,
+        leadTimeMinutes: 0,
       });
+      await completeWaitlistForBooking(booking);
       return c.json({ booking }, 201);
     } catch (err) {
       if (err instanceof SlotTakenError) throw new HTTPException(409, { message: 'slot_taken' });
+      if (err instanceof ServiceSelectionError) {
+        throw new HTTPException(400, { message: err.message });
+      }
       throw err;
     }
   },
@@ -530,8 +885,22 @@ app.patch(
     // Reuse the same source of truth as public booking. Excluding the current
     // row lets a booking remain at its existing time while every other booking,
     // closure, break, time block and service assignment is still enforced.
+    const itemRows = await db.query.bookingItems.findMany({
+      where: eq(bookingItems.bookingId, existing.id),
+    });
+    const assignmentServiceIds = [
+      service.id,
+      ...itemRows
+        .filter((item) => item.kind === 'combo_component' && item.serviceId)
+        .map((item) => item.serviceId as string),
+    ];
+    const allowedStylistIds = await allowedStylistsForSelection(assignmentServiceIds);
+    const durationMinutes = existing.durationMinutesSnapshot || service.durationMinutes;
     const slots = await getDayAvailability(salon, service, body.date, body.stylistId, {
       excludeBookingId: existing.id,
+      durationMinutes,
+      allowedStylistIds,
+      leadTimeMinutes: 0,
     });
     if (!slots.some((slot) => slot.time === body.time)) {
       throw new HTTPException(409, { message: 'slot_taken' });
@@ -540,9 +909,7 @@ app.patch(
     const [h, m] = body.time.split(':').map(Number);
     const startMin = (h ?? 0) * 60 + (m ?? 0);
     const startsAt = new Date(localToUtcIso(body.date, startMin, salon.timezone));
-    const endsAt = new Date(
-      localToUtcIso(body.date, startMin + service.durationMinutes, salon.timezone),
-    );
+    const endsAt = new Date(localToUtcIso(body.date, startMin + durationMinutes, salon.timezone));
     try {
       const [updated] = await db
         .update(bookings)
@@ -557,7 +924,13 @@ app.patch(
           reminderClaimedAt: null,
           reminderLastError: null,
         })
-        .where(and(eq(bookings.id, existing.id), eq(bookings.salonId, salon.id)))
+        .where(
+          and(
+            eq(bookings.id, existing.id),
+            eq(bookings.salonId, salon.id),
+            eq(bookings.status, 'confirmed'),
+          ),
+        )
         .returning();
       if (!updated) throw new HTTPException(409, { message: 'booking_not_confirmed' });
       await completeWaitlistForBooking(updated);
@@ -639,7 +1012,7 @@ app.post(
     const overlap = await db.query.bookings.findFirst({
       where: and(
         eq(bookings.salonId, salon.id),
-        eq(bookings.status, 'confirmed'),
+        inArray(bookings.status, ['confirmed', 'completed']),
         lt(bookings.startsAt, endsAt),
         gt(bookings.endsAt, startsAt),
         body.stylistId ? eq(bookings.stylistId, body.stylistId) : undefined,
@@ -682,9 +1055,21 @@ app.post('/bookings/:id/cancel', async (c) => {
       reminderClaimedAt: null,
       reminderNextAttemptAt: null,
     })
-    .where(and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, c.get('salon').id)))
+    .where(
+      and(
+        eq(bookings.id, c.req.param('id')),
+        eq(bookings.salonId, c.get('salon').id),
+        eq(bookings.status, 'confirmed'),
+      ),
+    )
     .returning();
-  if (!row) throw new HTTPException(404, { message: 'Booking not found' });
+  if (!row) {
+    const existing = await db.query.bookings.findFirst({
+      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, c.get('salon').id)),
+    });
+    if (existing) throw new HTTPException(409, { message: 'booking_not_confirmed' });
+    throw new HTTPException(404, { message: 'Booking not found' });
+  }
   void notifyWaitlistForFreedBooking(row).catch((error) =>
     console.error('[waitlist] salon cancellation', error),
   );
@@ -725,8 +1110,14 @@ app.post(
     if (existing.status === 'cancelled') {
       throw new HTTPException(400, { message: 'Booking is cancelled' });
     }
+    if (!['confirmed', 'no_show'].includes(existing.status)) {
+      throw new HTTPException(409, { message: 'booking_status_cannot_change_no_show' });
+    }
     if (value && existing.startsAt.getTime() > Date.now()) {
       throw new HTTPException(400, { message: 'Booking has not started yet' });
+    }
+    if ((value && existing.status === 'no_show') || (!value && existing.status === 'confirmed')) {
+      return c.json({ booking: existing });
     }
     const [row] = await db
       .update(bookings)
@@ -740,29 +1131,171 @@ app.post(
             }
           : {}),
       })
-      .where(eq(bookings.id, existing.id))
+      .where(and(eq(bookings.id, existing.id), eq(bookings.status, existing.status)))
       .returning();
+    if (!row) throw new HTTPException(409, { message: 'booking_status_changed' });
 
-    // Auto-block the customer once they cross the salon's no-show threshold.
-    if (value && existing.customerId && salon.maxNoShows != null) {
+    // Keep an explainable sanction history and auto-block after the configured
+    // threshold. Local walk-in contacts are protected even without an account.
+    if (value && existing.salonClientId) {
+      await db.insert(clientSanctions).values({
+        salonId: salon.id,
+        salonClientId: existing.salonClientId,
+        bookingId: existing.id,
+        action: 'warning',
+        reason: 'no_show',
+        actor: 'salon',
+      });
+    }
+    if (value && salon.maxNoShows != null && (existing.salonClientId || existing.customerId)) {
       const [agg] = await db
         .select({ n: count() })
         .from(bookings)
         .where(
           and(
             eq(bookings.salonId, salon.id),
-            eq(bookings.customerId, existing.customerId),
+            existing.salonClientId
+              ? eq(bookings.salonClientId, existing.salonClientId)
+              : existing.customerId
+                ? eq(bookings.customerId, existing.customerId)
+                : undefined,
             eq(bookings.status, 'no_show'),
           ),
         );
       if ((agg?.n ?? 0) >= salon.maxNoShows) {
-        await db
-          .insert(salonBlocks)
-          .values({ salonId: salon.id, customerId: existing.customerId })
-          .onConflictDoNothing();
+        if (existing.customerId) {
+          await db
+            .insert(salonBlocks)
+            .values({ salonId: salon.id, customerId: existing.customerId })
+            .onConflictDoNothing();
+        }
+        if (existing.salonClientId) {
+          const latest = await db.query.clientSanctions.findFirst({
+            where: and(
+              eq(clientSanctions.salonId, salon.id),
+              eq(clientSanctions.salonClientId, existing.salonClientId),
+              inArray(clientSanctions.action, ['blocked', 'unblocked']),
+            ),
+            orderBy: [desc(clientSanctions.createdAt)],
+          });
+          if (latest?.action !== 'blocked') {
+            await db.insert(clientSanctions).values({
+              salonId: salon.id,
+              salonClientId: existing.salonClientId,
+              bookingId: existing.id,
+              action: 'blocked',
+              reason: 'max_no_shows_reached',
+              actor: 'system',
+            });
+          }
+        }
       }
     }
     return c.json({ booking: row });
+  },
+);
+
+app.post(
+  '/bookings/:id/complete',
+  zValidator(
+    'json',
+    z.object({
+      paymentState: z.enum(['unpaid', 'partial', 'paid', 'refunded']).default('unpaid'),
+      paymentMethod: z
+        .enum(['cash', 'card', 'transfer', 'bizum', 'other', 'pack', 'gift_card'])
+        .nullable()
+        .optional(),
+      amountPaidCents: z.number().int().min(0).max(1_000_000).optional(),
+      tipCents: z.number().int().min(0).max(1_000_000).default(0),
+      invoiceNumber: z.string().trim().max(50).nullable().optional(),
+    }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salon = c.get('salon');
+    const existing = await db.query.bookings.findFirst({
+      where: and(eq(bookings.id, c.req.param('id')), eq(bookings.salonId, salon.id)),
+    });
+    if (!existing) throw new HTTPException(404, { message: 'Booking not found' });
+    if (existing.status === 'cancelled' || existing.status === 'no_show') {
+      throw new HTTPException(409, { message: 'booking_cannot_be_completed' });
+    }
+    if (existing.startsAt > new Date()) {
+      throw new HTTPException(400, { message: 'booking_has_not_started' });
+    }
+    const body = c.req.valid('json');
+    const amountPaidCents =
+      body.amountPaidCents ??
+      (body.paymentState === 'paid' ? existing.priceCentsSnapshot : existing.amountPaidCents);
+
+    const serviceIds = [existing.serviceId];
+    const itemRows = await db.query.bookingItems.findMany({
+      where: eq(bookingItems.bookingId, existing.id),
+    });
+    for (const item of itemRows) {
+      if (item.kind === 'combo_component' && item.serviceId) serviceIds.push(item.serviceId);
+    }
+    const productUsage = await db
+      .select({
+        productId: serviceProductUsage.productId,
+        quantity: serviceProductUsage.quantity,
+      })
+      .from(serviceProductUsage)
+      .where(inArray(serviceProductUsage.serviceId, [...new Set(serviceIds)]));
+
+    const completed = await db.transaction(async (tx) => {
+      const [booking] = await tx
+        .update(bookings)
+        .set({
+          status: 'completed',
+          completedAt: new Date(),
+          paymentState: body.paymentState,
+          paymentMethod: body.paymentMethod ?? null,
+          amountPaidCents,
+          tipCents: body.tipCents,
+          invoiceNumber: body.invoiceNumber ?? null,
+          reminderStatus: 'cancelled',
+          reminderClaimedAt: null,
+          reminderNextAttemptAt: null,
+        })
+        .where(and(eq(bookings.id, existing.id), eq(bookings.status, existing.status)))
+        .returning();
+      if (!booking) throw new HTTPException(409, { message: 'booking_cannot_be_completed' });
+
+      if (existing.status !== 'completed') {
+        for (const usage of productUsage) {
+          await tx
+            .update(products)
+            .set({
+              stockQuantity: sql`GREATEST(0, ${products.stockQuantity} - ${usage.quantity})`,
+              updatedAt: new Date(),
+            })
+            .where(and(eq(products.id, usage.productId), eq(products.salonId, salon.id)));
+          await tx.insert(inventoryMovements).values({
+            salonId: salon.id,
+            productId: usage.productId,
+            bookingId: existing.id,
+            kind: 'service_usage',
+            quantityDelta: -usage.quantity,
+            note: `Reserva ${existing.id}`,
+          });
+        }
+        if (existing.salonClientId) {
+          await tx
+            .update(clientReferrals)
+            .set({ rewardedAt: new Date() })
+            .where(
+              and(
+                eq(clientReferrals.salonId, salon.id),
+                eq(clientReferrals.referredSalonClientId, existing.salonClientId),
+                isNull(clientReferrals.rewardedAt),
+              ),
+            );
+        }
+      }
+      return booking;
+    });
+    return c.json({ booking: completed });
   },
 );
 
@@ -781,7 +1314,7 @@ app.get('/stats', async (c) => {
       status: bookings.status,
       stylistId: bookings.stylistId,
       stylistName: stylists.name,
-      priceCents: services.priceCents,
+      priceCents: bookings.priceCentsSnapshot,
       customerId: bookings.customerId,
       customerPhone: bookings.customerPhone,
     })
@@ -817,7 +1350,9 @@ app.get('/stats', async (c) => {
     const ts = r.startsAt.getTime();
     const local = utcToLocalDateString(r.startsAt, tz);
     const isPast = ts < now;
-    const done = r.status === 'confirmed' && isPast;
+    // Legacy rows were never explicitly completed; count past confirmed rows
+    // until salons adopt the new completion action.
+    const done = r.status === 'completed' || (r.status === 'confirmed' && isPast);
     const cancelled = r.status === 'cancelled';
     const noShow = r.status === 'no_show';
     const booked = !cancelled; // on the agenda (not cancelled)
@@ -906,6 +1441,11 @@ const protectionSchema = z.object({
   minCancellationHours: z.number().int().min(0).max(168),
   allowCustomerReschedule: z.boolean(),
   sanctionMessage: z.string().max(280).nullable(),
+  newClientRequiresConfirmation: z.boolean(),
+  regularClientRequiresConfirmation: z.boolean(),
+  riskClientRequiresConfirmation: z.boolean(),
+  confirmationWindowHours: z.number().int().min(1).max(168),
+  autoReleaseUnconfirmed: z.boolean(),
 });
 
 app.get('/protection', (c) => {
@@ -917,6 +1457,11 @@ app.get('/protection', (c) => {
     minCancellationHours: s.minCancellationHours,
     allowCustomerReschedule: s.allowCustomerReschedule,
     sanctionMessage: s.sanctionMessage,
+    newClientRequiresConfirmation: s.newClientRequiresConfirmation,
+    regularClientRequiresConfirmation: s.regularClientRequiresConfirmation,
+    riskClientRequiresConfirmation: s.riskClientRequiresConfirmation,
+    confirmationWindowHours: s.confirmationWindowHours,
+    autoReleaseUnconfirmed: s.autoReleaseUnconfirmed,
   });
 });
 
@@ -968,6 +1513,117 @@ app.post('/blocks', zValidator('json', z.object({ customerId: z.string().uuid() 
   }
   await db.insert(salonBlocks).values({ salonId, customerId }).onConflictDoNothing();
   return c.json({ ok: true });
+});
+
+app.get('/client-blocks', async (c) => {
+  const db = getDb();
+  const salonId = c.get('salon').id;
+  const [clients, sanctions] = await Promise.all([
+    db.query.salonClients.findMany({ where: eq(salonClients.salonId, salonId) }),
+    db.query.clientSanctions.findMany({
+      where: and(
+        eq(clientSanctions.salonId, salonId),
+        inArray(clientSanctions.action, ['blocked', 'unblocked']),
+      ),
+      orderBy: [desc(clientSanctions.createdAt)],
+    }),
+  ]);
+  const latest = new Map<string, (typeof sanctions)[number]>();
+  for (const sanction of sanctions) {
+    if (!latest.has(sanction.salonClientId)) latest.set(sanction.salonClientId, sanction);
+  }
+  return c.json({
+    blocks: clients
+      .filter((client) => latest.get(client.id)?.action === 'blocked')
+      .map((client) => ({
+        salonClientId: client.id,
+        customerId: client.customerId,
+        name: client.name,
+        email: client.email,
+        phone: client.phone,
+        reason: latest.get(client.id)?.reason ?? null,
+        createdAt: latest.get(client.id)?.createdAt ?? null,
+      })),
+  });
+});
+
+app.post(
+  '/client-blocks',
+  zValidator(
+    'json',
+    z.object({
+      salonClientId: z.string().uuid(),
+      reason: z.string().trim().max(280).nullable().optional(),
+    }),
+  ),
+  async (c) => {
+    const db = getDb();
+    const salonId = c.get('salon').id;
+    const body = c.req.valid('json');
+    const client = await db.query.salonClients.findFirst({
+      where: and(eq(salonClients.id, body.salonClientId), eq(salonClients.salonId, salonId)),
+    });
+    if (!client) throw new HTTPException(404, { message: 'Client not found' });
+    await db.transaction(async (tx) => {
+      await tx.insert(clientSanctions).values({
+        salonId,
+        salonClientId: client.id,
+        action: 'blocked',
+        reason: body.reason ?? 'manual',
+        actor: 'salon',
+      });
+      if (client.customerId) {
+        await tx
+          .insert(salonBlocks)
+          .values({ salonId, customerId: client.customerId })
+          .onConflictDoNothing();
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
+app.delete('/client-blocks/:salonClientId', async (c) => {
+  const db = getDb();
+  const salonId = c.get('salon').id;
+  const client = await db.query.salonClients.findFirst({
+    where: and(
+      eq(salonClients.id, c.req.param('salonClientId')),
+      eq(salonClients.salonId, salonId),
+    ),
+  });
+  if (!client) throw new HTTPException(404, { message: 'Client not found' });
+  await db.transaction(async (tx) => {
+    await tx.insert(clientSanctions).values({
+      salonId,
+      salonClientId: client.id,
+      action: 'unblocked',
+      reason: 'manual',
+      actor: 'salon',
+    });
+    if (client.customerId) {
+      await tx
+        .delete(salonBlocks)
+        .where(
+          and(eq(salonBlocks.salonId, salonId), eq(salonBlocks.customerId, client.customerId)),
+        );
+    }
+  });
+  return c.json({ ok: true });
+});
+
+app.get('/clients/:id/sanctions', async (c) => {
+  const db = getDb();
+  const salonId = c.get('salon').id;
+  const client = await db.query.salonClients.findFirst({
+    where: and(eq(salonClients.id, c.req.param('id')), eq(salonClients.salonId, salonId)),
+  });
+  if (!client) throw new HTTPException(404, { message: 'Client not found' });
+  const sanctions = await db.query.clientSanctions.findMany({
+    where: eq(clientSanctions.salonClientId, client.id),
+    orderBy: [desc(clientSanctions.createdAt)],
+  });
+  return c.json({ sanctions });
 });
 
 // ── Clients / CRM ───────────────────────────────────────────────────────────
@@ -1029,7 +1685,8 @@ app.get(
         spentCents: 0,
         lastVisit: null,
       };
-      const done = r.status === 'confirmed' && r.startsAt.getTime() < now;
+      const done =
+        r.status === 'completed' || (r.status === 'confirmed' && r.startsAt.getTime() < now);
       if (r.status !== 'cancelled') cur.total++;
       if (done) {
         cur.spentCents += r.priceCents;
@@ -1088,7 +1745,8 @@ app.get('/customers/:customerId', async (c) => {
   let spentCents = 0;
   let lastVisit: string | null = null;
   for (const b of history) {
-    const isDone = b.status === 'confirmed' && b.startsAt.getTime() < now;
+    const isDone =
+      b.status === 'completed' || (b.status === 'confirmed' && b.startsAt.getTime() < now);
     if (b.status !== 'cancelled') total++;
     if (isDone) {
       done++;
@@ -1264,7 +1922,7 @@ app.get('/rebook-due', async (c) => {
     .where(
       and(
         eq(bookings.salonId, salon.id),
-        eq(bookings.status, 'confirmed'),
+        inArray(bookings.status, ['confirmed', 'completed']),
         lt(bookings.startsAt, now),
         isNotNull(bookings.customerId),
       ),
@@ -1315,7 +1973,15 @@ app.post(
     const already = await db.query.stylists.findFirst({
       where: and(eq(stylists.salonId, salonId), eq(stylists.workerId, worker.id)),
     });
-    if (already) throw new HTTPException(409, { message: 'already_in_team' });
+    if (already) {
+      if (already.isActive) throw new HTTPException(409, { message: 'already_in_team' });
+      const [reactivated] = await db
+        .update(stylists)
+        .set({ isActive: true, name: worker.name ?? already.name })
+        .where(eq(stylists.id, already.id))
+        .returning();
+      return c.json({ stylist: reactivated });
+    }
 
     const [row] = await db
       .insert(stylists)

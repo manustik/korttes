@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "stylists_salon_worker_idx" ON "stylists" USING btree ("salon_id","worker_id");

@@ -218,6 +218,48 @@
       "when": 1787315226155,
       "tag": "0030_keen_carnage",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1788086007696,
+      "tag": "0031_eager_toad",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1788086511082,
+      "tag": "0032_productive_princess_powerful",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1788090360972,
+      "tag": "0033_booking_completed_overlap",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1788090852308,
+      "tag": "0034_five_minute_slots",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1788091020096,
+      "tag": "0035_tenant_invoice_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1788091688709,
+      "tag": "0036_wet_sugar_man",
+      "breakpoints": true
     }
   ]
 }

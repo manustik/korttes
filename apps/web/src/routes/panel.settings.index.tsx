@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
+  Boxes,
   CalendarOff,
   ChevronRight,
   CircleUserRound,
@@ -33,7 +34,8 @@ const ITEMS = [
   { to: '/panel/settings/services', label: 'Servicios', icon: Scissors },
   { to: '/panel/settings/festivos', label: 'Festivos', icon: CalendarOff },
   { to: '/panel/settings/protection', label: 'Protección', icon: Shield },
-  { to: '/panel/settings/loyalty', label: 'Fidelización', icon: Stamp },
+  { to: '/panel/settings/loyalty', label: 'CRM y fidelización', icon: Stamp },
+  { to: '/panel/settings/operations', label: 'Caja e inventario', icon: Boxes },
   { to: '/panel/settings/reviews', label: 'Reseñas', icon: Star },
   { to: '/panel/settings/rebook', label: 'Recordar a clientes', icon: Repeat },
   { to: '/panel/settings/billing', label: 'Suscripción', icon: CreditCard },

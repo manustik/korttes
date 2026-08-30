@@ -12,8 +12,10 @@ export function customerModificationPolicy(
   stylist: Pick<Stylist, 'minCancellationHours'> | null | undefined,
   startsAt: Date,
   now = new Date(),
+  serviceMinCancellationHours?: number | null,
 ): CustomerModificationPolicy {
-  const minCancellationHours = stylist?.minCancellationHours ?? salon.minCancellationHours;
+  const minCancellationHours =
+    serviceMinCancellationHours ?? stylist?.minCancellationHours ?? salon.minCancellationHours;
   const deadline = new Date(startsAt.getTime() - minCancellationHours * 60 * 60 * 1000);
   return {
     minCancellationHours,

@@ -16,13 +16,20 @@ interface Protection {
   minCancellationHours: number;
   allowCustomerReschedule: boolean;
   sanctionMessage: string | null;
+  newClientRequiresConfirmation: boolean;
+  regularClientRequiresConfirmation: boolean;
+  riskClientRequiresConfirmation: boolean;
+  confirmationWindowHours: number;
+  autoReleaseUnconfirmed: boolean;
 }
 interface Block {
-  customerId: string;
-  name: string | null;
+  salonClientId: string;
+  customerId: string | null;
+  name: string;
   email: string | null;
   phone: string | null;
-  createdAt: string;
+  reason: string | null;
+  createdAt: string | null;
 }
 
 export const Route = createFileRoute('/panel/settings/protection')({
@@ -40,8 +47,8 @@ function ProtectionPage() {
     queryFn: () => adminApi<Protection>('/protection'),
   });
   const blocksQuery = useQuery({
-    queryKey: ['blocks'],
-    queryFn: () => adminApi<{ blocks: Block[] }>('/blocks'),
+    queryKey: ['client-blocks'],
+    queryFn: () => adminApi<{ blocks: Block[] }>('/client-blocks'),
   });
 
   const [maxNoShows, setMaxNoShows] = useState('');
@@ -50,6 +57,11 @@ function ProtectionPage() {
   const [minCancellationHours, setMinCancellationHours] = useState('2');
   const [allowCustomerReschedule, setAllowCustomerReschedule] = useState(true);
   const [sanctionMessage, setSanctionMessage] = useState('');
+  const [newClientRequiresConfirmation, setNewClientRequiresConfirmation] = useState(true);
+  const [regularClientRequiresConfirmation, setRegularClientRequiresConfirmation] = useState(false);
+  const [riskClientRequiresConfirmation, setRiskClientRequiresConfirmation] = useState(true);
+  const [confirmationWindowHours, setConfirmationWindowHours] = useState('12');
+  const [autoReleaseUnconfirmed, setAutoReleaseUnconfirmed] = useState(true);
 
   useEffect(() => {
     const p = query.data;
@@ -60,6 +72,11 @@ function ProtectionPage() {
       setMinCancellationHours(String(p.minCancellationHours));
       setAllowCustomerReschedule(p.allowCustomerReschedule);
       setSanctionMessage(p.sanctionMessage ?? '');
+      setNewClientRequiresConfirmation(p.newClientRequiresConfirmation);
+      setRegularClientRequiresConfirmation(p.regularClientRequiresConfirmation);
+      setRiskClientRequiresConfirmation(p.riskClientRequiresConfirmation);
+      setConfirmationWindowHours(String(p.confirmationWindowHours));
+      setAutoReleaseUnconfirmed(p.autoReleaseUnconfirmed);
     }
   }, [query.data]);
 
@@ -74,6 +91,11 @@ function ProtectionPage() {
           minCancellationHours: Number(minCancellationHours || 0),
           allowCustomerReschedule,
           sanctionMessage: sanctionMessage.trim() || null,
+          newClientRequiresConfirmation,
+          regularClientRequiresConfirmation,
+          riskClientRequiresConfirmation,
+          confirmationWindowHours: Number(confirmationWindowHours || 12),
+          autoReleaseUnconfirmed,
         }),
       }),
     onSuccess: () => {
@@ -84,8 +106,9 @@ function ProtectionPage() {
   });
 
   const unblock = useMutation({
-    mutationFn: (customerId: string) => adminApi(`/blocks/${customerId}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['blocks'] }),
+    mutationFn: (salonClientId: string) =>
+      adminApi(`/client-blocks/${salonClientId}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['client-blocks'] }),
   });
 
   if (query.isLoading) return <PageLoader />;
@@ -109,6 +132,61 @@ function ProtectionPage() {
             className={inputCls}
           />
         </div>
+
+        <section className="rounded-card border border-hairline bg-surface p-4">
+          <p className="font-display text-lg font-bold">{t('Confirmación inteligente')}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            {t(
+              'Pide una confirmación dentro de Korttes solo cuando el perfil del cliente lo necesite.',
+            )}
+          </p>
+          <div className="mt-4 flex flex-col divide-y divide-hairline">
+            <ProtectionToggle
+              label={t('Clientes nuevos')}
+              detail={t('Hasta que completen su primera cita')}
+              on={newClientRequiresConfirmation}
+              onClick={() => setNewClientRequiresConfirmation((value) => !value)}
+            />
+            <ProtectionToggle
+              label={t('Clientes habituales')}
+              detail={t('Con historial normal de asistencia')}
+              on={regularClientRequiresConfirmation}
+              onClick={() => setRegularClientRequiresConfirmation((value) => !value)}
+            />
+            <ProtectionToggle
+              label={t('Clientes con riesgo')}
+              detail={t('Ausencias o cancelaciones repetidas')}
+              on={riskClientRequiresConfirmation}
+              onClick={() => setRiskClientRequiresConfirmation((value) => !value)}
+            />
+          </div>
+          <div className="mt-4">
+            <p className="text-[15px] font-medium">{t('Plazo para confirmar')}</p>
+            <p className="mb-2 text-sm text-muted">
+              {t('La reserva aparecerá como pendiente durante este plazo.')}
+            </p>
+            <div className="flex items-center gap-3">
+              <input
+                value={confirmationWindowHours}
+                onChange={(event) =>
+                  setConfirmationWindowHours(event.target.value.replace(/\D/g, ''))
+                }
+                inputMode="numeric"
+                aria-label={t('Horas para confirmar')}
+                className={`${inputCls} max-w-24`}
+              />
+              <span className="text-[15px] text-muted">{t('horas')}</span>
+            </div>
+          </div>
+          <div className="mt-4 border-t border-hairline pt-2">
+            <ProtectionToggle
+              label={t('Liberar el hueco automáticamente')}
+              detail={t('Si el cliente no confirma dentro del plazo')}
+              on={autoReleaseUnconfirmed}
+              onClick={() => setAutoReleaseUnconfirmed((value) => !value)}
+            />
+          </div>
+        </section>
 
         <div>
           <p className="text-[15px] font-medium">{t('Máximo de citas activas')}</p>
@@ -183,7 +261,7 @@ function ProtectionPage() {
         <div className="flex flex-col gap-2">
           {blocks.map((b) => (
             <div
-              key={b.customerId}
+              key={b.salonClientId}
               className="flex items-center justify-between gap-3 rounded-card border border-hairline bg-surface p-3"
             >
               <div className="min-w-0">
@@ -191,10 +269,11 @@ function ProtectionPage() {
                   {b.name || b.phone || b.email || '—'}
                 </p>
                 {b.phone ? <p className="text-sm text-muted">{b.phone}</p> : null}
+                {b.reason ? <p className="text-xs text-muted">{b.reason}</p> : null}
               </div>
               <button
                 type="button"
-                onClick={() => unblock.mutate(b.customerId)}
+                onClick={() => unblock.mutate(b.salonClientId)}
                 className="shrink-0 rounded-chip border border-hairline px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper-soft"
               >
                 {t('Desbloquear')}
@@ -204,6 +283,28 @@ function ProtectionPage() {
         </div>
       )}
     </main>
+  );
+}
+
+function ProtectionToggle({
+  label,
+  detail,
+  on,
+  onClick,
+}: {
+  label: string;
+  detail: string;
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <p className="text-[15px] font-medium">{label}</p>
+        <p className="text-xs text-muted">{detail}</p>
+      </div>
+      <Toggle on={on} onClick={onClick} />
+    </div>
   );
 }
 

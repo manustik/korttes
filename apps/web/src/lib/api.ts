@@ -59,15 +59,15 @@ export function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
   return authedRequest<T>('/admin', path, init);
 }
 
-/** Salon admin multipart upload (e.g. logo). The browser sets the multipart
- * boundary, so we must NOT force a JSON Content-Type here. */
-export async function adminUpload<T>(path: string, file: File): Promise<T> {
+/** Authenticated multipart upload. The browser sets the multipart boundary,
+ * so we must not force a JSON Content-Type here. */
+async function authedUpload<T>(base: string, path: string, file: File): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new ApiError(401, 'No session');
   const fd = new FormData();
   fd.append('file', file);
-  const res = await fetch(`${API_BASE}/admin${path}`, {
+  const res = await fetch(`${API_BASE}${base}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: fd,
@@ -83,6 +83,16 @@ export async function adminUpload<T>(path: string, file: File): Promise<T> {
     throw new ApiError(res.status, message);
   }
   return res.json() as Promise<T>;
+}
+
+/** Salon admin multipart upload (e.g. logo or service image). */
+export function adminUpload<T>(path: string, file: File): Promise<T> {
+  return authedUpload<T>('/admin', path, file);
+}
+
+/** Worker profile multipart upload. */
+export function workerUpload<T>(path: string, file: File): Promise<T> {
+  return authedUpload<T>('/worker', path, file);
 }
 
 /** Subscription/billing endpoints — injects the Supabase session token. */

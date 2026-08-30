@@ -1,13 +1,18 @@
 import { bookings, getDb, loyaltyRedemptions } from '@korttes/db';
-import { and, count, eq, lt } from 'drizzle-orm';
+import { and, count, eq, inArray, lt } from 'drizzle-orm';
 
 export interface LoyaltyStatus {
-  /** Completed (past, confirmed) visits for this salon↔customer pair. */
+  /** Completed visits for this salon↔customer pair. */
   visits: number;
   /** Rewards already granted by the salon. */
   redeemed: number;
   /** Rewards the customer has earned but not yet been given. */
   rewardsAvailable: number;
+}
+
+export function availableRewards(value: number, threshold: number, redeemed: number): number {
+  if (threshold <= 0) return 0;
+  return Math.max(0, Math.floor(value / threshold) - redeemed);
 }
 
 /** Loyalty progress for a (salon, customer) pair. */
@@ -24,7 +29,7 @@ export async function loyaltyStatus(
       and(
         eq(bookings.salonId, salonId),
         eq(bookings.customerId, customerId),
-        eq(bookings.status, 'confirmed'),
+        inArray(bookings.status, ['confirmed', 'completed']),
         lt(bookings.startsAt, new Date()),
       ),
     );
@@ -36,7 +41,6 @@ export async function loyaltyStatus(
     );
   const visits = Number(visitRow?.n ?? 0);
   const redeemed = Number(redeemRow?.n ?? 0);
-  const rewardsAvailable =
-    threshold > 0 ? Math.max(0, Math.floor(visits / threshold) - redeemed) : 0;
+  const rewardsAvailable = availableRewards(visits, threshold, redeemed);
   return { visits, redeemed, rewardsAvailable };
 }

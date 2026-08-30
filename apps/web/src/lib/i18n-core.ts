@@ -599,6 +599,17 @@ const CA: Record<string, string> = {
   'Añadido al equipo': 'Afegit a l’equip',
   'UID no encontrado': 'UID no trobat',
   'Ya está en tu equipo': 'Ja és al teu equip',
+  'Reparto actualizado': 'Repartiment actualitzat',
+  'Reservas sin profesional elegido': 'Reserves sense professional triat',
+  'Decide cómo se reparten automáticamente entre las personas disponibles.':
+    'Decideix com es reparteixen automàticament entre les persones disponibles.',
+  'Método de reparto': 'Mètode de repartiment',
+  'Equilibrar por número de citas': 'Equilibrar per nombre de cites',
+  'Equilibrar por tiempo ocupado': 'Equilibrar per temps ocupat',
+  'Rotación automática': 'Rotació automàtica',
+  'Priorizar el orden del equipo': 'Prioritzar l’ordre de l’equip',
+  'Disponible al devolver el importe pendiente completo.':
+    'Disponible en retornar l’import pendent complet.',
   Festivos: 'Festius',
   'Sin días festivos': 'Cap dia festiu',
   'Si no defines nada, sigue el horario del salón.':

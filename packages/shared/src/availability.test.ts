@@ -102,6 +102,26 @@ describe('computeAvailableStartTimes', () => {
     });
     expect(slots[0]).toBe(9 * 60 + 15);
   });
+
+  it('generates bookable starts every five minutes', () => {
+    const slots = computeAvailableStartTimes({
+      hours: { opensAt: '09:00', closesAt: '10:00', breakStartsAt: null, breakEndsAt: null },
+      durationMinutes: 20,
+      busy: [],
+      granularityMinutes: 5,
+    });
+    expect(slots).toEqual([
+      9 * 60,
+      9 * 60 + 5,
+      9 * 60 + 10,
+      9 * 60 + 15,
+      9 * 60 + 20,
+      9 * 60 + 25,
+      9 * 60 + 30,
+      9 * 60 + 35,
+      9 * 60 + 40,
+    ]);
+  });
 });
 
 describe('time helpers', () => {

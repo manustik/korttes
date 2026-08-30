@@ -146,6 +146,14 @@ function ProfilePage() {
             <Copy className="size-4" />
           </Button>
         </div>
+        <div className="mt-3 border-t border-lime/40 pt-3">
+          <p className="text-sm font-semibold">{t('Reservas desde Google')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {t(
+              'Añade este mismo enlace como enlace de citas en tu Perfil de Empresa de Google. Los clientes llegarán directamente a tu agenda.',
+            )}
+          </p>
+        </div>
       </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">

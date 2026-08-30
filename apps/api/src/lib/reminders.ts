@@ -1,7 +1,9 @@
 import { bookings, customers, getDb, salons, services } from '@korttes/db';
 import { env } from '@korttes/shared/env';
 import { and, asc, eq, gt, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { processCrmCampaigns } from './crm-campaigns.js';
 import { formatWhen, sendPush } from './push.js';
+import { cleanupExpiredSlotHolds, notifyWaitlistForFreedBooking } from './waitlist.js';
 
 const BATCH_SIZE = 25;
 const MIN_NOTICE_MS = 2 * 60 * 60 * 1000;
@@ -15,6 +17,55 @@ export interface ReminderBatchResult {
   sent: number;
   retried: number;
   skipped: number;
+}
+
+export async function releaseExpiredConfirmations(now = new Date()): Promise<number> {
+  const db = getDb();
+  const due = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .innerJoin(salons, eq(bookings.salonId, salons.id))
+    .where(
+      and(
+        eq(bookings.status, 'confirmed'),
+        eq(bookings.confirmationStatus, 'pending'),
+        isNotNull(bookings.confirmationDueAt),
+        lte(bookings.confirmationDueAt, now),
+        eq(salons.autoReleaseUnconfirmed, true),
+      ),
+    )
+    .orderBy(asc(bookings.confirmationDueAt))
+    .limit(BATCH_SIZE);
+
+  let released = 0;
+  for (const candidate of due) {
+    const [booking] = await db
+      .update(bookings)
+      .set({
+        status: 'cancelled',
+        confirmationStatus: 'expired',
+        cancelledBy: 'system',
+        cancellationReason: 'confirmation_expired',
+        cancelledAt: now,
+        reminderStatus: 'cancelled',
+        reminderClaimedAt: null,
+        reminderNextAttemptAt: null,
+      })
+      .where(
+        and(
+          eq(bookings.id, candidate.id),
+          eq(bookings.status, 'confirmed'),
+          eq(bookings.confirmationStatus, 'pending'),
+        ),
+      )
+      .returning();
+    if (!booking) continue;
+    released += 1;
+    void notifyWaitlistForFreedBooking(booking).catch((error) =>
+      console.error('[waitlist] expired confirmation', error),
+    );
+  }
+  return released;
 }
 
 function claimable(now: Date, staleBefore: Date) {
@@ -238,18 +289,33 @@ export async function processReminderBatch(now = new Date()): Promise<ReminderBa
 
 export function startReminderLoop(intervalMs = 60_000): () => void {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
-    console.warn('[reminders] disabled — VAPID keys are not configured');
-    return () => undefined;
+    console.warn('[reminders] Push delivery disabled — maintenance loop remains active');
   }
 
   let running = false;
+  let lastCrmRunAt = 0;
   const run = async () => {
     if (running) return;
     running = true;
     try {
-      const result = await processReminderBatch();
+      const shouldRunCrm = Date.now() - lastCrmRunAt >= 60 * 60 * 1000;
+      if (shouldRunCrm) lastCrmRunAt = Date.now();
+      const [result, released, expiredHolds, crm] = await Promise.all([
+        env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+          ? processReminderBatch()
+          : Promise.resolve({ claimed: 0, sent: 0, retried: 0, skipped: 0 }),
+        releaseExpiredConfirmations(),
+        cleanupExpiredSlotHolds(),
+        shouldRunCrm ? processCrmCampaigns() : Promise.resolve(null),
+      ]);
       if (result.claimed > 0 || result.skipped > 0) {
         console.log('[reminders] batch', result);
+      }
+      if (released > 0 || expiredHolds > 0) {
+        console.log('[maintenance] released', { confirmations: released, holds: expiredHolds });
+      }
+      if (crm && (crm.sent > 0 || crm.failed > 0)) {
+        console.log('[crm] campaigns', crm);
       }
     } catch (error) {
       console.error('[reminders] batch failed', error);

@@ -1,11 +1,17 @@
 import { zValidator } from '@hono/zod-validator';
 import {
+  bookingItems,
   bookings,
+  clientEntitlements,
+  clientOffers,
   getDb,
+  loyaltyProgramRedemptions,
+  loyaltyPrograms,
   reviews,
+  salonClients,
   salons,
-  serviceStylists,
   services,
+  slotHolds,
   stylists,
   waitlistEntries,
   workers,
@@ -15,10 +21,12 @@ import {
   dateSchema,
   localToUtcIso,
   MINUTES_IN_DAY,
+  minutesToTimeString,
   timeStringToMinutes,
   utcToLocalDateString,
+  utcToLocalMinutes,
 } from '@korttes/shared';
-import { and, asc, count, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -27,6 +35,7 @@ import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { ensureCustomer } from '../lib/customer.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
+import { allowedStylistsForSelection } from '../lib/service-selection.js';
 import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
@@ -108,12 +117,24 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         const salon = salonById.get(r.salonId);
         const service = serviceById.get(r.serviceId);
         const stylist = stylistById.get(r.stylistId);
-        const policy = salon ? customerModificationPolicy(salon, stylist, r.startsAt) : null;
+        const policy = salon
+          ? customerModificationPolicy(
+              salon,
+              stylist,
+              r.startsAt,
+              new Date(),
+              service?.minCancellationHours,
+            )
+          : null;
         return {
           id: r.id,
           startsAt: r.startsAt,
           endsAt: r.endsAt,
           status: r.status,
+          source: r.source,
+          confirmationStatus: r.confirmationStatus,
+          confirmationDueAt: r.confirmationDueAt,
+          confirmedAt: r.confirmedAt,
           cancellationReason: r.cancellationReason,
           cancelledBy: r.cancelledBy,
           cancelledAt: r.cancelledAt,
@@ -141,9 +162,9 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
             : null,
           service: service
             ? {
-                name: service.name,
-                durationMinutes: service.durationMinutes,
-                priceCents: service.priceCents,
+                name: r.serviceNameSnapshot || service.name,
+                durationMinutes: r.durationMinutesSnapshot || service.durationMinutes,
+                priceCents: r.priceCentsSnapshot,
               }
             : null,
           stylist: stylist ? { id: stylist.id, name: stylist.name } : null,
@@ -166,7 +187,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       .map((entry) => entry.preferredStylistId)
       .filter((id): id is string => Boolean(id));
 
-    const [salonRows, serviceRows, stylistRows] = await Promise.all([
+    const [salonRows, serviceRows, stylistRows, holdRows] = await Promise.all([
       db.query.salons.findMany({
         where: inArray(salons.id, [...new Set(entries.map((entry) => entry.salonId))]),
       }),
@@ -178,14 +199,24 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
             where: inArray(stylists.id, preferredStylistIds),
           })
         : Promise.resolve([]),
+      db.query.slotHolds.findMany({
+        where: and(
+          inArray(
+            slotHolds.waitlistEntryId,
+            entries.map((entry) => entry.id),
+          ),
+          gte(slotHolds.expiresAt, new Date()),
+        ),
+      }),
     ]);
     const salonById = new Map(salonRows.map((salon) => [salon.id, salon]));
     const serviceById = new Map(serviceRows.map((service) => [service.id, service]));
     const stylistById = new Map(stylistRows.map((stylist) => [stylist.id, stylist]));
+    const holdByEntry = new Map(holdRows.map((hold) => [hold.waitlistEntryId, hold]));
     const expiredIds = entries
       .filter((entry) => {
         const salon = salonById.get(entry.salonId);
-        return !salon || entry.date < utcToLocalDateString(new Date(), salon.timezone);
+        return !salon || entry.dateTo < utcToLocalDateString(new Date(), salon.timezone);
       })
       .map((entry) => entry.id);
     if (expiredIds.length > 0) {
@@ -204,11 +235,25 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
           const stylist = entry.preferredStylistId
             ? stylistById.get(entry.preferredStylistId)
             : null;
+          const hold = holdByEntry.get(entry.id);
           return {
             id: entry.id,
             date: entry.date,
+            dateTo: entry.dateTo,
+            timeFrom: entry.timeFrom,
+            timeTo: entry.timeTo,
             status: entry.status,
             notifiedAt: entry.notifiedAt,
+            offeredStartsAt: entry.offeredStartsAt,
+            optionIds: entry.optionIds,
+            holdToken: hold?.token ?? null,
+            holdExpiresAt: hold?.expiresAt ?? null,
+            offeredTime:
+              hold && salon
+                ? minutesToTimeString(utcToLocalMinutes(hold.startsAt, salon.timezone))
+                : null,
+            offeredDate: hold && salon ? utcToLocalDateString(hold.startsAt, salon.timezone) : null,
+            offeredStylistId: hold?.stylistId ?? null,
             salon: salon ? { name: salon.name, slug: salon.slug, timezone: salon.timezone } : null,
             service: service ? { id: service.id, name: service.name } : null,
             stylist: stylist ? { id: stylist.id, name: stylist.name } : null,
@@ -216,20 +261,47 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         }),
     });
   })
+  .post('/bookings/:id/confirm', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    const [confirmed] = await db
+      .update(bookings)
+      .set({
+        confirmationStatus: 'confirmed',
+        confirmedAt: new Date(),
+        confirmationDueAt: null,
+      })
+      .where(
+        and(
+          eq(bookings.id, c.req.param('id')),
+          eq(bookings.customerId, customer.id),
+          eq(bookings.status, 'confirmed'),
+          eq(bookings.confirmationStatus, 'pending'),
+          gt(bookings.startsAt, new Date()),
+        ),
+      )
+      .returning({ id: bookings.id, confirmationStatus: bookings.confirmationStatus });
+    if (!confirmed) throw new HTTPException(409, { message: 'booking_not_pending_confirmation' });
+    return c.json({ booking: confirmed });
+  })
   .delete('/waitlist/:id', async (c) => {
     const db = getDb();
     const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
-    const [cancelled] = await db
-      .update(waitlistEntries)
-      .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(
-        and(
-          eq(waitlistEntries.id, c.req.param('id')),
-          eq(waitlistEntries.customerId, customer.id),
-          inArray(waitlistEntries.status, ['active', 'notified']),
-        ),
-      )
-      .returning({ id: waitlistEntries.id });
+    const cancelled = await db.transaction(async (tx) => {
+      const [entry] = await tx
+        .update(waitlistEntries)
+        .set({ status: 'cancelled', updatedAt: new Date() })
+        .where(
+          and(
+            eq(waitlistEntries.id, c.req.param('id')),
+            eq(waitlistEntries.customerId, customer.id),
+            inArray(waitlistEntries.status, ['active', 'notified']),
+          ),
+        )
+        .returning({ id: waitlistEntries.id });
+      if (entry) await tx.delete(slotHolds).where(eq(slotHolds.waitlistEntryId, entry.id));
+      return entry;
+    });
     if (!cancelled) throw new HTTPException(404, { message: 'Waitlist entry not found' });
     return c.json({ cancelled: true });
   })
@@ -261,24 +333,35 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       if (!salon.allowCustomerReschedule) {
         throw new HTTPException(403, { message: 'reschedule_disabled' });
       }
-      const policy = customerModificationPolicy(salon, currentStylist, booking.startsAt);
+      const policy = customerModificationPolicy(
+        salon,
+        currentStylist,
+        booking.startsAt,
+        new Date(),
+        service.minCancellationHours,
+      );
       if (!policy.allowed) {
         throw new HTTPException(409, { message: 'modification_window_closed' });
       }
 
       const { date } = c.req.valid('query');
       assertRescheduleDate(date, salon);
-      const [allStylists, assignments] = await Promise.all([
+      const bookingItemsRows = await db.query.bookingItems.findMany({
+        where: eq(bookingItems.bookingId, booking.id),
+      });
+      const assignmentServiceIds = [
+        service.id,
+        ...bookingItemsRows
+          .filter((item) => item.kind === 'combo_component' && item.serviceId)
+          .map((item) => item.serviceId as string),
+      ];
+      const [allStylists, assigned] = await Promise.all([
         db.query.stylists.findMany({
           where: and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
           orderBy: [asc(stylists.sortOrder), asc(stylists.createdAt)],
         }),
-        db
-          .select({ stylistId: serviceStylists.stylistId })
-          .from(serviceStylists)
-          .where(eq(serviceStylists.serviceId, service.id)),
+        allowedStylistsForSelection(assignmentServiceIds),
       ]);
-      const assigned = assignments.length ? new Set(assignments.map((row) => row.stylistId)) : null;
       const eligibleStylists = allStylists.filter((stylist) => {
         if (assigned && !assigned.has(stylist.id)) return false;
         if (stylist.bookingAdvanceDays == null) return true;
@@ -293,6 +376,8 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       const slots = (
         await getDayAvailability(salon, service, date, undefined, {
           excludeBookingId: booking.id,
+          durationMinutes: booking.durationMinutesSnapshot || service.durationMinutes,
+          allowedStylistIds: assigned,
         })
       )
         .map((slot) => ({
@@ -311,8 +396,8 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         salon: { name: salon.name, timezone: salon.timezone },
         service: {
           name: service.name,
-          durationMinutes: service.durationMinutes,
-          priceCents: service.priceCents,
+          durationMinutes: booking.durationMinutesSnapshot || service.durationMinutes,
+          priceCents: booking.priceCentsSnapshot,
         },
         stylists: eligibleStylists.map((stylist) => ({ id: stylist.id, name: stylist.name })),
         slots,
@@ -358,13 +443,33 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       if (!salon.allowCustomerReschedule) {
         throw new HTTPException(403, { message: 'reschedule_disabled' });
       }
-      if (!customerModificationPolicy(salon, currentStylist, existing.startsAt).allowed) {
+      if (
+        !customerModificationPolicy(
+          salon,
+          currentStylist,
+          existing.startsAt,
+          new Date(),
+          service.minCancellationHours,
+        ).allowed
+      ) {
         throw new HTTPException(409, { message: 'modification_window_closed' });
       }
       assertRescheduleDate(body.date, salon, targetStylist.bookingAdvanceDays ?? undefined);
 
+      const itemRows = await db.query.bookingItems.findMany({
+        where: eq(bookingItems.bookingId, existing.id),
+      });
+      const allowedStylistIds = await allowedStylistsForSelection([
+        service.id,
+        ...itemRows
+          .filter((item) => item.kind === 'combo_component' && item.serviceId)
+          .map((item) => item.serviceId as string),
+      ]);
+      const durationMinutes = existing.durationMinutesSnapshot || service.durationMinutes;
       const slots = await getDayAvailability(salon, service, body.date, targetStylist.id, {
         excludeBookingId: existing.id,
+        durationMinutes,
+        allowedStylistIds,
       });
       if (!slots.some((slot) => slot.time === body.time)) {
         throw new HTTPException(409, { message: 'slot_taken' });
@@ -380,7 +485,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
             and(
               eq(bookings.customerId, customer.id),
               eq(bookings.stylistId, targetStylist.id),
-              eq(bookings.status, 'confirmed'),
+              inArray(bookings.status, ['confirmed', 'completed']),
               ne(bookings.id, existing.id),
               gte(bookings.startsAt, from),
               lt(bookings.startsAt, to),
@@ -394,7 +499,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       const startMinutes = timeStringToMinutes(body.time);
       const startsAt = new Date(localToUtcIso(body.date, startMinutes, salon.timezone));
       const endsAt = new Date(
-        localToUtcIso(body.date, startMinutes + service.durationMinutes, salon.timezone),
+        localToUtcIso(body.date, startMinutes + durationMinutes, salon.timezone),
       );
       try {
         const [updated] = await db
@@ -467,7 +572,12 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       if (!booking || booking.customerId !== customer.id) {
         throw new HTTPException(404, { message: 'Booking not found' });
       }
-      if (!(booking.status === 'confirmed' && booking.startsAt.getTime() < Date.now())) {
+      if (
+        !(
+          (booking.status === 'completed' || booking.status === 'confirmed') &&
+          booking.startsAt.getTime() < Date.now()
+        )
+      ) {
         throw new HTTPException(400, { message: 'not_completed' });
       }
       try {
@@ -495,7 +605,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       .where(
         and(
           eq(bookings.customerId, customer.id),
-          eq(bookings.status, 'confirmed'),
+          inArray(bookings.status, ['confirmed', 'completed']),
           lt(bookings.startsAt, now),
         ),
       )
@@ -531,6 +641,112 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       rebook.push({ salonName: salon.name, salonSlug: salon.slug, weeksAgo });
     }
     return c.json({ rebook });
+  })
+  .get('/benefits', async (c) => {
+    const db = getDb();
+    const customer = await ensureCustomer(c.get('authUserId'), { email: c.get('authEmail') });
+    const profiles = await db
+      .select({
+        client: salonClients,
+        salonName: salons.name,
+        salonSlug: salons.slug,
+        referralEnabled: salons.clientReferralEnabled,
+        referralReward: salons.clientReferralReward,
+        referralWelcomeReward: salons.clientReferralWelcomeReward,
+      })
+      .from(salonClients)
+      .innerJoin(salons, eq(salons.id, salonClients.salonId))
+      .where(eq(salonClients.customerId, customer.id));
+    if (profiles.length === 0) {
+      return c.json({ programs: [], entitlements: [], referrals: [] });
+    }
+    const clientIds = profiles.map((profile) => profile.client.id);
+    const salonIds = [...new Set(profiles.map((profile) => profile.client.salonId))];
+    const [programRows, bookingRows, redemptionRows, entitlementRows] = await Promise.all([
+      db.query.loyaltyPrograms.findMany({
+        where: and(inArray(loyaltyPrograms.salonId, salonIds), eq(loyaltyPrograms.isActive, true)),
+      }),
+      db.query.bookings.findMany({
+        where: inArray(bookings.salonClientId, clientIds),
+        orderBy: [desc(bookings.startsAt)],
+      }),
+      db.query.loyaltyProgramRedemptions.findMany({
+        where: inArray(loyaltyProgramRedemptions.salonClientId, clientIds),
+        orderBy: [desc(loyaltyProgramRedemptions.redeemedAt)],
+      }),
+      db
+        .select({
+          id: clientEntitlements.id,
+          salonClientId: clientEntitlements.salonClientId,
+          status: clientEntitlements.status,
+          unitsRemaining: clientEntitlements.unitsRemaining,
+          balanceCents: clientEntitlements.balanceCents,
+          startsAt: clientEntitlements.startsAt,
+          endsAt: clientEntitlements.endsAt,
+          offerName: clientOffers.name,
+          offerKind: clientOffers.kind,
+          salonId: clientOffers.salonId,
+        })
+        .from(clientEntitlements)
+        .innerJoin(clientOffers, eq(clientOffers.id, clientEntitlements.offerId))
+        .where(inArray(clientEntitlements.salonClientId, clientIds))
+        .orderBy(desc(clientEntitlements.createdAt)),
+    ]);
+    const profileBySalon = new Map(profiles.map((profile) => [profile.client.salonId, profile]));
+    const programs = programRows.flatMap((program) => {
+      const profile = profileBySalon.get(program.salonId);
+      if (!profile) return [];
+      const lastRedemption = redemptionRows.find(
+        (redemption) =>
+          redemption.programId === program.id && redemption.salonClientId === profile.client.id,
+      );
+      const qualifying = bookingRows.filter(
+        (booking) =>
+          booking.salonClientId === profile.client.id &&
+          (!program.serviceId || booking.serviceId === program.serviceId) &&
+          (!lastRedemption || booking.startsAt >= lastRedemption.redeemedAt) &&
+          (booking.status === 'completed' ||
+            (booking.status === 'confirmed' && booking.startsAt < new Date())),
+      );
+      const value =
+        program.metric === 'spend'
+          ? qualifying.reduce((sum, booking) => sum + booking.priceCentsSnapshot, 0)
+          : qualifying.length;
+      return [
+        {
+          id: program.id,
+          name: program.name,
+          metric: program.metric,
+          threshold: program.threshold,
+          reward: program.reward,
+          value,
+          progressValue: value % program.threshold,
+          rewardsAvailable: Math.floor(value / program.threshold),
+          salonName: profile.salonName,
+          salonSlug: profile.salonSlug,
+        },
+      ];
+    });
+    const entitlements = entitlementRows.map((entitlement) => {
+      const profile = profileBySalon.get(entitlement.salonId);
+      const expired = Boolean(entitlement.endsAt && entitlement.endsAt < new Date());
+      return {
+        ...entitlement,
+        status: expired && entitlement.status === 'active' ? 'expired' : entitlement.status,
+        salonName: profile?.salonName ?? '',
+        salonSlug: profile?.salonSlug ?? '',
+      };
+    });
+    const referrals = profiles
+      .filter((profile) => profile.referralEnabled)
+      .map((profile) => ({
+        salonName: profile.salonName,
+        salonSlug: profile.salonSlug,
+        referralCode: profile.client.referralCode,
+        referralReward: profile.referralReward,
+        referralWelcomeReward: profile.referralWelcomeReward,
+      }));
+    return c.json({ programs, entitlements, referrals });
   })
   .get('/loyalty', async (c) => {
     const db = getDb();
@@ -578,14 +794,23 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
     if (row.status !== 'confirmed') {
       throw new HTTPException(409, { message: 'booking_not_confirmed' });
     }
-    const [salon, stylist] = await Promise.all([
+    const [salon, stylist, service] = await Promise.all([
       db.query.salons.findFirst({ where: eq(salons.id, row.salonId) }),
       db.query.stylists.findFirst({ where: eq(stylists.id, row.stylistId) }),
+      db.query.services.findFirst({ where: eq(services.id, row.serviceId) }),
     ]);
-    if (!salon || !stylist) {
+    if (!salon || !stylist || !service) {
       throw new HTTPException(404, { message: 'Booking context not found' });
     }
-    if (!customerModificationPolicy(salon, stylist, row.startsAt).allowed) {
+    if (
+      !customerModificationPolicy(
+        salon,
+        stylist,
+        row.startsAt,
+        new Date(),
+        service.minCancellationHours,
+      ).allowed
+    ) {
       throw new HTTPException(409, { message: 'modification_window_closed' });
     }
     const reason = c.req.valid('json').reason?.trim() || null;

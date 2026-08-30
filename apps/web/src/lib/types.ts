@@ -16,6 +16,26 @@ export interface PublicService {
   name: string;
   durationMinutes: number;
   priceCents: number;
+  description: string | null;
+  category: string | null;
+  imageUrl: string | null;
+  kind: 'standard' | 'combo';
+  intakePrompt: string | null;
+  options: ServiceOption[];
+  comboServiceIds: string[];
+  stylistIds: string[];
+}
+
+export interface ServiceOption {
+  id: string;
+  serviceId: string;
+  kind: 'variant' | 'extra';
+  name: string;
+  durationMinutes: number;
+  priceCents: number;
+  isDefault: boolean;
+  isActive: boolean;
+  sortOrder: number;
 }
 
 export interface PublicStylist {
@@ -42,14 +62,30 @@ export interface PublicSalonResponse {
 
 export interface AvailabilityResponse {
   date: string;
-  slots: { time: string; stylistIds: string[] }[];
+  slots: {
+    time: string;
+    stylistIds: string[];
+    quote?: {
+      priceCents: number;
+      originalPriceCents: number;
+      discountCents: number;
+      promotion: { id: string; name: string } | null;
+    };
+  }[];
+  selection: {
+    durationMinutes: number;
+    priceCents: number;
+    originalPriceCents: number;
+    discountCents: number;
+    promotion: { id: string; name: string } | null;
+  };
 }
 
 export interface BookingDetail {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled' | 'no_show';
+  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
   customerName: string;
   salon: PublicSalon | null;
   service: { name: string; durationMinutes: number; priceCents: number } | null;
@@ -69,6 +105,7 @@ export interface Salon {
   instagram: string | null;
   isPublic: boolean;
   googleReviewUrl: string | null;
+  assignmentStrategy: 'balanced' | 'round_robin' | 'least_busy' | 'manual';
 }
 
 export interface Stylist {
@@ -81,6 +118,19 @@ export interface Stylist {
   maxCustomerBookingsPerDay: number | null;
   notifyNewBooking: boolean;
   notifyCancellation: boolean;
+  workerId: string | null;
+  role: 'worker' | 'manager' | 'receptionist';
+  permissions: {
+    agenda?: boolean;
+    clients?: boolean;
+    stats?: boolean;
+    operations?: boolean;
+  };
+  commissionBps: number;
+  productCommissionBps: number;
+  monthlyTargetCents: number | null;
+  allowWalkIns: boolean;
+  employmentStartedAt: string | null;
 }
 
 export interface Service {
@@ -90,6 +140,15 @@ export interface Service {
   priceCents: number;
   isActive: boolean;
   sortOrder: number;
+  description: string | null;
+  category: string | null;
+  imageUrl: string | null;
+  kind: 'standard' | 'combo';
+  minCancellationHours: number | null;
+  intakePrompt: string | null;
+  rebookIntervalWeeks: number | null;
+  options: ServiceOption[];
+  comboServiceIds: string[];
   /** Stylists who perform this service. Empty = every stylist does it. */
   stylistIds?: string[];
 }
@@ -98,13 +157,15 @@ export interface AgendaBooking {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled' | 'no_show';
+  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
   customerName: string;
   customerPhone: string;
   stylistId: string;
   stylistName: string;
   serviceName: string;
   priceCents: number;
+  source?: 'online' | 'phone' | 'walk_in' | 'admin';
+  confirmationStatus?: 'not_required' | 'pending' | 'confirmed' | 'expired';
 }
 
 export interface TimeBlockDto {

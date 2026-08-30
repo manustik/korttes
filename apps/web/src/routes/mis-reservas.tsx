@@ -4,9 +4,12 @@ import {
   BellRing,
   CalendarPlus,
   CircleUserRound,
+  Copy,
   Gift,
   LogOut,
   MoveRight,
+  PackageCheck,
+  Share2,
   Star,
   X,
 } from 'lucide-react';
@@ -26,7 +29,9 @@ interface CustomerBooking {
   id: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled' | 'no_show';
+  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+  confirmationStatus: 'not_required' | 'pending' | 'confirmed' | 'expired';
+  confirmationDueAt: string | null;
   cancellationReason: string | null;
   cancelledBy: 'customer' | 'salon' | 'system' | null;
   cancelledAt: string | null;
@@ -57,11 +62,54 @@ interface LoyaltyCard {
   rewardsAvailable: number;
 }
 
+interface BenefitProgram {
+  id: string;
+  name: string;
+  metric: 'visits' | 'spend' | 'service_visits';
+  threshold: number;
+  reward: string;
+  value: number;
+  progressValue: number;
+  rewardsAvailable: number;
+  salonName: string;
+  salonSlug: string;
+}
+
+interface ClientEntitlement {
+  id: string;
+  status: 'active' | 'used' | 'expired' | 'cancelled';
+  unitsRemaining: number | null;
+  balanceCents: number | null;
+  startsAt: string;
+  endsAt: string | null;
+  offerName: string;
+  offerKind: 'pack' | 'membership' | 'gift_card';
+  salonName: string;
+  salonSlug: string;
+}
+
+interface ClientReferral {
+  salonName: string;
+  salonSlug: string;
+  referralCode: string;
+  referralReward: string | null;
+  referralWelcomeReward: string | null;
+}
+
 interface WaitlistItem {
   id: string;
   date: string;
+  dateTo: string;
+  timeFrom: string | null;
+  timeTo: string | null;
   status: 'active' | 'notified';
   notifiedAt: string | null;
+  optionIds: string[];
+  holdToken: string | null;
+  holdExpiresAt: string | null;
+  offeredDate: string | null;
+  offeredTime: string | null;
+  offeredStylistId: string | null;
   salon: { name: string; slug: string; timezone: string } | null;
   service: { id: string; name: string } | null;
   stylist: { id: string; name: string } | null;
@@ -155,6 +203,15 @@ function MisReservasPage() {
     queryKey: ['my-loyalty'],
     queryFn: () => meApi<{ loyalty: LoyaltyCard[] }>('/loyalty'),
   });
+  const benefitsQuery = useQuery({
+    queryKey: ['my-benefits'],
+    queryFn: () =>
+      meApi<{
+        programs: BenefitProgram[];
+        entitlements: ClientEntitlement[];
+        referrals: ClientReferral[];
+      }>('/benefits'),
+  });
   const rebookQuery = useQuery({
     queryKey: ['my-rebook'],
     queryFn: () =>
@@ -192,6 +249,14 @@ function MisReservasPage() {
     },
     onError: () => toast.error(tx('No se ha podido guardar')),
   });
+  const confirmBooking = useMutation({
+    mutationFn: (id: string) => meApi(`/bookings/${id}/confirm`, { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-bookings'] });
+      toast.success(tx('Reserva confirmada'));
+    },
+    onError: () => toast.error(tx('No se ha podido confirmar la reserva')),
+  });
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -211,7 +276,7 @@ function MisReservasPage() {
   // Most recent completed, unreviewed visit → ask for a rating.
   const toReview = past.find(
     (b) =>
-      b.status === 'confirmed' &&
+      (b.status === 'completed' || b.status === 'confirmed') &&
       new Date(b.startsAt).getTime() < now &&
       !b.reviewed &&
       Boolean(b.salon),
@@ -266,46 +331,62 @@ function MisReservasPage() {
           </Link>
         ))}
 
-        {(loyaltyQuery.data?.loyalty ?? []).map((lo) => {
-          const stamps = Math.min(lo.visits - lo.redeemed * lo.threshold, lo.threshold);
-          const stampIds = Array.from(
-            { length: lo.threshold },
-            (_, position) => `${lo.salonSlug}-stamp-${position + 1}`,
-          );
-          return (
-            <div
-              key={lo.salonSlug}
-              className="mt-4 rounded-card border border-lime/50 bg-lime/10 p-4"
-            >
-              <div className="flex items-baseline justify-between">
-                <p className="text-[15px] font-medium">{lo.salonName}</p>
-                <p className="text-sm tabular-nums text-muted">
-                  {stamps}/{lo.threshold}
-                </p>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {stampIds.map((stampId, i) => (
-                  <span
-                    key={stampId}
-                    className={`size-5 rounded-full border ${
-                      i < stamps ? 'border-lime bg-lime' : 'border-hairline'
-                    }`}
-                  />
-                ))}
-              </div>
-              {lo.rewardsAvailable > 0 ? (
-                <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <Gift className="size-4" />
-                  {t('¡Recompensa lista!')}: {lo.reward}
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-muted">
-                  {t('Recompensa')}: {lo.reward || '—'}
-                </p>
-              )}
-            </div>
-          );
-        })}
+        {(benefitsQuery.data?.programs ?? []).map((program) => (
+          <BenefitProgramCard key={program.id} program={program} />
+        ))}
+
+        {(benefitsQuery.data?.entitlements ?? [])
+          .filter((entitlement) => entitlement.status === 'active')
+          .map((entitlement) => (
+            <EntitlementCard key={entitlement.id} entitlement={entitlement} />
+          ))}
+
+        {(benefitsQuery.data?.referrals ?? []).map((referral) => (
+          <ReferralCard key={referral.salonSlug} referral={referral} />
+        ))}
+
+        {(benefitsQuery.data?.programs.length ?? 0) === 0
+          ? (loyaltyQuery.data?.loyalty ?? []).map((lo) => {
+              const stamps = Math.min(lo.visits - lo.redeemed * lo.threshold, lo.threshold);
+              const stampIds = Array.from(
+                { length: lo.threshold },
+                (_, position) => `${lo.salonSlug}-stamp-${position + 1}`,
+              );
+              return (
+                <div
+                  key={lo.salonSlug}
+                  className="mt-4 rounded-card border border-lime/50 bg-lime/10 p-4"
+                >
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-[15px] font-medium">{lo.salonName}</p>
+                    <p className="text-sm tabular-nums text-muted">
+                      {stamps}/{lo.threshold}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {stampIds.map((stampId, i) => (
+                      <span
+                        key={stampId}
+                        className={`size-5 rounded-full border ${
+                          i < stamps ? 'border-lime bg-lime' : 'border-hairline'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  {lo.rewardsAvailable > 0 ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                      <Gift className="size-4" />
+                      {t('¡Recompensa lista!')}: {lo.reward}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-muted">
+                      {t('Recompensa')}: {lo.reward || '—'}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          : null}
 
         {toReview ? (
           <ReviewPrompt
@@ -348,6 +429,8 @@ function MisReservasPage() {
                       booking={b}
                       onCancel={() => setCancelTarget(b)}
                       onCalendar={() => addToCalendar(b)}
+                      onConfirm={() => confirmBooking.mutate(b.id)}
+                      confirming={confirmBooking.isPending}
                     />
                   ))}
                 </div>
@@ -381,6 +464,147 @@ function MisReservasPage() {
   );
 }
 
+function BenefitProgramCard({ program }: { program: BenefitProgram }) {
+  const { t } = useI18n();
+  const progress = Math.min(100, Math.round((program.progressValue / program.threshold) * 100));
+  const valueLabel =
+    program.metric === 'spend'
+      ? `${formatPrice(program.progressValue)} / ${formatPrice(program.threshold)}`
+      : `${program.progressValue} / ${program.threshold}`;
+  return (
+    <article className="mt-4 overflow-hidden rounded-card border border-lime/50 bg-surface">
+      <div className="bg-lime/15 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">
+              {program.salonName}
+            </p>
+            <p className="mt-1 font-display text-lg font-bold">{program.name}</p>
+          </div>
+          <Gift className="size-5 text-ink" />
+        </div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface">
+          <div className="h-full rounded-full bg-lime" style={{ width: `${progress}%` }} />
+        </div>
+        <div className="mt-1.5 flex justify-between text-xs text-muted">
+          <span>{valueLabel}</span>
+          <span>{program.metric === 'spend' ? t('gastados') : t('visitas')}</span>
+        </div>
+      </div>
+      <div className="p-4">
+        <p className="text-sm text-muted">{t('Recompensa')}</p>
+        <p className="mt-0.5 font-semibold">{program.reward}</p>
+        {program.rewardsAvailable > 0 ? (
+          <p className="mt-3 rounded-full bg-lime px-3 py-2 text-center text-xs font-bold">
+            {program.rewardsAvailable > 1
+              ? `${program.rewardsAvailable} ${t('recompensas disponibles')}`
+              : t('¡Recompensa disponible! Enséñala en el negocio.')}
+          </p>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function EntitlementCard({ entitlement }: { entitlement: ClientEntitlement }) {
+  const { t } = useI18n();
+  const kind = {
+    pack: t('Bono'),
+    membership: t('Membresía'),
+    gift_card: t('Tarjeta regalo'),
+  }[entitlement.offerKind];
+  return (
+    <article className="mt-4 rounded-card bg-ink p-4 text-paper">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime text-ink">
+          <PackageCheck className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-paper/50">
+            {kind} · {entitlement.salonName}
+          </p>
+          <p className="mt-1 font-display text-lg font-bold">{entitlement.offerName}</p>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs text-paper/70">
+            {entitlement.unitsRemaining != null ? (
+              <span>
+                {entitlement.unitsRemaining} {t('usos disponibles')}
+              </span>
+            ) : null}
+            {entitlement.balanceCents != null ? (
+              <span>
+                {formatPrice(entitlement.balanceCents)} {t('de saldo')}
+              </span>
+            ) : null}
+            {entitlement.endsAt ? (
+              <span>
+                {t('Válido hasta')}{' '}
+                {new Intl.DateTimeFormat(currentLocale(), {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                }).format(new Date(entitlement.endsAt))}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ReferralCard({ referral }: { referral: ClientReferral }) {
+  const { t } = useI18n();
+  const link = `${window.location.origin}/${referral.salonSlug}?ref=${encodeURIComponent(referral.referralCode)}`;
+
+  async function share() {
+    const text = t('Reserva en {salon} con mi invitación').replace('{salon}', referral.salonName);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: referral.salonName, text, url: link });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    await navigator.clipboard?.writeText(link);
+    toast.success(tx('Enlace copiado'));
+  }
+
+  return (
+    <article className="mt-4 rounded-card border border-hairline bg-surface p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">
+            {t('Invita a un amigo')} · {referral.salonName}
+          </p>
+          <p className="mt-1 font-display text-lg font-bold">
+            {referral.referralReward || t('Comparte y consigue una recompensa')}
+          </p>
+          {referral.referralWelcomeReward ? (
+            <p className="mt-1 text-sm text-muted">
+              {t('Tu invitado recibe')}: {referral.referralWelcomeReward}
+            </p>
+          ) : null}
+        </div>
+        <Share2 className="size-5 shrink-0" />
+      </div>
+      <div className="mt-4 flex items-center gap-2 rounded-chip bg-paper p-2 pl-3">
+        <span className="min-w-0 flex-1 truncate font-mono text-sm font-bold">
+          {referral.referralCode}
+        </span>
+        <button
+          type="button"
+          onClick={share}
+          className="flex min-h-9 items-center gap-1.5 rounded-full bg-lime px-3 text-xs font-bold"
+        >
+          <Copy className="size-3.5" />
+          {t('Compartir')}
+        </button>
+      </div>
+    </article>
+  );
+}
+
 function WaitlistCard({
   entry,
   pending,
@@ -398,6 +622,13 @@ function WaitlistCard({
     month: 'long',
   }).format(new Date(`${entry.date}T12:00:00`));
   const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+  const rangeLabel =
+    entry.dateTo !== entry.date
+      ? `${dateLabel} – ${new Intl.DateTimeFormat(currentLocale(), {
+          day: 'numeric',
+          month: 'long',
+        }).format(new Date(`${entry.dateTo}T12:00:00`))}`
+      : dateLabel;
   return (
     <article
       className={`overflow-hidden rounded-card border ${
@@ -432,7 +663,12 @@ function WaitlistCard({
               {t('Salir')}
             </button>
           </div>
-          <p className="mt-2 text-[15px] font-medium">{dateLabel}</p>
+          <p className="mt-2 text-[15px] font-medium">{rangeLabel}</p>
+          {entry.timeFrom || entry.timeTo ? (
+            <p className="mt-0.5 text-xs tabular-nums text-muted">
+              {entry.timeFrom ?? '00:00'} – {entry.timeTo ?? '23:59'}
+            </p>
+          ) : null}
           <p className={`mt-1 text-sm ${notified ? 'font-semibold text-ink' : 'text-muted'}`}>
             {notified ? t('Hay un hueco disponible') : t('Te avisaremos si alguien cancela')}
           </p>
@@ -445,7 +681,18 @@ function WaitlistCard({
         <Link
           to="/$slug"
           params={{ slug: entry.salon.slug }}
-          search={{ service: entry.service.id, date: entry.date }}
+          search={{
+            service: entry.service.id,
+            date: entry.offeredDate ?? entry.date,
+            ...(entry.holdToken && entry.offeredTime && entry.offeredStylistId
+              ? {
+                  hold: entry.holdToken,
+                  time: entry.offeredTime,
+                  stylist: entry.offeredStylistId,
+                  ...(entry.optionIds.length ? { options: entry.optionIds.join(',') } : {}),
+                }
+              : {}),
+          }}
           className="flex min-h-12 items-center justify-between border-t border-lime/40 bg-lime px-4 font-display text-sm font-bold text-ink"
         >
           {t('Ver huecos ahora')}
@@ -460,10 +707,14 @@ function BookingCard({
   booking,
   onCancel,
   onCalendar,
+  onConfirm,
+  confirming,
 }: {
   booking: CustomerBooking;
   onCancel?: () => void;
   onCalendar?: () => void;
+  onConfirm?: () => void;
+  confirming?: boolean;
 }) {
   const { t } = useI18n();
   const tz = booking.salon?.timezone;
@@ -501,6 +752,25 @@ function BookingCard({
           <span className="text-sm font-medium text-coral">{t('Ausencia')}</span>
         ) : null}
       </div>
+
+      {booking.confirmationStatus === 'pending' && onConfirm ? (
+        <div className="mt-4 rounded-card border border-lime/60 bg-lime/10 p-3">
+          <p className="text-sm font-semibold">{t('Confirma que asistirás')}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+            {booking.confirmationDueAt
+              ? `${t('Hazlo antes de')} ${new Intl.DateTimeFormat(currentLocale(), {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(booking.confirmationDueAt))}`
+              : t('El negocio necesita tu confirmación.')}
+          </p>
+          <Button size="sm" className="mt-3 w-full" disabled={confirming} onClick={onConfirm}>
+            {confirming ? t('Confirmando…') : t('Confirmar asistencia')}
+          </Button>
+        </div>
+      ) : null}
 
       {onCancel || onCalendar ? (
         <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-hairline bg-paper">

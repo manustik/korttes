@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import {
   type Booking,
+  bookingItems,
   bookings,
   getDb,
   openingHours,
@@ -9,9 +10,11 @@ import {
   type Stylist,
   salonClosures,
   serviceStylists,
+  slotHolds,
   stylistHours,
   stylists,
   type TimeBlock,
+  teamLeaveRequests,
   timeBlocks,
 } from '@korttes/db';
 import {
@@ -26,7 +29,8 @@ import {
   utcToLocalDateString,
   utcToLocalMinutes,
 } from '@korttes/shared';
-import { and, count, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import type { ResolvedServiceSelection } from './service-selection.js';
 
 export interface Slot {
   /** "HH:mm" local salon time. */
@@ -47,6 +51,7 @@ async function loadDayContext(
   stylistId?: string,
   allowedStylistIds?: Set<string> | null,
   excludeBookingId?: string,
+  holdToken?: string,
 ) {
   const db = getDb();
   const weekday = localWeekday(dateStr);
@@ -57,21 +62,41 @@ async function loadDayContext(
 
   const allCandidates = await db.query.stylists.findMany({
     where: stylistId
-      ? and(eq(stylists.salonId, salon.id), eq(stylists.id, stylistId))
+      ? and(eq(stylists.salonId, salon.id), eq(stylists.id, stylistId), eq(stylists.isActive, true))
       : and(eq(stylists.salonId, salon.id), eq(stylists.isActive, true)),
     orderBy: (s, { asc }) => [asc(s.sortOrder)],
   });
   // Restrict to the stylists that perform this service (null = all of them).
-  const candidates = allowedStylistIds
+  let candidates = allowedStylistIds
     ? allCandidates.filter((s) => allowedStylistIds.has(s.id))
     : allCandidates;
+
+  if (candidates.length > 0) {
+    const leave = await db
+      .select({ stylistId: teamLeaveRequests.stylistId })
+      .from(teamLeaveRequests)
+      .where(
+        and(
+          eq(teamLeaveRequests.salonId, salon.id),
+          eq(teamLeaveRequests.status, 'approved'),
+          lte(teamLeaveRequests.startsOn, dateStr),
+          gte(teamLeaveRequests.endsOn, dateStr),
+          inArray(
+            teamLeaveRequests.stylistId,
+            candidates.map((stylist) => stylist.id),
+          ),
+        ),
+      );
+    const absent = new Set(leave.map((row) => row.stylistId));
+    candidates = candidates.filter((stylist) => !absent.has(stylist.id));
+  }
 
   const { from, to } = dayUtcRange(dateStr, salon.timezone);
   const dayBookings = candidates.length
     ? await db.query.bookings.findMany({
         where: and(
           eq(bookings.salonId, salon.id),
-          eq(bookings.status, 'confirmed'),
+          inArray(bookings.status, ['confirmed', 'completed']),
           excludeBookingId ? ne(bookings.id, excludeBookingId) : undefined,
           inArray(
             bookings.stylistId,
@@ -92,7 +117,23 @@ async function loadDayContext(
     ),
   });
 
-  return { hoursRow, candidates, dayBookings, dayBlocks };
+  const activeHolds = candidates.length
+    ? await db.query.slotHolds.findMany({
+        where: and(
+          eq(slotHolds.salonId, salon.id),
+          inArray(
+            slotHolds.stylistId,
+            candidates.map((stylist) => stylist.id),
+          ),
+          gt(slotHolds.expiresAt, new Date()),
+          lt(slotHolds.startsAt, to),
+          gt(slotHolds.endsAt, from),
+          holdToken ? ne(slotHolds.token, holdToken) : undefined,
+        ),
+      })
+    : [];
+
+  return { hoursRow, candidates, dayBookings, dayBlocks, activeHolds };
 }
 
 /** True when the salon has marked this date as closed (holiday). */
@@ -177,10 +218,27 @@ function blocksFor(stylistId: string, dayBlocks: TimeBlock[], timezone: string):
     }));
 }
 
-function minStartForToday(salon: Salon, dateStr: string): number | undefined {
+function holdsFor(
+  stylistId: string,
+  holds: Array<typeof slotHolds.$inferSelect>,
+  timezone: string,
+): BusyInterval[] {
+  return holds
+    .filter((hold) => hold.stylistId === stylistId)
+    .map((hold) => ({
+      startMin: utcToLocalMinutes(hold.startsAt, timezone),
+      endMin: utcToLocalMinutes(hold.endsAt, timezone),
+    }));
+}
+
+function minStartForToday(
+  salon: Salon,
+  dateStr: string,
+  leadTimeMinutes = BOOKING_LEAD_TIME_MINUTES,
+): number | undefined {
   const now = new Date();
   if (utcToLocalDateString(now, salon.timezone) !== dateStr) return undefined;
-  return utcToLocalMinutes(now, salon.timezone) + BOOKING_LEAD_TIME_MINUTES;
+  return utcToLocalMinutes(now, salon.timezone) + leadTimeMinutes;
 }
 
 function isWithinStylistAdvanceWindow(
@@ -207,16 +265,26 @@ export async function getDayAvailability(
   service: Service,
   dateStr: string,
   stylistId?: string,
-  options?: { excludeBookingId?: string },
+  options?: {
+    excludeBookingId?: string;
+    durationMinutes?: number;
+    allowedStylistIds?: Set<string> | null;
+    holdToken?: string;
+    leadTimeMinutes?: number;
+  },
 ): Promise<Slot[]> {
   if (await isClosedDate(salon.id, dateStr)) return [];
-  const allowed = await serviceStylistSet(service.id);
-  const { hoursRow, candidates, dayBookings, dayBlocks } = await loadDayContext(
+  const allowed =
+    options?.allowedStylistIds !== undefined
+      ? options.allowedStylistIds
+      : await serviceStylistSet(service.id);
+  const { hoursRow, candidates, dayBookings, dayBlocks, activeHolds } = await loadDayContext(
     salon,
     dateStr,
     stylistId,
     allowed,
     options?.excludeBookingId,
+    options?.holdToken,
   );
   if (!hoursRow || candidates.length === 0) return [];
 
@@ -230,7 +298,7 @@ export async function getDayAvailability(
     candidates.map((s) => s.id),
     localWeekday(dateStr),
   );
-  const minStartMin = minStartForToday(salon, dateStr);
+  const minStartMin = minStartForToday(salon, dateStr, options?.leadTimeMinutes);
 
   const byTime = new Map<number, string[]>();
   for (const stylist of candidates) {
@@ -245,10 +313,11 @@ export async function getDayAvailability(
     }
     const starts = computeAvailableStartTimes({
       hours,
-      durationMinutes: service.durationMinutes,
+      durationMinutes: options?.durationMinutes ?? service.durationMinutes,
       busy: [
         ...busyFor(stylist.id, dayBookings, salon.timezone),
         ...blocksFor(stylist.id, dayBlocks, salon.timezone),
+        ...holdsFor(stylist.id, activeHolds, salon.timezone),
       ],
       granularityMinutes: salon.slotGranularityMinutes,
       minStartMin,
@@ -299,11 +368,60 @@ export interface CreateBookingArgs {
   time: string;
   stylistId: string | null;
   customerName: string;
-  customerPhone: string;
+  customerPhone: string | null;
   customerEmail: string | null;
   customerLang: 'ca' | 'es';
   /** Set for customer bookings; owner-created phone/walk-in bookings stay null. */
   customerId?: string | null;
+  salonClientId?: string | null;
+  source?: 'online' | 'phone' | 'walk_in' | 'admin';
+  selection?: ResolvedServiceSelection;
+  allowedStylistIds?: Set<string> | null;
+  intakeResponse?: string | null;
+  confirmationRequired?: boolean;
+  waitlistEntryId?: string | null;
+  holdToken?: string | null;
+  leadTimeMinutes?: number;
+}
+
+type AssignmentBooking = Pick<Booking, 'stylistId' | 'startsAt' | 'endsAt'>;
+
+export function orderCandidateIds(
+  strategy: Salon['assignmentStrategy'],
+  candidateIds: string[],
+  dayBookings: AssignmentBooking[],
+  lastAssignedStylistId?: string | null,
+): string[] {
+  if (strategy === 'least_busy') {
+    const occupiedMinutes = new Map<string, number>();
+    for (const booking of dayBookings) {
+      const duration = Math.max(
+        0,
+        Math.round((booking.endsAt.getTime() - booking.startsAt.getTime()) / 60_000),
+      );
+      occupiedMinutes.set(
+        booking.stylistId,
+        (occupiedMinutes.get(booking.stylistId) ?? 0) + duration,
+      );
+    }
+    return [...candidateIds].sort(
+      (a, b) => (occupiedMinutes.get(a) ?? 0) - (occupiedMinutes.get(b) ?? 0),
+    );
+  }
+  if (strategy === 'round_robin' && lastAssignedStylistId) {
+    const lastIndex = candidateIds.indexOf(lastAssignedStylistId);
+    if (lastIndex >= 0) {
+      return [...candidateIds.slice(lastIndex + 1), ...candidateIds.slice(0, lastIndex + 1)];
+    }
+  }
+  if (strategy === 'balanced') {
+    const counts = new Map<string, number>();
+    for (const booking of dayBookings) {
+      counts.set(booking.stylistId, (counts.get(booking.stylistId) ?? 0) + 1);
+    }
+    return [...candidateIds].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0));
+  }
+  return [...candidateIds];
 }
 
 /**
@@ -316,29 +434,55 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
   const db = getDb();
   const { salon, service, dateStr, time, stylistId } = args;
 
-  const slots = await getDayAvailability(salon, service, dateStr, stylistId ?? undefined);
+  const durationMinutes = args.selection?.durationMinutes ?? service.durationMinutes;
+
+  const slots = await getDayAvailability(salon, service, dateStr, stylistId ?? undefined, {
+    durationMinutes,
+    allowedStylistIds: args.allowedStylistIds,
+    holdToken: args.holdToken ?? undefined,
+    leadTimeMinutes: args.leadTimeMinutes,
+  });
   const slot = slots.find((s) => s.time === time);
   if (!slot) throw new SlotTakenError();
 
   const startMin = timeStringToMinutes(time);
   const startsAt = new Date(localToUtcIso(dateStr, startMin, salon.timezone));
-  const endsAt = new Date(
-    localToUtcIso(dateStr, startMin + service.durationMinutes, salon.timezone),
-  );
+  const endsAt = new Date(localToUtcIso(dateStr, startMin + durationMinutes, salon.timezone));
 
-  // "Any stylist": spread load by booking count that day, ascending.
+  // "Any stylist": apply the salon's explicit assignment strategy.
   let candidateIds = slot.stylistIds;
   if (!stylistId && candidateIds.length > 1) {
     const { dayBookings } = await loadDayContext(salon, dateStr);
-    const counts = new Map<string, number>();
-    for (const b of dayBookings) counts.set(b.stylistId, (counts.get(b.stylistId) ?? 0) + 1);
-    candidateIds = [...candidateIds].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0));
+    const lastAssigned =
+      salon.assignmentStrategy === 'round_robin'
+        ? await db.query.bookings.findFirst({
+            where: and(
+              eq(bookings.salonId, salon.id),
+              inArray(bookings.stylistId, candidateIds),
+              inArray(bookings.status, ['confirmed', 'completed']),
+            ),
+            orderBy: (table, { desc }) => [desc(table.createdAt)],
+          })
+        : null;
+    candidateIds = orderCandidateIds(
+      salon.assignmentStrategy,
+      candidateIds,
+      dayBookings,
+      lastAssigned?.stylistId,
+    );
   }
 
   let dailyLimitHit = false;
   const { from, to } = dayUtcRange(dateStr, salon.timezone);
   for (const candidateId of candidateIds) {
-    const candidate = await db.query.stylists.findFirst({ where: eq(stylists.id, candidateId) });
+    const candidate = await db.query.stylists.findFirst({
+      where: and(
+        eq(stylists.id, candidateId),
+        eq(stylists.salonId, salon.id),
+        eq(stylists.isActive, true),
+      ),
+    });
+    if (!candidate) continue;
     if (args.customerId && candidate?.maxCustomerBookingsPerDay != null) {
       const [aggregate] = await db
         .select({ total: count() })
@@ -347,7 +491,7 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
           and(
             eq(bookings.customerId, args.customerId),
             eq(bookings.stylistId, candidateId),
-            eq(bookings.status, 'confirmed'),
+            inArray(bookings.status, ['confirmed', 'completed']),
             gte(bookings.startsAt, from),
             lt(bookings.startsAt, to),
           ),
@@ -358,22 +502,75 @@ export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
       }
     }
     try {
-      const [created] = await db
-        .insert(bookings)
-        .values({
-          salonId: salon.id,
-          stylistId: candidateId,
-          serviceId: service.id,
-          customerName: args.customerName,
-          customerPhone: args.customerPhone,
-          customerEmail: args.customerEmail,
-          customerLang: args.customerLang,
-          customerId: args.customerId ?? null,
-          startsAt,
-          endsAt,
-          cancelToken: randomBytes(24).toString('base64url'),
-        })
-        .returning();
+      const created = await db.transaction(async (tx) => {
+        const now = new Date();
+        const confirmationDueAt = args.confirmationRequired
+          ? new Date(
+              Math.max(
+                now.getTime() + 15 * 60 * 1000,
+                Math.min(
+                  now.getTime() + salon.confirmationWindowHours * 60 * 60 * 1000,
+                  startsAt.getTime() - 60 * 60 * 1000,
+                ),
+              ),
+            )
+          : null;
+        const [row] = await tx
+          .insert(bookings)
+          .values({
+            salonId: salon.id,
+            stylistId: candidateId,
+            serviceId: service.id,
+            salonClientId: args.salonClientId ?? null,
+            customerName: args.customerName,
+            customerPhone: args.customerPhone,
+            customerEmail: args.customerEmail,
+            serviceNameSnapshot: service.name,
+            durationMinutesSnapshot: durationMinutes,
+            priceCentsSnapshot: args.selection?.priceCents ?? service.priceCents,
+            source: args.source ?? 'online',
+            intakeResponse: args.intakeResponse ?? null,
+            promotionId: args.selection?.promotion?.id ?? null,
+            waitlistEntryId: args.waitlistEntryId ?? null,
+            customerLang: args.customerLang,
+            customerId: args.customerId ?? null,
+            startsAt,
+            endsAt,
+            confirmationStatus: args.confirmationRequired ? 'pending' : 'not_required',
+            confirmationDueAt,
+            confirmedAt: args.confirmationRequired ? null : now,
+            cancelToken: randomBytes(24).toString('base64url'),
+          })
+          .returning();
+        if (!row) return undefined;
+        const items = args.selection?.items ?? [
+          {
+            serviceId: service.id,
+            serviceOptionId: null,
+            kind: 'base' as const,
+            name: service.name,
+            durationMinutes: service.durationMinutes,
+            priceCents: service.priceCents,
+            sortOrder: 0,
+          },
+        ];
+        await tx.insert(bookingItems).values(
+          items.map((item) => ({
+            bookingId: row.id,
+            serviceId: item.serviceId,
+            serviceOptionId: item.serviceOptionId,
+            kind: item.kind,
+            name: item.name,
+            durationMinutes: item.durationMinutes,
+            priceCents: item.priceCents,
+            sortOrder: item.sortOrder,
+          })),
+        );
+        if (args.holdToken) {
+          await tx.delete(slotHolds).where(eq(slotHolds.token, args.holdToken));
+        }
+        return row;
+      });
       if (created) return created;
     } catch (err) {
       if (isExclusionViolation(err)) continue;

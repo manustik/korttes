@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Phone, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Phone, UserRoundPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { ApiError, adminApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import type { AgendaBooking, Service, Stylist, TimeBlockDto } from '@/lib/types';
-import { addDays, cn, formatTime, todayDateString } from '@/lib/utils';
+import { addDays, cn, formatPrice, formatTime, todayDateString } from '@/lib/utils';
 
 const HOUR_PX = 56;
 // Breathing room above the first hour line and below the last so the
@@ -32,9 +32,11 @@ function AgendaPage() {
   const [view, setView] = useState<'day' | 'month'>('day');
   const [sheet, setSheet] = useState<AgendaBooking | null>(null);
   const [newSlot, setNewSlot] = useState<{ stylistId: string; time: string } | null>(null);
+  const [walkInOpen, setWalkInOpen] = useState(false);
   const [slotMenu, setSlotMenu] = useState<{ stylistId: string; time: string } | null>(null);
   const [blockSlot, setBlockSlot] = useState<{ stylistId: string; time: string } | null>(null);
   const [moving, setMoving] = useState<AgendaBooking | null>(null);
+  const [completing, setCompleting] = useState<AgendaBooking | null>(null);
   const qc = useQueryClient();
 
   const stylistsQuery = useQuery({
@@ -67,18 +69,41 @@ function AgendaPage() {
     },
     onError: () => toast.error(tx('Ha habido un error')),
   });
+  const completeMutation = useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      paymentState: 'unpaid' | 'partial' | 'paid';
+      paymentMethod: 'cash' | 'card' | 'transfer' | 'bizum' | 'other' | 'pack' | 'gift_card' | null;
+      amountPaidCents: number;
+      tipCents: number;
+      invoiceNumber: string | null;
+    }) =>
+      adminApi(`/bookings/${id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['bookings'] });
+      qc.invalidateQueries({ queryKey: ['stats'] });
+      qc.invalidateQueries({ queryKey: ['analytics'] });
+      qc.invalidateQueries({ queryKey: ['operations-products'] });
+      setCompleting(null);
+      toast.success(tx('Cita completada'));
+    },
+    onError: () => toast.error(tx('No se ha podido completar la cita')),
+  });
 
   const createMutation = useMutation({
-    mutationFn: (b: {
-      serviceId: string;
-      stylistId: string;
-      time: string;
-      customerName: string;
-      customerPhone: string;
-    }) => adminApi('/bookings', { method: 'POST', body: JSON.stringify({ ...b, date }) }),
+    mutationFn: (body: NewBookingInput) =>
+      adminApi('/bookings', { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['bookings', date] });
+      qc.invalidateQueries({ queryKey: ['bookings'] });
+      qc.invalidateQueries({ queryKey: ['crm-clients'] });
       setNewSlot(null);
+      setWalkInOpen(false);
       toast.success(tx('Cita creada'));
     },
     onError: (err) =>
@@ -149,9 +174,9 @@ function AgendaPage() {
 
   return (
     <main className="safe-top flex h-full flex-col overflow-hidden">
-      <header className="flex items-center justify-between px-5 py-4">
+      <header className="flex items-center justify-between gap-3 px-5 py-4">
         <h1 className="font-display text-3xl font-bold tracking-tight">{t('Agenda')}</h1>
-        <div className="flex rounded-full border border-hairline p-0.5 text-xs font-semibold">
+        <div className="ml-auto flex rounded-full border border-hairline p-0.5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setView('day')}
@@ -173,6 +198,14 @@ function AgendaPage() {
             {t('Mes')}
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() => setWalkInOpen(true)}
+          aria-label={t('Añadir cliente sin cita')}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lime text-ink shadow-sm"
+        >
+          <UserRoundPlus className="size-4.5" />
+        </button>
       </header>
 
       {view === 'month' ? (
@@ -279,6 +312,19 @@ function AgendaPage() {
             setMoving(sheet);
             setSheet(null);
           }}
+          onComplete={() => {
+            setCompleting(sheet);
+            setSheet(null);
+          }}
+        />
+      ) : null}
+
+      {completing ? (
+        <CompleteBookingSheet
+          booking={completing}
+          pending={completeMutation.isPending}
+          onClose={() => setCompleting(null)}
+          onComplete={(body) => completeMutation.mutate({ id: completing.id, ...body })}
         />
       ) : null}
 
@@ -286,9 +332,29 @@ function AgendaPage() {
         <NewBookingSheet
           stylists={stylists}
           slot={newSlot}
+          date={date}
           pending={createMutation.isPending}
           onClose={() => setNewSlot(null)}
-          onCreate={(data) => createMutation.mutate({ ...data, ...newSlot })}
+          onCreate={(data) =>
+            createMutation.mutate({
+              ...data,
+              mode: 'custom',
+              date,
+              time: newSlot.time,
+              stylistId: newSlot.stylistId,
+            })
+          }
+        />
+      ) : null}
+
+      {walkInOpen ? (
+        <NewBookingSheet
+          stylists={stylists}
+          slot={null}
+          date={todayDateString()}
+          pending={createMutation.isPending}
+          onClose={() => setWalkInOpen(false)}
+          onCreate={(data) => createMutation.mutate({ ...data, mode: 'next', source: 'walk_in' })}
         />
       ) : null}
     </main>
@@ -336,11 +402,11 @@ function DayGrid({
 
   const bodyH = totalH + GRID_PAD * 2;
 
-  // Map a vertical tap inside a column body to a 15-min slot time ("HH:MM").
+  // Map a vertical tap inside a column body to a 5-minute slot time ("HH:MM").
   function tapTime(clientY: number, bodyTop: number): string {
     const y = clientY - bodyTop - GRID_PAD;
-    let total = startHour * 60 + Math.round((y / HOUR_PX) * 4) * 15;
-    total = Math.max(startHour * 60, Math.min(endHour * 60 - 15, total));
+    let total = startHour * 60 + Math.round((y / HOUR_PX) * 12) * 5;
+    total = Math.max(startHour * 60, Math.min(endHour * 60 - 5, total));
     const hh = Math.floor(total / 60);
     const mm = total % 60;
     return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -554,12 +620,14 @@ function BookingSheet({
   onCancel,
   onNoShow,
   onMove,
+  onComplete,
 }: {
   booking: AgendaBooking;
   onClose: () => void;
   onCancel: () => void;
   onNoShow: (value: boolean) => void;
   onMove: () => void;
+  onComplete: () => void;
 }) {
   const { t } = useI18n();
   const future = new Date(booking.startsAt).getTime() > Date.now();
@@ -622,13 +690,22 @@ function BookingSheet({
               {t('Deshacer')}
             </button>
           ) : booking.status === 'confirmed' ? (
-            <button
-              type="button"
-              onClick={() => onNoShow(true)}
-              className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
-            >
-              {t('No se presentó')}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onComplete}
+                className="h-11 rounded-full bg-lime font-display text-[15px] font-bold text-ink"
+              >
+                {t('Completar cita')}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNoShow(true)}
+                className="h-11 rounded-full border border-hairline text-[15px] font-medium text-coral hover:bg-coral-soft"
+              >
+                {t('No se presentó')}
+              </button>
+            </>
           ) : null}
         </div>
       </div>
@@ -636,51 +713,280 @@ function BookingSheet({
   );
 }
 
+function CompleteBookingSheet({
+  booking,
+  pending,
+  onClose,
+  onComplete,
+}: {
+  booking: AgendaBooking;
+  pending: boolean;
+  onClose: () => void;
+  onComplete: (body: {
+    paymentState: 'unpaid' | 'partial' | 'paid';
+    paymentMethod: 'cash' | 'card' | 'transfer' | 'bizum' | 'other' | 'pack' | 'gift_card' | null;
+    amountPaidCents: number;
+    tipCents: number;
+    invoiceNumber: string | null;
+  }) => void;
+}) {
+  const { t } = useI18n();
+  const [paymentState, setPaymentState] = useState<'unpaid' | 'partial' | 'paid'>('paid');
+  const [paymentMethod, setPaymentMethod] = useState<
+    'cash' | 'card' | 'transfer' | 'bizum' | 'other' | 'pack' | 'gift_card'
+  >('cash');
+  const [amount, setAmount] = useState((booking.priceCents / 100).toFixed(2));
+  const [tip, setTip] = useState('0');
+  const [invoice, setInvoice] = useState('');
+
+  function changePaymentState(value: 'unpaid' | 'partial' | 'paid') {
+    setPaymentState(value);
+    if (value === 'unpaid') setAmount('0');
+    if (value === 'paid') setAmount((booking.priceCents / 100).toFixed(2));
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50">
+      <button
+        type="button"
+        aria-label={t('Cerrar')}
+        onClick={onClose}
+        className="absolute inset-0"
+      />
+      <section className="safe-bottom relative max-h-[calc(100svh-1rem)] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-paper p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">
+              {t('Finalizar servicio')}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold">{booking.customerName}</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              {booking.serviceName} · {formatPrice(booking.priceCents)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="mt-5 flex flex-col gap-3">
+          <Field label={t('Estado del cobro')}>
+            <select
+              value={paymentState}
+              onChange={(event) =>
+                changePaymentState(event.target.value as 'unpaid' | 'partial' | 'paid')
+              }
+              className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+            >
+              <option value="paid">{t('Cobrado')}</option>
+              <option value="partial">{t('Cobro parcial')}</option>
+              <option value="unpaid">{t('Pendiente de cobro')}</option>
+            </select>
+          </Field>
+          {paymentState !== 'unpaid' ? (
+            <Field label={t('Método de cobro')}>
+              <select
+                value={paymentMethod}
+                onChange={(event) => setPaymentMethod(event.target.value as typeof paymentMethod)}
+                className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+              >
+                <option value="cash">{t('Efectivo')}</option>
+                <option value="card">{t('Tarjeta')}</option>
+                <option value="transfer">{t('Transferencia')}</option>
+                <option value="bizum">Bizum</option>
+                <option value="pack">{t('Bono o pack')}</option>
+                <option value="gift_card">{t('Tarjeta regalo')}</option>
+                <option value="other">{t('Otro')}</option>
+              </select>
+            </Field>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Field
+              label={t('Importe cobrado (€)')}
+              type="number"
+              min="0"
+              step="0.01"
+              value={amount}
+              disabled={paymentState === 'unpaid'}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+            <Field
+              label={t('Propina (€)')}
+              type="number"
+              min="0"
+              step="0.01"
+              value={tip}
+              onChange={(event) => setTip(event.target.value)}
+            />
+          </div>
+          <Field
+            label={t('Número de factura o ticket')}
+            value={invoice}
+            onChange={(event) => setInvoice(event.target.value)}
+          />
+          <p className="rounded-card bg-surface p-3 text-xs leading-relaxed text-muted">
+            {t('Korttes registra el cobro, pero no procesa ni mueve el dinero del cliente.')}
+          </p>
+          <Button
+            size="lg"
+            disabled={pending || Number(amount) < 0 || Number(tip) < 0}
+            onClick={() =>
+              onComplete({
+                paymentState,
+                paymentMethod: paymentState === 'unpaid' ? null : paymentMethod,
+                amountPaidCents: Math.round(Number(amount || 0) * 100),
+                tipCents: Math.round(Number(tip || 0) * 100),
+                invoiceNumber: invoice.trim() || null,
+              })
+            }
+          >
+            {pending ? t('Guardando…') : t('Completar cita')}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface AgendaClientOption {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+}
+
+interface NewBookingInput {
+  serviceId: string;
+  optionIds?: string[];
+  stylistId?: string;
+  mode: 'custom' | 'now' | 'next';
+  date?: string;
+  time?: string;
+  salonClientId?: string;
+  customerName?: string;
+  customerPhone?: string | null;
+  customerEmail?: string | null;
+  source: 'phone' | 'walk_in' | 'admin';
+  intakeResponse?: string | null;
+}
+
 function NewBookingSheet({
   stylists,
   slot,
+  date,
   pending,
   onClose,
   onCreate,
 }: {
   stylists: Stylist[];
-  slot: { stylistId: string; time: string };
+  slot: { stylistId: string; time: string } | null;
+  date: string;
   pending: boolean;
   onClose: () => void;
-  onCreate: (data: { serviceId: string; customerName: string; customerPhone: string }) => void;
+  onCreate: (data: Omit<NewBookingInput, 'mode'>) => void;
 }) {
   const { t } = useI18n();
   const [serviceId, setServiceId] = useState('');
+  const [optionIds, setOptionIds] = useState<string[]>([]);
+  const [salonClientId, setSalonClientId] = useState('');
+  const [stylistId, setStylistId] = useState('');
+  const [source, setSource] = useState<'phone' | 'walk_in' | 'admin'>(slot ? 'phone' : 'walk_in');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [intakeResponse, setIntakeResponse] = useState('');
   const servicesQuery = useQuery({
     queryKey: ['services'],
     queryFn: () => adminApi<{ services: Service[] }>('/services'),
   });
-  const services = (servicesQuery.data?.services ?? []).filter((s) => s.isActive);
-  const stylistName = stylists.find((s) => s.id === slot.stylistId)?.name ?? '';
-  const valid = serviceId && name.trim().length >= 2 && phone.trim().length >= 6;
+  const clientsQuery = useQuery({
+    queryKey: ['crm-clients', 'agenda'],
+    queryFn: () => adminApi<{ clients: AgendaClientOption[] }>('/crm/clients?segment=all'),
+  });
+  const services = (servicesQuery.data?.services ?? []).filter(
+    (service) =>
+      service.isActive &&
+      (!slot || !service.stylistIds?.length || service.stylistIds.includes(slot.stylistId)),
+  );
+  const selectedService = services.find((service) => service.id === serviceId);
+  const variants =
+    selectedService?.options.filter((option) => option.kind === 'variant' && option.isActive) ?? [];
+  const extras =
+    selectedService?.options.filter((option) => option.kind === 'extra' && option.isActive) ?? [];
+  const selectedVariant = variants.find((option) => optionIds.includes(option.id));
+  const selectedExtras = extras.filter((option) => optionIds.includes(option.id));
+  const estimatedDuration =
+    (selectedVariant?.durationMinutes ?? selectedService?.durationMinutes ?? 0) +
+    selectedExtras.reduce((sum, option) => sum + option.durationMinutes, 0);
+  const estimatedPrice =
+    (selectedVariant?.priceCents ?? selectedService?.priceCents ?? 0) +
+    selectedExtras.reduce((sum, option) => sum + option.priceCents, 0);
+  const stylistName = slot
+    ? (stylists.find((stylist) => stylist.id === slot.stylistId)?.name ?? '')
+    : '';
+  const selectedClient = (clientsQuery.data?.clients ?? []).find(
+    (client) => client.id === salonClientId,
+  );
+  const valid = Boolean(
+    serviceId && (salonClientId || name.trim().length >= 2) && (slot || stylistId),
+  );
+
+  function selectService(id: string) {
+    setServiceId(id);
+    const service = services.find((item) => item.id === id);
+    const defaultVariant = service?.options.find(
+      (option) => option.kind === 'variant' && option.isActive && option.isDefault,
+    );
+    setOptionIds(defaultVariant ? [defaultVariant.id] : []);
+  }
+
+  function selectClient(id: string) {
+    setSalonClientId(id);
+    const client = (clientsQuery.data?.clients ?? []).find((item) => item.id === id);
+    if (client) {
+      setName(client.name);
+      setPhone(client.phone ?? '');
+      setEmail(client.email ?? '');
+    } else {
+      setName('');
+      setPhone('');
+      setEmail('');
+    }
+  }
+
+  function toggleExtra(id: string) {
+    setOptionIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <button
         type="button"
-        aria-label={t('Cierra')}
+        aria-label={t('Cerrar')}
         onClick={onClose}
         className="absolute inset-0 bg-ink/40"
       />
-      <div className="relative w-full max-w-md rounded-t-card bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+      <div className="relative max-h-[calc(100svh-1rem)] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <button
           type="button"
           onClick={onClose}
-          aria-label={t('Cierra')}
+          aria-label={t('Cerrar')}
           className="absolute right-4 top-4 text-muted hover:text-ink"
         >
           <X className="size-5" />
         </button>
-        <p className="font-display text-xl font-bold">{t('Nueva cita')}</p>
-        <p className="mt-0.5 text-sm tabular-nums text-muted">
-          {slot.time} · {stylistName}
+        <p className="font-display text-xl font-bold">
+          {slot ? t('Nueva cita') : t('Añadir cliente sin cita')}
+        </p>
+        <p className="mt-0.5 pr-8 text-sm tabular-nums text-muted">
+          {slot
+            ? `${date} · ${slot.time} · ${stylistName}`
+            : t('Se asignará el siguiente hueco disponible')}
         </p>
 
         <div className="mt-4 flex flex-col gap-3">
@@ -688,29 +994,158 @@ function NewBookingSheet({
             <select
               className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
               value={serviceId}
-              onChange={(e) => setServiceId(e.target.value)}
+              onChange={(event) => selectService(event.target.value)}
             >
               <option value="">{t('Selecciona…')}</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {s.durationMinutes} min
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name} · {service.durationMinutes} min
                 </option>
               ))}
             </select>
           </Field>
-          <Field label={t('Nombre')} value={name} onChange={(e) => setName(e.target.value)} />
+
+          {variants.length > 0 ? (
+            <OptionGroup label={t('Variante')}>
+              {variants.map((option) => (
+                <OptionChoice
+                  key={option.id}
+                  label={option.name}
+                  detail={`${option.durationMinutes} min · ${(option.priceCents / 100).toFixed(2)} €`}
+                  checked={optionIds.includes(option.id)}
+                  type="radio"
+                  onChange={() =>
+                    setOptionIds((current) => [
+                      option.id,
+                      ...current.filter((id) => extras.some((extra) => extra.id === id)),
+                    ])
+                  }
+                />
+              ))}
+            </OptionGroup>
+          ) : null}
+
+          {extras.length > 0 ? (
+            <OptionGroup label={t('Extras')}>
+              {extras.map((option) => (
+                <OptionChoice
+                  key={option.id}
+                  label={option.name}
+                  detail={`+${option.durationMinutes} min · +${(option.priceCents / 100).toFixed(2)} €`}
+                  checked={optionIds.includes(option.id)}
+                  type="checkbox"
+                  onChange={() => toggleExtra(option.id)}
+                />
+              ))}
+            </OptionGroup>
+          ) : null}
+
+          {!slot ? (
+            <Field label={t('Profesional')}>
+              <select
+                className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+                value={stylistId}
+                onChange={(event) => setStylistId(event.target.value)}
+              >
+                <option value="">{t('Selecciona…')}</option>
+                {stylists
+                  .filter((stylist) => stylist.isActive && stylist.allowWalkIns)
+                  .map((stylist) => (
+                    <option key={stylist.id} value={stylist.id}>
+                      {stylist.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          ) : null}
+
+          <Field label={t('Cliente existente')}>
+            <select
+              className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+              value={salonClientId}
+              onChange={(event) => selectClient(event.target.value)}
+            >
+              <option value="">{t('Crear cliente nuevo')}</option>
+              {(clientsQuery.data?.clients ?? []).map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name}
+                  {client.phone ? ` · ${client.phone}` : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label={t('Nombre')}
+            value={name}
+            disabled={Boolean(selectedClient)}
+            onChange={(event) => setName(event.target.value)}
+          />
           <Field
             label={t('Teléfono')}
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            disabled={Boolean(selectedClient)}
+            onChange={(event) => setPhone(event.target.value)}
           />
+          <Field
+            label={t('Correo electrónico')}
+            type="email"
+            value={email}
+            disabled={Boolean(selectedClient)}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+
+          {selectedService?.intakePrompt ? (
+            <Field label={selectedService.intakePrompt}>
+              <textarea
+                rows={3}
+                maxLength={1200}
+                value={intakeResponse}
+                onChange={(event) => setIntakeResponse(event.target.value)}
+                className="w-full rounded-chip border border-hairline bg-surface p-3 text-[15px] outline-none focus:border-ink"
+              />
+            </Field>
+          ) : null}
+
+          {slot ? (
+            <Field label={t('Origen')}>
+              <select
+                className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
+                value={source}
+                onChange={(event) => setSource(event.target.value as 'phone' | 'walk_in' | 'admin')}
+              >
+                <option value="phone">{t('Llamada')}</option>
+                <option value="walk_in">{t('Sin cita')}</option>
+                <option value="admin">{t('Añadida por el negocio')}</option>
+              </select>
+            </Field>
+          ) : null}
+
+          {selectedService ? (
+            <div className="flex items-center justify-between rounded-card bg-paper px-4 py-3 text-sm">
+              <span>{estimatedDuration} min</span>
+              <span className="font-display font-bold">{(estimatedPrice / 100).toFixed(2)} €</span>
+            </div>
+          ) : null}
           <Button
             size="lg"
             className="mt-1"
             disabled={!valid || pending}
             onClick={() =>
-              onCreate({ serviceId, customerName: name.trim(), customerPhone: phone.trim() })
+              onCreate({
+                serviceId,
+                optionIds,
+                ...(slot ? {} : { stylistId }),
+                ...(salonClientId
+                  ? { salonClientId }
+                  : {
+                      customerName: name.trim(),
+                      customerPhone: phone.trim() || null,
+                      customerEmail: email.trim() || null,
+                    }),
+                source,
+                intakeResponse: intakeResponse.trim() || null,
+              })
             }
           >
             {pending ? t('Creando…') : t('Crear la cita')}
@@ -718,6 +1153,37 @@ function NewBookingSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function OptionGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[13px] font-semibold tracking-wide text-ink">{label}</p>
+      <div className="flex flex-col gap-2">{children}</div>
+    </div>
+  );
+}
+
+function OptionChoice({
+  label,
+  detail,
+  checked,
+  type,
+  onChange,
+}: {
+  label: string;
+  detail: string;
+  checked: boolean;
+  type: 'radio' | 'checkbox';
+  onChange: () => void;
+}) {
+  return (
+    <label className="flex min-h-12 items-center gap-3 rounded-chip border border-hairline px-3 py-2">
+      <input type={type} checked={checked} onChange={onChange} className="accent-lime" />
+      <span className="min-w-0 flex-1 text-sm font-medium">{label}</span>
+      <span className="shrink-0 text-xs text-muted">{detail}</span>
+    </label>
   );
 }
 

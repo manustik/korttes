@@ -764,7 +764,12 @@ app.patch('/promotions/:id', zValidator('json', promotionFieldsSchema.partial())
   });
   if (!current) throw new HTTPException(404, { message: 'Promotion not found' });
   const body = c.req.valid('json');
-  const parsed = promotionSchema.safeParse({ ...current, ...body });
+  const parsed = promotionSchema.safeParse({
+    ...current,
+    startsAtTime: current.startsAtTime?.slice(0, 5) ?? null,
+    endsAtTime: current.endsAtTime?.slice(0, 5) ?? null,
+    ...body,
+  });
   if (!parsed.success) {
     throw new HTTPException(400, {
       message: parsed.error.issues[0]?.message ?? 'invalid_promotion',

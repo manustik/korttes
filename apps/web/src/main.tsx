@@ -14,6 +14,22 @@ window.addEventListener('beforeinstallprompt', (e) => {
   window.dispatchEvent(new Event('korttes:installable'));
 });
 
+// The generated registration script checks on every page load. Recheck while
+// the app stays open as well, so an installed PWA adopts deployments promptly.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.ready.then((registration) => {
+      const update = () => void registration.update().catch(() => undefined);
+      update();
+      window.setInterval(update, 15 * 60 * 1000);
+      window.addEventListener('online', update);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') update();
+      });
+    });
+  });
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 30_000 },

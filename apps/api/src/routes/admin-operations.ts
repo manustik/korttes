@@ -18,6 +18,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { pgErrorCode } from '../lib/booking.js';
 import {
   requireActiveSubscription,
   requireAuth,
@@ -407,47 +408,54 @@ app.post(
       throw new HTTPException(409, { message: 'sale_already_finalized' });
     const items = await db.query.saleItems.findMany({ where: eq(saleItems.saleId, sale.id) });
     const productItems = items.filter((item) => item.productId);
-    const result = await db.transaction(async (tx) => {
-      for (const item of productItems) {
-        const [product] = await tx
-          .update(products)
+    const result = await db
+      .transaction(async (tx) => {
+        for (const item of productItems) {
+          const [product] = await tx
+            .update(products)
+            .set({
+              stockQuantity: sql`${products.stockQuantity} - ${item.quantity}`,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(products.id, item.productId as string),
+                eq(products.salonId, salonId),
+                gte(products.stockQuantity, item.quantity),
+              ),
+            )
+            .returning({ id: products.id });
+          if (!product) {
+            throw new HTTPException(409, { message: 'insufficient_stock' });
+          }
+          await tx.insert(inventoryMovements).values({
+            salonId,
+            productId: product.id,
+            kind: 'sale',
+            quantityDelta: -item.quantity,
+            note: `Venta ${sale.saleNumber}`,
+          });
+        }
+        const [updated] = await tx
+          .update(sales)
           .set({
-            stockQuantity: sql`${products.stockQuantity} - ${item.quantity}`,
+            status: body.status,
+            paymentMethod: body.paymentMethod,
+            invoiceNumber: body.invoiceNumber ?? null,
+            paidAt: new Date(),
             updatedAt: new Date(),
           })
-          .where(
-            and(
-              eq(products.id, item.productId as string),
-              eq(products.salonId, salonId),
-              gte(products.stockQuantity, item.quantity),
-            ),
-          )
-          .returning({ id: products.id });
-        if (!product) {
-          throw new HTTPException(409, { message: 'insufficient_stock' });
+          .where(and(eq(sales.id, sale.id), eq(sales.status, 'draft')))
+          .returning();
+        if (!updated) throw new HTTPException(409, { message: 'sale_already_finalized' });
+        return updated;
+      })
+      .catch((error: unknown) => {
+        if (pgErrorCode(error) === '23505') {
+          throw new HTTPException(409, { message: 'invoice_number_taken' });
         }
-        await tx.insert(inventoryMovements).values({
-          salonId,
-          productId: product.id,
-          kind: 'sale',
-          quantityDelta: -item.quantity,
-          note: `Venta ${sale.saleNumber}`,
-        });
-      }
-      const [updated] = await tx
-        .update(sales)
-        .set({
-          status: body.status,
-          paymentMethod: body.paymentMethod,
-          invoiceNumber: body.invoiceNumber ?? null,
-          paidAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(and(eq(sales.id, sale.id), eq(sales.status, 'draft')))
-        .returning();
-      if (!updated) throw new HTTPException(409, { message: 'sale_already_finalized' });
-      return updated;
-    });
+        throw error;
+      });
     return c.json({ sale: result });
   },
 );

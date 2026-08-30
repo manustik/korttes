@@ -17,6 +17,18 @@ window.addEventListener('beforeinstallprompt', (e) => {
 // The generated registration script checks on every page load. Recheck while
 // the app stays open as well, so an installed PWA adopts deployments promptly.
 if ('serviceWorker' in navigator) {
+  // Existing installations reload once when a newly deployed worker takes
+  // control. First-time visitors are not reloaded after the initial install.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloadingForUpdate = false;
+  if (hadController) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    });
+  }
+
   window.addEventListener('load', () => {
     void navigator.serviceWorker.ready.then((registration) => {
       const update = () => void registration.update().catch(() => undefined);

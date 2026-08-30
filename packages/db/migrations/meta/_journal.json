@@ -274,6 +274,13 @@
       "when": 1788100386770,
       "tag": "0038_abnormal_bloodaxe",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1788101223665,
+      "tag": "0039_unusual_whiplash",
+      "breakpoints": true
     }
   ]
 }

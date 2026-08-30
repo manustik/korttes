@@ -34,6 +34,8 @@ function monthStart(): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
 const num = (v: unknown): number => Number(v ?? 0);
+const revenueStatuses = ['paid', 'partially_refunded', 'refunded'] as const;
+const netPaymentAmount = sql<number>`greatest(${payments.amountCents} - ${payments.refundedAmountCents}, 0)`;
 
 app.get('/me', (c) => c.json({ isSuperadmin: true, email: c.get('authEmail') }));
 
@@ -57,9 +59,9 @@ app.get('/overview', async (c) => {
       .from(bookings)
       .where(gte(bookings.createdAt, since30)),
     db
-      .select({ paid: sum(payments.amountCents) })
+      .select({ paid: sum(netPaymentAmount) })
       .from(payments)
-      .where(and(eq(payments.status, 'paid'), gte(payments.createdAt, since30))),
+      .where(and(inArray(payments.status, revenueStatuses), gte(payments.createdAt, since30))),
     db
       .select({
         sentLast30d: sql<number>`count(*) filter (where ${and(
@@ -185,10 +187,12 @@ app.get('/salons/:id', async (c) => {
         id: payments.id,
         order: payments.order,
         amountCents: payments.amountCents,
+        refundedAmountCents: payments.refundedAmountCents,
         status: payments.status,
         kind: payments.kind,
         createdAt: payments.createdAt,
         paidAt: payments.paidAt,
+        refundedAt: payments.refundedAt,
       })
       .from(payments)
       .where(eq(payments.salonId, id))
@@ -234,9 +238,9 @@ app.get(
         .where(gte(salons.createdAt, from))
         .groupBy(day(salons.createdAt)),
       db
-        .select({ d: day(payments.paidAt), v: sum(payments.amountCents) })
+        .select({ d: day(payments.paidAt), v: sum(netPaymentAmount) })
         .from(payments)
-        .where(and(eq(payments.status, 'paid'), gte(payments.paidAt, from)))
+        .where(and(inArray(payments.status, revenueStatuses), gte(payments.paidAt, from)))
         .groupBy(day(payments.paidAt)),
     ]);
 
@@ -287,11 +291,13 @@ app.get(
           salonName: salons.name,
           order: payments.order,
           amountCents: payments.amountCents,
+          refundedAmountCents: payments.refundedAmountCents,
           currency: payments.currency,
           status: payments.status,
           kind: payments.kind,
           createdAt: payments.createdAt,
           paidAt: payments.paidAt,
+          refundedAt: payments.refundedAt,
         })
         .from(payments)
         .innerJoin(salons, eq(payments.salonId, salons.id))

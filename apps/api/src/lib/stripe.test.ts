@@ -3,6 +3,7 @@ import {
   checkoutCustomerOptions,
   checkoutDiscountOptions,
   checkoutPaymentMethodOptions,
+  refundPaymentState,
 } from './stripe.js';
 
 describe('checkoutCustomerOptions', () => {
@@ -39,6 +40,26 @@ describe('checkoutPaymentMethodOptions', () => {
   it('always collects a card even when a coupon makes the first invoice free', () => {
     expect(checkoutPaymentMethodOptions()).toEqual({
       payment_method_collection: 'always',
+    });
+  });
+});
+
+describe('refundPaymentState', () => {
+  it('tracks a full refund without negative net revenue', () => {
+    expect(refundPaymentState(1699, 1699)).toEqual({
+      refundedAmountCents: 1699,
+      status: 'refunded',
+    });
+  });
+
+  it('tracks partial refunds and clamps invalid provider amounts', () => {
+    expect(refundPaymentState(1699, 500)).toEqual({
+      refundedAmountCents: 500,
+      status: 'partially_refunded',
+    });
+    expect(refundPaymentState(1699, 9999)).toEqual({
+      refundedAmountCents: 1699,
+      status: 'refunded',
     });
   });
 });

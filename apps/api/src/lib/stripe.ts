@@ -1,6 +1,6 @@
 import { type DiscountCode, getDb, payments, type Salon, salons, stripeEvents } from '@korttes/db';
 import { env } from '@korttes/shared/env';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import Stripe from 'stripe';
 import { incrementRedemption } from './discounts.js';
 import { creditReferral } from './referrals.js';
@@ -215,6 +215,19 @@ function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
   return idOf(invoice.parent?.subscription_details?.subscription ?? null);
 }
 
+export function refundPaymentState(amountCents: number, refundedAmountCents: number) {
+  const refunded = Math.max(0, Math.min(amountCents, refundedAmountCents));
+  return {
+    refundedAmountCents: refunded,
+    status:
+      refunded >= amountCents
+        ? ('refunded' as const)
+        : refunded > 0
+          ? ('partially_refunded' as const)
+          : ('paid' as const),
+  };
+}
+
 async function salonForInvoice(invoice: Stripe.Invoice): Promise<Salon | null> {
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!subscriptionId) return null;
@@ -301,7 +314,11 @@ async function processStripeEvent(stripe: Stripe, event: Stripe.Event): Promise<
         })
         .onConflictDoUpdate({
           target: payments.order,
-          set: { status: 'paid', amountCents: invoice.amount_paid, paidAt: new Date() },
+          set: {
+            status: sql`case when ${payments.status} in ('refunded', 'partially_refunded') then ${payments.status} else 'paid'::payment_status end`,
+            amountCents: invoice.amount_paid,
+            paidAt: new Date(),
+          },
         });
       const subscriptionId = invoiceSubscriptionId(invoice);
       if (subscriptionId)
@@ -333,6 +350,48 @@ async function processStripeEvent(stripe: Stripe, event: Stripe.Event): Promise<
         .update(salons)
         .set({ subscriptionStatus: 'past_due', stripeSubscriptionStatus: 'past_due' })
         .where(eq(salons.id, salon.id));
+      return;
+    }
+    case 'charge.refunded': {
+      const charge = event.data.object;
+      const paymentIntentId = idOf(charge.payment_intent);
+      if (!paymentIntentId) return;
+      const invoicePayments = await stripe.invoicePayments.list({
+        payment: { type: 'payment_intent', payment_intent: paymentIntentId },
+        limit: 1,
+      });
+      const invoiceId = idOf(invoicePayments.data[0]?.invoice ?? null);
+      if (!invoiceId) return;
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      const salon = await salonForInvoice(invoice);
+      if (!salon) return;
+      const refund = refundPaymentState(invoice.amount_paid, charge.amount_refunded);
+      await getDb()
+        .insert(payments)
+        .values({
+          salonId: salon.id,
+          order: invoice.id,
+          provider: 'stripe',
+          amountCents: invoice.amount_paid,
+          refundedAmountCents: refund.refundedAmountCents,
+          currency: invoice.currency.toUpperCase(),
+          status: refund.status,
+          kind: invoice.billing_reason === 'subscription_create' ? 'initial' : 'recurring',
+          responseCode: event.type,
+          paidAt: invoice.status_transitions.paid_at
+            ? new Date(invoice.status_transitions.paid_at * 1000)
+            : null,
+          refundedAt: new Date(event.created * 1000),
+        })
+        .onConflictDoUpdate({
+          target: payments.order,
+          set: {
+            status: refund.status,
+            refundedAmountCents: refund.refundedAmountCents,
+            responseCode: event.type,
+            refundedAt: new Date(event.created * 1000),
+          },
+        });
       return;
     }
     default:

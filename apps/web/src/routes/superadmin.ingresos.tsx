@@ -11,11 +11,13 @@ interface PaymentRow {
   salonName: string;
   order: string;
   amountCents: number;
+  refundedAmountCents: number;
   currency: string;
   status: string;
   kind: string;
   createdAt: string;
   paidAt: string | null;
+  refundedAt: string | null;
 }
 interface PaymentList {
   total: number;
@@ -39,6 +41,13 @@ function IngresosPage() {
   const data = query.data;
   const fmt = (s: string) =>
     new Date(s).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const statusLabel: Record<string, string> = {
+    pending: 'Pendiente',
+    paid: 'Pagado',
+    failed: 'Fallido',
+    partially_refunded: 'Reembolso parcial',
+    refunded: 'Reembolsado',
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -63,8 +72,13 @@ function IngresosPage() {
                   <Td className="text-muted">{fmt(p.createdAt)}</Td>
                   <Td>{p.salonName}</Td>
                   <Td>{p.kind === 'initial' ? 'Alta' : 'Recurrente'}</Td>
-                  <Td className="text-right tabular-nums">{eur(p.amountCents)}</Td>
-                  <Td>{p.status}</Td>
+                  <Td className="text-right tabular-nums">
+                    {eur(Math.max(0, p.amountCents - p.refundedAmountCents))}
+                    {p.refundedAmountCents > 0 ? (
+                      <span className="block text-xs text-muted">de {eur(p.amountCents)}</span>
+                    ) : null}
+                  </Td>
+                  <Td>{statusLabel[p.status] ?? p.status}</Td>
                 </tr>
               ))}
               {data.payments.length === 0 ? (

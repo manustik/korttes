@@ -165,9 +165,11 @@ app.get('/payments', async (c) => {
     .select({
       id: payments.id,
       amountCents: payments.amountCents,
+      refundedAmountCents: payments.refundedAmountCents,
       status: payments.status,
       kind: payments.kind,
       createdAt: payments.createdAt,
+      refundedAt: payments.refundedAt,
     })
     .from(payments)
     .where(eq(payments.salonId, c.get('salon').id))

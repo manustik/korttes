@@ -84,7 +84,13 @@ export const subscriptionStatus = pgEnum('subscription_status', [
   'past_due',
   'canceled',
 ]);
-export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'failed']);
+export const paymentStatus = pgEnum('payment_status', [
+  'pending',
+  'paid',
+  'failed',
+  'partially_refunded',
+  'refunded',
+]);
 export const paymentKind = pgEnum('payment_kind', ['initial', 'recurring']);
 export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
 
@@ -417,6 +423,7 @@ export const payments = pgTable(
     order: text('order').notNull().unique(),
     provider: text('provider').notNull().default('stripe'),
     amountCents: integer('amount_cents').notNull(),
+    refundedAmountCents: integer('refunded_amount_cents').notNull().default(0),
     currency: text('currency').notNull().default('EUR'),
     status: paymentStatus('status').notNull().default('pending'),
     kind: paymentKind('kind').notNull(),
@@ -424,6 +431,7 @@ export const payments = pgTable(
     responseCode: text('response_code'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
+    refundedAt: timestamp('refunded_at', { withTimezone: true }),
   },
   (t) => [index('payments_salon_idx').on(t.salonId)],
 );

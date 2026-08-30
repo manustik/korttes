@@ -282,7 +282,13 @@ function BookingWizardPage() {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="font-display text-5xl font-bold">404</p>
-        <p className="text-muted">{tx('No hemos encontrado esta reserva')}</p>
+        <p className="text-muted">{t('No hemos encontrado esta página')}</p>
+        <Link
+          to="/"
+          className="mt-3 rounded-full bg-lime px-6 py-3 font-display text-sm font-bold text-ink"
+        >
+          {t('Volver a Korttes')}
+        </Link>
       </main>
     );
   }

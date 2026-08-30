@@ -675,6 +675,8 @@ const CA: Record<string, string> = {
   'Esta cita ya ha pasado': 'Aquesta cita ja ha passat',
   'Cita cancelada': 'Cita cancel·lada',
   'No hemos encontrado esta reserva': 'No hem trobat aquesta reserva',
+  'No hemos encontrado esta página': 'No hem trobat aquesta pàgina',
+  'Volver a Korttes': 'Tornar a Korttes',
   'Reserva otra hora': 'Reserva una altra hora',
   o: 'o',
   'Activa tu cuenta': 'Activa el teu compte',

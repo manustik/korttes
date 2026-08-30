@@ -536,7 +536,7 @@ export const serviceComboItems = pgTable(
       .references(() => services.id, { onDelete: 'cascade' }),
     componentServiceId: uuid('component_service_id')
       .notNull()
-      .references(() => services.id, { onDelete: 'restrict' }),
+      .references(() => services.id, { onDelete: 'cascade' }),
     sortOrder: integer('sort_order').notNull().default(0),
   },
   (t) => [

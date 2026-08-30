@@ -260,6 +260,13 @@
       "when": 1788091688709,
       "tag": "0036_wet_sugar_man",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1788099986203,
+      "tag": "0037_unique_the_anarchist",
+      "breakpoints": true
     }
   ]
 }

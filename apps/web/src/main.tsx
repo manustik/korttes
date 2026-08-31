@@ -10,7 +10,7 @@ import './styles/app.css';
 // `beforeinstallprompt` once on load, potentially before React mounts.
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
-  (window as typeof window & { __korttesInstallEvent?: Event }).__korttesInstallEvent = e;
+  (window as unknown as { __korttesInstallEvent?: Event }).__korttesInstallEvent = e;
   window.dispatchEvent(new Event('korttes:installable'));
 });
 

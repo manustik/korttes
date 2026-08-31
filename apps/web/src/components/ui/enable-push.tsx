@@ -1,6 +1,7 @@
-import { Bell, BellRing } from 'lucide-react';
+import { Bell, BellRing, ChevronRight, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { openInstallGuide } from '@/components/install-prompt';
 import { useI18n } from '@/lib/i18n';
 import { enablePush, isIosNeedsInstall, type PushState, pushState } from '@/lib/push';
 import { cn } from '@/lib/utils';
@@ -26,17 +27,34 @@ export function EnablePush({
     // iOS only delivers push once the PWA is installed on the home screen.
     if (isIosNeedsInstall()) {
       return (
-        <div
+        <button
+          type="button"
+          onClick={openInstallGuide}
           className={cn(
-            'flex items-center gap-3 rounded-card border border-hairline bg-surface px-4 py-3',
+            'w-full rounded-card border border-hairline bg-surface px-4 py-4 text-left transition-colors hover:bg-paper-soft',
             className,
           )}
         >
-          <Bell className="size-5 shrink-0 text-muted" />
-          <p className="text-sm text-muted">
-            {t('Añade korttes a tu pantalla de inicio para recibir avisos')}
-          </p>
-        </div>
+          <span className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/25 text-ink">
+              <Download className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-ink">
+                {t('Instalar Korttes en tu iPhone')}
+              </span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                {t(
+                  'Para recibir avisos en iPhone, primero instala Korttes. Te guiamos paso a paso.',
+                )}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted" />
+          </span>
+          <span className="mt-3 flex min-h-9 items-center justify-center rounded-pill bg-ink px-4 font-display text-sm font-bold text-paper">
+            {t('Ver los pasos')}
+          </span>
+        </button>
       );
     }
     return null;

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
+import { openInstallGuide } from '@/components/install-prompt';
 import { CompleteProductTour } from '@/components/marketing/complete-product-tour';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { SeoMeta } from '@/components/ui/seo-meta';
@@ -463,6 +464,13 @@ function MarketingLanding() {
               <Link to="/cliente" className="hover:underline">
                 {t('Clientes')}
               </Link>
+              <button
+                type="button"
+                onClick={openInstallGuide}
+                className="text-left hover:underline"
+              >
+                {t('Instalar la app')}
+              </button>
             </nav>
           </div>
           <div>

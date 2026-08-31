@@ -837,8 +837,53 @@ const CA: Record<string, string> = {
   'Reserva más rápido desde tu pantalla de inicio':
     'Reserva més ràpid des de la teva pantalla d’inici',
   Instalar: 'Instal·la',
+  'Ver los pasos': 'Veure els passos',
+  'Te enseñamos dónde pulsar, paso a paso': 'T’ensenyem on has de prémer, pas a pas',
   'Ahora no': 'Ara no',
   'Instálala en tu iPhone': 'Instal·la-la al teu iPhone',
+  'Instalar Korttes en tu iPhone': 'Instal·lar Korttes al teu iPhone',
+  'Para recibir avisos en iPhone, primero instala Korttes. Te guiamos paso a paso.':
+    'Per rebre avisos a l’iPhone, primer instal·la Korttes. Et guiem pas a pas.',
+  'Guía de instalación': 'Guia d’instal·lació',
+  'Instalar Korttes': 'Instal·lar Korttes',
+  'Instalar la app': 'Instal·lar l’app',
+  'Cuatro toques y listo': 'Quatre tocs i llest',
+  'Cinco pasos y listo': 'Cinc passos i llest',
+  'Tu app, a un toque': 'La teva app, a un toc',
+  'Hazlo una sola vez. No necesitas buscarla en App Store.':
+    'Fes-ho una sola vegada. No cal que la busquis a l’App Store.',
+  'No ocupa casi espacio y podrás abrirla como cualquier otra app.':
+    'Gairebé no ocupa espai i podràs obrir-la com qualsevol altra app.',
+  'Abre esta página en Safari': 'Obre aquesta pàgina a Safari',
+  'Abre el menú (••• o Compartir) y elige «Abrir en Safari».':
+    'Obre el menú (••• o Compartir) i tria «Obre a Safari».',
+  'Pulsa el botón Compartir': 'Prem el botó Compartir',
+  'Es el cuadrado con una flecha hacia arriba. Suele estar en la barra inferior de Safari.':
+    'És el quadrat amb una fletxa cap amunt. Normalment és a la barra inferior de Safari.',
+  'Busca «Añadir a pantalla de inicio»': 'Busca «Afegeix a la pantalla d’inici»',
+  'Desliza el menú hacia arriba si no aparece a primera vista.':
+    'Fes lliscar el menú cap amunt si no apareix a primera vista.',
+  'Confirma con «Añadir»': 'Confirma amb «Afegeix»',
+  'Está arriba a la derecha. No necesitas cambiar el nombre.':
+    'És a dalt a la dreta. No cal que canviïs el nom.',
+  'Abre Korttes desde su nuevo icono': 'Obre Korttes des de la seva icona nova',
+  'Busca el icono negro con la k verde. Entra y vuelve a Ajustes para activar las notificaciones.':
+    'Busca la icona negra amb la k verda. Entra-hi i torna a Configuració per activar les notificacions.',
+  'Pulsa «Instalar ahora»': 'Prem «Instal·la ara»',
+  'Abre el menú del navegador': 'Obre el menú del navegador',
+  'Se abrirá la confirmación de tu navegador.': 'S’obrirà la confirmació del navegador.',
+  'Pulsa ⋮ y busca «Instalar aplicación» o «Añadir a pantalla de inicio».':
+    'Prem ⋮ i busca «Instal·la l’aplicació» o «Afegeix a la pantalla d’inici».',
+  'Confirma la instalación': 'Confirma la instal·lació',
+  'Pulsa «Instalar» cuando te lo pregunte el navegador.':
+    'Prem «Instal·la» quan t’ho pregunti el navegador.',
+  'Busca el icono de Korttes': 'Busca la icona de Korttes',
+  'Aparecerá junto al resto de tus aplicaciones.':
+    'Apareixerà al costat de la resta de les teves aplicacions.',
+  'Ya sé cómo hacerlo': 'Ja sé com fer-ho',
+  'Instalar ahora': 'Instal·la ara',
+  'Al terminar, abre Korttes desde el icono nuevo, no desde Safari.':
+    'Quan acabis, obre Korttes des de la icona nova, no des de Safari.',
   Pulsa: 'Prem',
   'y elige «Añadir a pantalla de inicio»': 'i tria «Afegeix a la pantalla d’inici»',
   'Abre korttes en Safari para instalarla': 'Obre korttes a Safari per instal·lar-la',

@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { OPEN_INSTALL_GUIDE_EVENT } from '@/lib/install';
 
 /**
  * Smart PWA installation prompt and reusable installation guide.
@@ -11,7 +12,6 @@ import { useI18n } from '@/lib/i18n';
 type Mode = 'chromium' | 'ios' | 'ios-inapp' | null;
 
 const DISMISS_KEY = 'korttes.install-dismissed';
-const OPEN_GUIDE_EVENT = 'korttes:open-install-guide';
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 
 interface BeforeInstallPromptEvent extends Event {
@@ -23,10 +23,6 @@ declare global {
   interface Window {
     __korttesInstallEvent?: BeforeInstallPromptEvent;
   }
-}
-
-export function openInstallGuide(): void {
-  window.dispatchEvent(new Event(OPEN_GUIDE_EVENT));
 }
 
 function isStandalone(): boolean {
@@ -104,7 +100,7 @@ export function InstallPrompt() {
       setGuideOpen(true);
       setShown(true);
     };
-    window.addEventListener(OPEN_GUIDE_EVENT, onManualOpen);
+    window.addEventListener(OPEN_INSTALL_GUIDE_EVENT, onManualOpen);
 
     if (!isStandalone() && !isSnoozed()) {
       const ios = detectIOS();
@@ -131,7 +127,7 @@ export function InstallPrompt() {
 
         return () => {
           window.clearTimeout(timer);
-          window.removeEventListener(OPEN_GUIDE_EVENT, onManualOpen);
+          window.removeEventListener(OPEN_INSTALL_GUIDE_EVENT, onManualOpen);
           window.removeEventListener('beforeinstallprompt', onInstallable as EventListener);
           window.removeEventListener('korttes:installable', onCapturedInstallable);
           window.removeEventListener('appinstalled', onInstalled);
@@ -141,7 +137,7 @@ export function InstallPrompt() {
 
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(OPEN_GUIDE_EVENT, onManualOpen);
+      window.removeEventListener(OPEN_INSTALL_GUIDE_EVENT, onManualOpen);
     };
   }, []);
 

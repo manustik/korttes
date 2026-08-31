@@ -15,11 +15,11 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
-import { openInstallGuide } from '@/components/install-prompt';
 import { CompleteProductTour } from '@/components/marketing/complete-product-tour';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { SeoMeta } from '@/components/ui/seo-meta';
 import { useI18n } from '@/lib/i18n';
+import { openInstallGuide } from '@/lib/install';
 import { useScreenTheme } from '@/lib/use-screen-theme';
 
 export const Route = createFileRoute('/')({

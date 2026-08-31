@@ -1,8 +1,8 @@
 import { Bell, BellRing, ChevronRight, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { openInstallGuide } from '@/components/install-prompt';
 import { useI18n } from '@/lib/i18n';
+import { openInstallGuide } from '@/lib/install';
 import { enablePush, isIosNeedsInstall, type PushState, pushState } from '@/lib/push';
 import { cn } from '@/lib/utils';
 

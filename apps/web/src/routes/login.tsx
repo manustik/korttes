@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { AuthDivider } from '@/components/ui/auth-divider';
@@ -16,6 +16,22 @@ export const Route = createFileRoute('/login')({
       ? { next: search.next }
       : {}),
   }),
+  beforeLoad: async ({ search }) => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+
+    if (search.next) throw redirect({ to: search.next });
+
+    let destination: Awaited<ReturnType<typeof destinationAfterAuth>>;
+    try {
+      destination = await destinationAfterAuth();
+    } catch {
+      // If role resolution is temporarily unavailable, keep the login screen
+      // accessible instead of replacing it with a router error boundary.
+      return;
+    }
+    throw redirect({ to: destination });
+  },
   component: LoginPage,
 });
 

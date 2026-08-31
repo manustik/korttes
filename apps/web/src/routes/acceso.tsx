@@ -1,11 +1,32 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { SeoMeta } from '@/components/ui/seo-meta';
+import { destinationAfterAuth } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import { useScreenTheme } from '@/lib/use-screen-theme';
 
-export const Route = createFileRoute('/acceso')({ component: AccessChooser });
+export const Route = createFileRoute('/acceso')({
+  beforeLoad: async () => {
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (!standalone) return;
+
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+
+    let destination: Awaited<ReturnType<typeof destinationAfterAuth>>;
+    try {
+      destination = await destinationAfterAuth();
+    } catch {
+      return;
+    }
+    throw redirect({ to: destination });
+  },
+  component: AccessChooser,
+});
 
 function AccessChooser() {
   const { t } = useI18n();
@@ -43,13 +64,13 @@ function AccessChooser() {
         className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
         <Link
-          to="/login"
+          to="/panel"
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold text-on-lime"
         >
           {t('Gestionar mi negocio')}
         </Link>
         <Link
-          to="/cliente"
+          to="/mis-reservas"
           className="flex h-[52px] items-center justify-center rounded-full border border-white/25 font-display text-base font-bold text-surface"
         >
           {t('Clientes')}

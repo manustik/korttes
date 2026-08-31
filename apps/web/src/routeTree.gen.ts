@@ -22,6 +22,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as ClienteRouteImport } from './routes/cliente'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as AccesoRouteImport } from './routes/acceso'
 import { Route as SlugRouteImport } from './routes/$slug'
@@ -119,6 +120,11 @@ const CuentaRoute = CuentaRouteImport.update({
 const ClienteRoute = ClienteRouteImport.update({
   id: '/cliente',
   path: '/cliente',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActivateRoute = ActivateRouteImport.update({
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/acceso': typeof AccesoRoute
   '/activate': typeof ActivateRoute
+  '/app': typeof AppRoute
   '/cliente': typeof ClienteRoute
   '/cuenta': typeof CuentaRoute
   '/legal': typeof LegalRouteWithChildren
@@ -342,6 +349,7 @@ export interface FileRoutesByTo {
   '/$slug': typeof SlugRoute
   '/acceso': typeof AccesoRoute
   '/activate': typeof ActivateRoute
+  '/app': typeof AppRoute
   '/cliente': typeof ClienteRoute
   '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
@@ -387,6 +395,7 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/acceso': typeof AccesoRoute
   '/activate': typeof ActivateRoute
+  '/app': typeof AppRoute
   '/cliente': typeof ClienteRoute
   '/cuenta': typeof CuentaRoute
   '/legal': typeof LegalRouteWithChildren
@@ -437,6 +446,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/acceso'
     | '/activate'
+    | '/app'
     | '/cliente'
     | '/cuenta'
     | '/legal'
@@ -485,6 +495,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/acceso'
     | '/activate'
+    | '/app'
     | '/cliente'
     | '/cuenta'
     | '/login'
@@ -529,6 +540,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/acceso'
     | '/activate'
+    | '/app'
     | '/cliente'
     | '/cuenta'
     | '/legal'
@@ -578,6 +590,7 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   AccesoRoute: typeof AccesoRoute
   ActivateRoute: typeof ActivateRoute
+  AppRoute: typeof AppRoute
   ClienteRoute: typeof ClienteRoute
   CuentaRoute: typeof CuentaRoute
   LegalRoute: typeof LegalRouteWithChildren
@@ -686,6 +699,13 @@ declare module '@tanstack/react-router' {
       path: '/cliente'
       fullPath: '/cliente'
       preLoaderRoute: typeof ClienteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/activate': {
@@ -1017,6 +1037,7 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   AccesoRoute: AccesoRoute,
   ActivateRoute: ActivateRoute,
+  AppRoute: AppRoute,
   ClienteRoute: ClienteRoute,
   CuentaRoute: CuentaRoute,
   LegalRoute: LegalRouteWithChildren,

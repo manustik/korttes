@@ -21,7 +21,7 @@ export default defineConfig({
         description: 'Reserva tu cita en la peluquería en 30 segundos, sin llamadas ni esperas.',
         lang: 'es',
         dir: 'ltr',
-        start_url: '/acceso',
+        start_url: '/app',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',

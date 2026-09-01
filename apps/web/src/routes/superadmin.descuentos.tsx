@@ -144,6 +144,10 @@ function DescuentosPage() {
             Crear código
           </Button>
         </form>
+        <p className="mt-3 text-xs text-muted">
+          Cada código se puede canjear una sola vez por cuenta. “Máx. usos” limita los canjes
+          globales; déjalo vacío para que sea ilimitado.
+        </p>
       </Card>
 
       <Table>
@@ -152,7 +156,7 @@ function DescuentosPage() {
             <Th>Código</Th>
             <Th>Descuento</Th>
             <Th>Duración</Th>
-            <Th className="text-right">Usos</Th>
+            <Th className="text-right">Usos globales</Th>
             <Th>Estado</Th>
             <Th />
           </tr>

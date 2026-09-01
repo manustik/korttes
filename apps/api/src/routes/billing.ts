@@ -7,7 +7,11 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { addMonth } from '../lib/billing.js';
-import { discountLabel, incrementRedemption, loadRedeemableDiscount } from '../lib/discounts.js';
+import {
+  discountLabel,
+  loadRedeemableDiscount,
+  recordDiscountRedemption,
+} from '../lib/discounts.js';
 import { creditReferral, referrerExists } from '../lib/referrals.js';
 import {
   cancelStripeSubscription,
@@ -51,7 +55,7 @@ app.post(
   zValidator('json', z.object({ code: z.string().trim().min(1).max(32) })),
   async (c) => {
     const { code } = c.req.valid('json');
-    const discount = await loadRedeemableDiscount(code);
+    const discount = await loadRedeemableDiscount(code, c.get('authUserId'));
     if (!discount) return c.json({ valid: false });
     const { finalCents, discountCents } = applyDiscount(env.SUBSCRIPTION_PRICE_CENTS, discount);
     return c.json({
@@ -83,7 +87,7 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
     discountChargesRemaining: null,
   };
   if (code) {
-    selectedDiscount = await loadRedeemableDiscount(code);
+    selectedDiscount = await loadRedeemableDiscount(code, c.get('authUserId'));
     if (!selectedDiscount) throw new HTTPException(400, { message: 'invalid_code' });
     amountCents = applyDiscount(amountCents, selectedDiscount).finalCents;
     // null durationMonths = forever; otherwise N charges. The first (this) charge
@@ -107,7 +111,7 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
       .where(eq(salons.id, salon.id));
     // Mock = payment is immediate, so grant the referral reward now.
     if (referredByCode) await creditReferral(salon.id);
-    if (selectedDiscount) await incrementRedemption(selectedDiscount.id);
+    if (selectedDiscount) await recordDiscountRedemption(selectedDiscount.id, salon);
     return c.json({ mock: true, amountCents });
   }
 

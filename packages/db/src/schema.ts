@@ -225,6 +225,27 @@ export const salons = pgTable('salons', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Successful subscription discount uses, limited to once per auth account and code. */
+export const discountCodeRedemptions = pgTable(
+  'discount_code_redemptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    discountCodeId: uuid('discount_code_id')
+      .notNull()
+      .references(() => discountCodes.id, { onDelete: 'cascade' }),
+    salonId: uuid('salon_id')
+      .notNull()
+      .references(() => salons.id, { onDelete: 'cascade' }),
+    authUserId: uuid('auth_user_id').notNull(),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('discount_code_redemptions_code_user_unique').on(t.discountCodeId, t.authUserId),
+    index('discount_code_redemptions_salon_idx').on(t.salonId),
+  ],
+);
+export type DiscountCodeRedemption = typeof discountCodeRedemptions.$inferSelect;
+
 /** Worker (barber) account — a third role, independent of salon owners and clients. */
 export const workers = pgTable('workers', {
   id: uuid('id').primaryKey().defaultRandom(),

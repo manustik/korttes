@@ -1,4 +1,10 @@
-import { type DiscountCode, discountCodes, getDb } from '@korttes/db';
+import {
+  type DiscountCode,
+  discountCodeRedemptions,
+  discountCodes,
+  getDb,
+  type Salon,
+} from '@korttes/db';
 import { applyDiscount } from '@korttes/shared';
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 
@@ -7,7 +13,10 @@ import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
  * redeemable: active, not expired, and under its max-redemptions cap. Returns
  * null when not found or not redeemable. Used at checkout/apply time.
  */
-export async function loadRedeemableDiscount(code: string): Promise<DiscountCode | null> {
+export async function loadRedeemableDiscount(
+  code: string,
+  authUserId: string,
+): Promise<DiscountCode | null> {
   const db = getDb();
   const now = new Date();
   const row = await db.query.discountCodes.findFirst({
@@ -19,6 +28,14 @@ export async function loadRedeemableDiscount(code: string): Promise<DiscountCode
   });
   if (!row) return null;
   if (row.maxRedemptions != null && row.timesRedeemed >= row.maxRedemptions) return null;
+  const previousRedemption = await db.query.discountCodeRedemptions.findFirst({
+    where: and(
+      eq(discountCodeRedemptions.discountCodeId, row.id),
+      eq(discountCodeRedemptions.authUserId, authUserId),
+    ),
+    columns: { id: true },
+  });
+  if (previousRedemption) return null;
   return row;
 }
 
@@ -29,13 +46,32 @@ export function discountLabel(d: Pick<DiscountCode, 'kind' | 'value'>): string {
     : `-${(d.value / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €`;
 }
 
-/** Atomically bumps the redemption counter for a code. */
-export async function incrementRedemption(id: string): Promise<void> {
+/** Records a successful use once per account and increments the global counter once. */
+export async function recordDiscountRedemption(
+  discountCodeId: string,
+  salon: Pick<Salon, 'id' | 'authUserId'>,
+): Promise<boolean> {
   const db = getDb();
-  await db
-    .update(discountCodes)
-    .set({ timesRedeemed: sql`${discountCodes.timesRedeemed} + 1` })
-    .where(eq(discountCodes.id, id));
+  return db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(discountCodeRedemptions)
+      .values({
+        discountCodeId,
+        salonId: salon.id,
+        authUserId: salon.authUserId,
+      })
+      .onConflictDoNothing({
+        target: [discountCodeRedemptions.discountCodeId, discountCodeRedemptions.authUserId],
+      })
+      .returning({ id: discountCodeRedemptions.id });
+    if (!inserted) return false;
+
+    await tx
+      .update(discountCodes)
+      .set({ timesRedeemed: sql`${discountCodes.timesRedeemed} + 1` })
+      .where(eq(discountCodes.id, discountCodeId));
+    return true;
+  });
 }
 
 export { applyDiscount };

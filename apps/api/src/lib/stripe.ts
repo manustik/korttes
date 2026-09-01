@@ -2,7 +2,7 @@ import { type DiscountCode, getDb, payments, type Salon, salons, stripeEvents } 
 import { env } from '@korttes/shared/env';
 import { eq, sql } from 'drizzle-orm';
 import Stripe from 'stripe';
-import { incrementRedemption } from './discounts.js';
+import { recordDiscountRedemption } from './discounts.js';
 import { creditReferral } from './referrals.js';
 
 let client: Stripe | null | undefined;
@@ -324,7 +324,9 @@ async function processStripeEvent(stripe: Stripe, event: Stripe.Event): Promise<
       if (subscriptionId)
         await syncSubscription(await stripe.subscriptions.retrieve(subscriptionId));
       if (invoice.billing_reason === 'subscription_create') {
-        if (salon.discountCodeId) await incrementRedemption(salon.discountCodeId);
+        if (salon.discountCodeId) {
+          await recordDiscountRedemption(salon.discountCodeId, salon);
+        }
         await applyReferralMonth(stripe, salon.id);
       }
       return;

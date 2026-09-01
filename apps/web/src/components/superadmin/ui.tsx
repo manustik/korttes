@@ -5,7 +5,7 @@ export const eur = (cents: number) => formatPrice(cents);
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn('rounded-card border border-hairline bg-surface p-5', className)}>
+    <div className={cn('rounded-card border border-hairline bg-surface p-4 sm:p-5', className)}>
       {children}
     </div>
   );
@@ -22,11 +22,13 @@ export function KpiCard({
 }) {
   return (
     <Card>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-2 font-display text-3xl font-bold tracking-tight text-ink tabular-nums">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted sm:text-xs">
+        {label}
+      </p>
+      <p className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink tabular-nums sm:mt-2 sm:text-3xl">
         {value}
       </p>
-      {sub ? <p className="mt-1 text-sm text-muted">{sub}</p> : null}
+      {sub ? <p className="mt-1 text-xs leading-snug text-muted sm:text-sm">{sub}</p> : null}
     </Card>
   );
 }
@@ -85,6 +87,33 @@ export function Table({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-card border border-hairline bg-surface">
       <table className="w-full text-sm">{children}</table>
+    </div>
+  );
+}
+
+export function MobileList({ children }: { children: ReactNode }) {
+  return <div className="grid gap-3 md:hidden">{children}</div>;
+}
+
+export function MobileDataCard({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <article className={cn('rounded-card border border-hairline bg-surface p-4', className)}>
+      {children}
+    </article>
+  );
+}
+
+export function DataPair({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <div className="mt-1 break-words text-sm font-medium text-ink tabular-nums">{value}</div>
     </div>
   );
 }

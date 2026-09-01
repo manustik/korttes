@@ -76,10 +76,15 @@ function OverviewPage() {
   };
 
   return (
-    <div className="flex flex-col gap-7">
-      <h1 className="font-display text-3xl font-bold tracking-tight">Resumen</h1>
+    <div className="flex flex-col gap-5 sm:gap-7">
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted lg:hidden">
+          Panel central
+        </p>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Resumen</h1>
+      </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="MRR"
           value={eur(o.mrrCents)}
@@ -112,15 +117,15 @@ function OverviewPage() {
       </div>
 
       <Card>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1.5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="grid grid-cols-3 gap-1.5 sm:flex">
             {(Object.keys(seriesMeta) as Series[]).map((s) => (
               <Chip key={s} active={series === s} onClick={() => setSeries(s)}>
                 {seriesMeta[s].label}
               </Chip>
             ))}
           </div>
-          <div className="flex gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:flex">
             {(['7d', '30d', '90d'] as Range[]).map((r) => (
               <Chip key={r} active={range === r} onClick={() => setRange(r)}>
                 {r}
@@ -155,7 +160,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-chip border px-3 py-1.5 text-sm font-medium transition-colors',
+        'min-h-10 rounded-chip border px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:px-3 sm:text-sm',
         active ? 'border-ink bg-ink text-surface' : 'border-hairline text-muted hover:text-ink',
       )}
     >

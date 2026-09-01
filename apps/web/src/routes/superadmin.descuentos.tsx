@@ -2,8 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
-import { Card, eur, Table, Td, Th } from '@/components/superadmin/ui';
+import {
+  Card,
+  DataPair,
+  eur,
+  MobileDataCard,
+  MobileList,
+  Table,
+  Td,
+  Th,
+} from '@/components/superadmin/ui';
 import { Button } from '@/components/ui/button';
+import { PageLoader } from '@/components/ui/spinner';
 import { ApiError, superadminApi } from '@/lib/api';
 
 interface DiscountCode {
@@ -90,27 +100,30 @@ function DescuentosPage() {
 
   const codes = query.data?.codes ?? [];
   const inputCls =
-    'h-10 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink';
+    'h-11 rounded-chip border border-hairline bg-surface px-3 text-sm outline-none focus:border-ink sm:h-10';
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold tracking-tight">Descuentos</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Descuentos</h1>
 
       <Card>
-        <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-          <Labeled label="Código">
+        <form
+          onSubmit={onSubmit}
+          className="grid grid-cols-1 items-end gap-3 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap"
+        >
+          <Labeled label="Código" className="min-[360px]:col-span-2">
             <input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="LANZAMIENTO50"
-              className={`${inputCls} w-44`}
+              className={`${inputCls} w-full sm:w-44`}
             />
           </Labeled>
           <Labeled label="Tipo">
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as 'percent' | 'fixed')}
-              className={inputCls}
+              className={`${inputCls} w-full`}
             >
               <option value="percent">% descuento</option>
               <option value="fixed">€ fijo</option>
@@ -121,7 +134,7 @@ function DescuentosPage() {
               value={value}
               onChange={(e) => setValue(e.target.value)}
               inputMode="decimal"
-              className={`${inputCls} w-28`}
+              className={`${inputCls} w-full sm:w-28`}
             />
           </Labeled>
           <Labeled label="Meses (∞ vacío)">
@@ -129,7 +142,7 @@ function DescuentosPage() {
               value={durationMonths}
               onChange={(e) => setDurationMonths(e.target.value)}
               inputMode="numeric"
-              className={`${inputCls} w-28`}
+              className={`${inputCls} w-full sm:w-28`}
             />
           </Labeled>
           <Labeled label="Máx. usos">
@@ -137,10 +150,14 @@ function DescuentosPage() {
               value={maxRedemptions}
               onChange={(e) => setMaxRedemptions(e.target.value)}
               inputMode="numeric"
-              className={`${inputCls} w-28`}
+              className={`${inputCls} w-full sm:w-28`}
             />
           </Labeled>
-          <Button type="submit" disabled={create.isPending || code.trim().length < 3 || !value}>
+          <Button
+            type="submit"
+            disabled={create.isPending || code.trim().length < 3 || !value}
+            className="min-h-11 w-full min-[360px]:col-span-2 sm:w-auto"
+          >
             Crear código
           </Button>
         </form>
@@ -150,84 +167,153 @@ function DescuentosPage() {
         </p>
       </Card>
 
-      <Table>
-        <thead>
-          <tr>
-            <Th>Código</Th>
-            <Th>Descuento</Th>
-            <Th>Duración</Th>
-            <Th className="text-right">Usos globales</Th>
-            <Th>Estado</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody>
-          {codes.map((c) => (
-            <tr key={c.id}>
-              <Td className="font-medium">{c.code}</Td>
-              <Td>{c.kind === 'percent' ? `-${c.value}%` : `-${eur(c.value)}`}</Td>
-              <Td className="text-muted">
-                {c.durationMonths == null
-                  ? 'Para siempre'
-                  : c.durationMonths === 1
-                    ? 'Primer cobro'
-                    : `${c.durationMonths} cobros`}
-              </Td>
-              <Td className="text-right tabular-nums">
-                {c.timesRedeemed}
-                {c.maxRedemptions != null ? ` / ${c.maxRedemptions}` : ''}
-              </Td>
-              <Td>
-                {c.isActive ? (
-                  <span className="text-ink">Activo</span>
-                ) : (
-                  <span className="text-muted">Inactivo</span>
-                )}
-              </Td>
-              <Td>
-                <div className="flex gap-2">
+      {query.isLoading ? (
+        <PageLoader />
+      ) : (
+        <>
+          <MobileList>
+            {codes.map((c) => (
+              <MobileDataCard key={c.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-lg font-bold tracking-tight">
+                      {c.code}
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {c.kind === 'percent' ? `-${c.value}%` : `-${eur(c.value)}`}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      c.isActive ? 'bg-lime/20 text-ink' : 'bg-paper-soft text-muted'
+                    }`}
+                  >
+                    {c.isActive ? 'Activo' : 'Inactivo'}
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-3">
+                  <DataPair label="Duración" value={durationLabel(c)} />
+                  <DataPair
+                    label="Usos globales"
+                    value={`${c.timesRedeemed}${c.maxRedemptions != null ? ` / ${c.maxRedemptions}` : ''}`}
+                  />
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => toggle.mutate(c)}
-                    className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-muted hover:text-ink"
+                    disabled={toggle.isPending || remove.isPending}
+                    className="min-h-11 rounded-chip border border-hairline px-3 py-2 text-sm font-medium text-muted hover:text-ink"
                   >
                     {c.isActive ? 'Desactivar' : 'Activar'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      const used = c.timesRedeemed > 0;
-                      if (
-                        window.confirm(
-                          used
-                            ? `${c.code} se ha usado ${c.timesRedeemed} vez/veces. Si lo eliminas, los salones que lo tengan aplicado volverán al precio normal en su próximo cobro. ¿Eliminar?`
-                            : `¿Eliminar el código ${c.code}?`,
-                        )
-                      )
-                        remove.mutate(c.id);
-                    }}
-                    className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
+                    onClick={() => confirmRemoval(c, remove.mutate)}
+                    disabled={toggle.isPending || remove.isPending}
+                    className="min-h-11 rounded-chip border border-hairline px-3 py-2 text-sm font-medium text-coral hover:bg-coral-soft"
                   >
                     Eliminar
                   </button>
                 </div>
-              </Td>
-            </tr>
-          ))}
-          {codes.length === 0 ? (
-            <tr>
-              <Td className="text-muted">Aún no hay códigos</Td>
-            </tr>
-          ) : null}
-        </tbody>
-      </Table>
+              </MobileDataCard>
+            ))}
+            {codes.length === 0 ? (
+              <MobileDataCard className="text-sm text-muted">Aún no hay códigos</MobileDataCard>
+            ) : null}
+          </MobileList>
+
+          <div className="hidden md:block">
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Código</Th>
+                  <Th>Descuento</Th>
+                  <Th>Duración</Th>
+                  <Th className="text-right">Usos globales</Th>
+                  <Th>Estado</Th>
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {codes.map((c) => (
+                  <tr key={c.id}>
+                    <Td className="font-medium">{c.code}</Td>
+                    <Td>{c.kind === 'percent' ? `-${c.value}%` : `-${eur(c.value)}`}</Td>
+                    <Td className="text-muted">{durationLabel(c)}</Td>
+                    <Td className="text-right tabular-nums">
+                      {c.timesRedeemed}
+                      {c.maxRedemptions != null ? ` / ${c.maxRedemptions}` : ''}
+                    </Td>
+                    <Td>
+                      {c.isActive ? (
+                        <span className="text-ink">Activo</span>
+                      ) : (
+                        <span className="text-muted">Inactivo</span>
+                      )}
+                    </Td>
+                    <Td>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggle.mutate(c)}
+                          className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-muted hover:text-ink"
+                        >
+                          {c.isActive ? 'Desactivar' : 'Activar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => confirmRemoval(c, remove.mutate)}
+                          className="rounded-chip border border-hairline px-2.5 py-1 text-xs font-medium text-coral hover:bg-coral-soft"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </Td>
+                  </tr>
+                ))}
+                {codes.length === 0 ? (
+                  <tr>
+                    <Td className="text-muted">Aún no hay códigos</Td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </Table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+function durationLabel(c: DiscountCode) {
+  if (c.durationMonths == null) return 'Para siempre';
+  return c.durationMonths === 1 ? 'Primer cobro' : `${c.durationMonths} cobros`;
+}
+
+function confirmRemoval(c: DiscountCode, remove: (id: string) => void) {
+  const used = c.timesRedeemed > 0;
+  if (
+    window.confirm(
+      used
+        ? `${c.code} se ha usado ${c.timesRedeemed} vez/veces. Si lo eliminas, los salones que lo tengan aplicado volverán al precio normal en su próximo cobro. ¿Eliminar?`
+        : `¿Eliminar el código ${c.code}?`,
+    )
+  )
+    remove(c.id);
+}
+
+function Labeled({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex min-w-0 flex-col gap-1 ${className ?? ''}`}>
       <span className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
       {children}
     </div>

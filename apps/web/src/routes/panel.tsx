@@ -26,7 +26,7 @@ function PanelLayout() {
       {/* Content scrolls full-height so it passes behind the floating glass bar
           (the iOS 26 Liquid Glass look); the bottom inset keeps the last items
           clear of the bar. */}
-      <div className="h-full overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
+      <div className="h-full min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
         <Outlet />
       </div>
       {/* Wrapper is click-through; only the capsule itself is interactive. */}

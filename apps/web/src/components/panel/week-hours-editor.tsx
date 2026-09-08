@@ -84,7 +84,7 @@ function TimeInput({
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        'h-10 rounded-lg border border-hairline bg-surface px-2 text-sm tabular-nums text-ink',
+        'h-10 min-w-0 w-full flex-1 rounded-lg border border-hairline bg-surface px-2 text-sm tabular-nums text-ink',
         'outline-none focus:border-ink focus:ring-2 focus:ring-ink/10',
         'disabled:opacity-40',
       )}
@@ -159,7 +159,7 @@ export function WeekHoursEditor({
                     {t('Descanso')}
                   </label>
                   {day.hasBreak ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex min-w-0 w-full items-center gap-2">
                       <TimeInput
                         value={day.breakStartsAt}
                         onChange={(v) => patch(weekday, { breakStartsAt: v })}

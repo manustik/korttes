@@ -196,7 +196,7 @@ function NotificationToggle({
         className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-lime' : 'bg-hairline'}`}
       >
         <span
-          className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`}
+          className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}
         />
       </button>
     </div>

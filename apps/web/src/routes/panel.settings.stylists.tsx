@@ -820,8 +820,8 @@ function SettingToggle({
       >
         <span
           className={cn(
-            'absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform',
-            on ? 'translate-x-5' : 'translate-x-0.5',
+            'absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform',
+            on ? 'translate-x-5' : 'translate-x-0',
           )}
         />
       </button>

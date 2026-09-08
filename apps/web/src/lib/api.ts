@@ -10,6 +10,19 @@ export class ApiError extends Error {
   }
 }
 
+async function readErrorMessage(res: Response): Promise<string> {
+  const text = await res.text();
+  if (!text) return res.statusText;
+  try {
+    const body = JSON.parse(text) as { message?: unknown; error?: unknown };
+    if (typeof body.message === 'string') return body.message;
+    if (typeof body.error === 'string') return body.error;
+  } catch {
+    // Hono HTTPException responses are plain text, so keep the original body.
+  }
+  return text;
+}
+
 async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -20,18 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     },
   });
   if (!res.ok) {
-    let message = res.statusText;
-    try {
-      const body = await res.json();
-      message = body.message ?? body.error ?? message;
-    } catch {
-      try {
-        message = (await res.text()) || message;
-      } catch {
-        // keep statusText
-      }
-    }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, await readErrorMessage(res));
   }
   return res.json() as Promise<T>;
 }
@@ -73,14 +75,7 @@ async function authedUpload<T>(base: string, path: string, file: File): Promise<
     body: fd,
   });
   if (!res.ok) {
-    let message = res.statusText;
-    try {
-      const body = await res.json();
-      message = body.message ?? body.error ?? message;
-    } catch {
-      // keep statusText
-    }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, await readErrorMessage(res));
   }
   return res.json() as Promise<T>;
 }

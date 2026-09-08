@@ -439,6 +439,12 @@ const CA: Record<string, string> = {
   'Mover cita': 'Mou la cita',
   'Toca un hueco para mover la cita': 'Toca un buit per moure la cita',
   'Ese hueco no está disponible': 'Aquest buit no està disponible',
+  'No quedan huecos disponibles hoy para ese servicio y profesional':
+    'No queden hores disponibles avui per a aquest servei i professional',
+  'Ningún profesional disponible puede realizar todos los servicios':
+    'Cap professional disponible pot fer tots els serveis',
+  'El profesional seleccionado no realiza este servicio':
+    'El professional seleccionat no fa aquest servei',
   Servicio: 'Servei',
   Fidelización: 'Fidelització',
   Reseñas: 'Ressenyes',

@@ -106,12 +106,27 @@ function AgendaPage() {
       setWalkInOpen(false);
       toast.success(tx('Cita creada'));
     },
-    onError: (err) =>
-      toast.error(
-        err instanceof ApiError && err.message === 'slot_taken'
-          ? tx('Ese hueco no está disponible')
-          : tx('Ha habido un error'),
-      ),
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        if (err.message === 'slot_taken') {
+          toast.error(tx('Ese hueco no está disponible'));
+          return;
+        }
+        if (err.message === 'no_walk_in_slot') {
+          toast.error(tx('No quedan huecos disponibles hoy para ese servicio y profesional'));
+          return;
+        }
+        if (err.message === 'no_combo_stylist') {
+          toast.error(tx('Ningún profesional disponible puede realizar todos los servicios'));
+          return;
+        }
+        if (err.message === 'stylist_not_allowed') {
+          toast.error(tx('El profesional seleccionado no realiza este servicio'));
+          return;
+        }
+      }
+      toast.error(tx('Ha habido un error'));
+    },
   });
   const moveMutation = useMutation({
     mutationFn: ({ id, stylistId, time }: { id: string; stylistId: string; time: string }) =>
@@ -924,6 +939,12 @@ function NewBookingSheet({
   const estimatedPrice =
     (selectedVariant?.priceCents ?? selectedService?.priceCents ?? 0) +
     selectedExtras.reduce((sum, option) => sum + option.priceCents, 0);
+  const availableStylists = stylists.filter(
+    (stylist) =>
+      stylist.isActive &&
+      stylist.allowWalkIns &&
+      (!selectedService?.stylistIds?.length || selectedService.stylistIds.includes(stylist.id)),
+  );
   const stylistName = slot
     ? (stylists.find((stylist) => stylist.id === slot.stylistId)?.name ?? '')
     : '';
@@ -931,12 +952,22 @@ function NewBookingSheet({
     (client) => client.id === salonClientId,
   );
   const valid = Boolean(
-    serviceId && (salonClientId || name.trim().length >= 2) && (slot || stylistId),
+    serviceId &&
+      (salonClientId || name.trim().length >= 2) &&
+      (slot || availableStylists.some((stylist) => stylist.id === stylistId)),
   );
 
   function selectService(id: string) {
     setServiceId(id);
     const service = services.find((item) => item.id === id);
+    if (
+      !slot &&
+      stylistId &&
+      service?.stylistIds?.length &&
+      !service.stylistIds.includes(stylistId)
+    ) {
+      setStylistId('');
+    }
     const defaultVariant = service?.options.find(
       (option) => option.kind === 'variant' && option.isActive && option.isDefault,
     );
@@ -1048,13 +1079,11 @@ function NewBookingSheet({
                 onChange={(event) => setStylistId(event.target.value)}
               >
                 <option value="">{t('Selecciona…')}</option>
-                {stylists
-                  .filter((stylist) => stylist.isActive && stylist.allowWalkIns)
-                  .map((stylist) => (
-                    <option key={stylist.id} value={stylist.id}>
-                      {stylist.name}
-                    </option>
-                  ))}
+                {availableStylists.map((stylist) => (
+                  <option key={stylist.id} value={stylist.id}>
+                    {stylist.name}
+                  </option>
+                ))}
               </select>
             </Field>
           ) : null}

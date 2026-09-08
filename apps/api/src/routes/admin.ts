@@ -774,6 +774,13 @@ app.post(
       if (allowedStylistIds?.size === 0) {
         throw new HTTPException(409, { message: 'no_combo_stylist' });
       }
+      if (
+        body.stylistId &&
+        allowedStylistIds !== null &&
+        !allowedStylistIds.has(body.stylistId)
+      ) {
+        throw new HTTPException(400, { message: 'stylist_not_allowed' });
+      }
 
       let time = body.time;
       if (body.mode !== 'custom') {

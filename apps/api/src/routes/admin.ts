@@ -60,7 +60,13 @@ import {
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createBooking, getDayAvailability, pgErrorCode, SlotTakenError } from '../lib/booking.js';
+import {
+  createBooking,
+  getAgendaWorkingPeriods,
+  getDayAvailability,
+  pgErrorCode,
+  SlotTakenError,
+} from '../lib/booking.js';
 import { hasImageSignature, logoExtension } from '../lib/images.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
 import { formatWhen, sendPush } from '../lib/push.js';
@@ -652,6 +658,50 @@ app.delete('/services/:id', async (c) => {
 // the API prevents bypassing the web panel's subscription redirect.
 app.use('*', requireActiveSubscription);
 
+app.get(
+  '/booking-availability',
+  zValidator(
+    'query',
+    z.object({
+      date: dateSchema,
+      serviceId: z.string().uuid(),
+      stylistId: z.string().uuid(),
+      optionIds: z
+        .string()
+        .optional()
+        .transform((value) => (value ? value.split(',') : []))
+        .pipe(z.array(z.string().uuid())),
+    }),
+  ),
+  async (c) => {
+    const salon = c.get('salon');
+    const query = c.req.valid('query');
+    if (query.date < utcToLocalDateString(new Date(), salon.timezone)) return c.json({ slots: [] });
+    const service = await getDb().query.services.findFirst({
+      where: and(eq(services.id, query.serviceId), eq(services.salonId, salon.id)),
+    });
+    if (!service) throw new HTTPException(404, { message: 'Service not found' });
+    try {
+      const selection = await resolveServiceSelection({
+        salonId: salon.id,
+        service,
+        optionIds: query.optionIds,
+      });
+      const allowedStylistIds = await allowedStylistsForSelection(selection.assignmentServiceIds);
+      const slots = await getDayAvailability(salon, service, query.date, query.stylistId, {
+        durationMinutes: selection.durationMinutes,
+        allowedStylistIds,
+        leadTimeMinutes: 0,
+      });
+      return c.json({ slots });
+    } catch (err) {
+      if (err instanceof ServiceSelectionError)
+        throw new HTTPException(400, { message: err.message });
+      throw err;
+    }
+  },
+);
+
 app.get('/bookings', zValidator('query', z.object({ date: dateSchema })), async (c) => {
   const db = getDb();
   const salon = c.get('salon');
@@ -683,7 +733,8 @@ app.get('/bookings', zValidator('query', z.object({ date: dateSchema })), async 
     )
     .orderBy(asc(bookings.startsAt));
 
-  return c.json({ date, bookings: rows });
+  const workingPeriods = await getAgendaWorkingPeriods(salon, date);
+  return c.json({ date, bookings: rows, workingPeriods });
 });
 
 // Booking counts per day for the month calendar.
@@ -774,11 +825,7 @@ app.post(
       if (allowedStylistIds?.size === 0) {
         throw new HTTPException(409, { message: 'no_combo_stylist' });
       }
-      if (
-        body.stylistId &&
-        allowedStylistIds !== null &&
-        !allowedStylistIds.has(body.stylistId)
-      ) {
+      if (body.stylistId && allowedStylistIds !== null && !allowedStylistIds.has(body.stylistId)) {
         throw new HTTPException(400, { message: 'stylist_not_allowed' });
       }
 

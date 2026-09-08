@@ -9,6 +9,53 @@ const ES: Record<string, string> = {};
 
 /** Catalan translations, keyed by the Spanish source string. */
 const CA: Record<string, string> = {
+  'La franja ya no admite la cita completa. Puede coincidir con otra reserva, un bloqueo, un descanso o el cierre. Actualiza la agenda y elige otro hueco.':
+    'La franja ja no admet la cita completa. Pot coincidir amb una altra reserva, un bloqueig, un descans o el tancament. Actualitza l’agenda i tria un altre espai.',
+  'Hoy no queda un hueco continuo suficiente para este servicio y sus extras con ese profesional. Prueba otro profesional, un servicio más corto u otro día.':
+    'Avui no queda un espai continu suficient per a aquest servei i els extres amb aquest professional. Prova un altre professional, un servei més curt o un altre dia.',
+  'Ningún profesional puede realizar todos los servicios del combo. Revisa la asignación de profesionales en Servicios.':
+    'Cap professional pot fer tots els serveis del combo. Revisa l’assignació de professionals a Serveis.',
+  'Este profesional no tiene asignado el servicio o alguno de los componentes del combo. Elige otro profesional o revisa Servicios.':
+    'Aquest professional no té assignat el servei o algun component del combo. Tria un altre professional o revisa Serveis.',
+  'La fecha seleccionada ya ha pasado. Elige hoy o una fecha futura.':
+    'La data seleccionada ja ha passat. Tria avui o una data futura.',
+  'Una variante o extra ya no está disponible. Vuelve a seleccionar el servicio y sus opciones.':
+    'Una variant o extra ja no està disponible. Torna a seleccionar el servei i les opcions.',
+  'Solo puedes elegir una variante del servicio. Revisa las opciones seleccionadas.':
+    'Només pots triar una variant del servei. Revisa les opcions seleccionades.',
+  'El combo está incompleto: necesita al menos dos servicios. Corrígelo en Servicios.':
+    'El combo està incomplet: necessita almenys dos serveis. Corregeix-lo a Serveis.',
+  'Uno de los servicios del combo ya no está disponible. Revisa el combo en Servicios.':
+    'Un dels serveis del combo ja no està disponible. Revisa el combo a Serveis.',
+  'La duración total del servicio no es válida. Revisa la duración, variantes y extras en Servicios.':
+    'La durada total del servei no és vàlida. Revisa la durada, variants i extres a Serveis.',
+  'El servicio ya no está disponible. Actualiza la lista y selecciona otro.':
+    'El servei ja no està disponible. Actualitza la llista i selecciona’n un altre.',
+  'El profesional ya no está disponible. Actualiza la agenda y selecciona otro.':
+    'El professional ja no està disponible. Actualitza l’agenda i selecciona’n un altre.',
+  'Tu sesión ha caducado. Vuelve a iniciar sesión antes de continuar.':
+    'La sessió ha caducat. Torna a iniciar sessió abans de continuar.',
+  'No tienes permiso para esta operación. Comprueba el acceso y la suscripción del negocio.':
+    'No tens permís per a aquesta operació. Comprova l’accés i la subscripció del negoci.',
+  'Se han realizado demasiados intentos. Espera un momento antes de volver a probar.':
+    'S’han fet massa intents. Espera un moment abans de tornar-ho a provar.',
+  'Revisa los campos del formulario: alguno falta o tiene un formato incorrecto.':
+    'Revisa els camps del formulari: en falta algun o té un format incorrecte.',
+  'No se pudo confirmar la operación. Actualiza la agenda para comprobar si se guardó antes de volver a intentarlo.':
+    'No s’ha pogut confirmar l’operació. Actualitza l’agenda per comprovar si s’ha desat abans de tornar-ho a provar.',
+  'No se pudo conectar con el servidor. Comprueba tu conexión y actualiza la agenda antes de reintentar.':
+    'No s’ha pogut connectar amb el servidor. Comprova la connexió i actualitza l’agenda abans de tornar-ho a provar.',
+  'Rojo: no disponible. Blanco: hueco libre; el servicio debe caber completo.':
+    'Vermell: no disponible. Blanc: espai lliure; el servei hi ha de cabre complet.',
+  'Esta franja no está disponible para este profesional':
+    'Aquesta franja no està disponible per a aquest professional',
+  'Comprobando disponibilidad…': 'Comprovant disponibilitat…',
+  'No se ha podido comprobar la disponibilidad': 'No s’ha pogut comprovar la disponibilitat',
+  'El servicio completo no cabe en este hueco. Elige otra hora o servicio.':
+    'El servei complet no cap en aquest espai. Tria una altra hora o servei.',
+  'Rojo: fuera del horario de trabajo o ausencia':
+    'Vermell: fora de l’horari de treball o absència',
+  'Este profesional no trabaja en esta franja': 'Aquest professional no treballa en aquesta franja',
   RESERVA: 'RESERVA',
   EN: 'EN',
   SEGUNDOS: 'SEGONS',

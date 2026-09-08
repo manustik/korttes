@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   excludedBookingId: null as string | null,
   findBookings: vi.fn(),
+  breakStartsAt: null as string | null,
+  breakEndsAt: null as string | null,
 }));
 
 function resolvedChain<T>(value: T) {
@@ -65,8 +67,8 @@ vi.mock('@korttes/db', () => {
           findFirst: async () => ({
             opensAt: '09:00',
             closesAt: '18:00',
-            breakStartsAt: null,
-            breakEndsAt: null,
+            breakStartsAt: mocks.breakStartsAt,
+            breakEndsAt: mocks.breakEndsAt,
           }),
         },
         stylists: {
@@ -100,10 +102,15 @@ vi.mock('drizzle-orm', () => ({
   },
 }));
 
-import { getDayAvailability } from './booking.js';
+import { getAgendaWorkingPeriods, getDayAvailability } from './booking.js';
 
 describe('reschedule availability', () => {
+  afterEach(() => vi.useRealTimers());
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-24T06:00:00Z'));
+    mocks.breakStartsAt = null;
+    mocks.breakEndsAt = null;
     mocks.excludedBookingId = null;
     mocks.findBookings.mockReset();
     mocks.findBookings.mockImplementation(async () =>
@@ -142,5 +149,56 @@ describe('reschedule availability', () => {
     });
     expect(mocks.excludedBookingId).toBe('booking-1');
     expect(moving.some((slot) => slot.time === '13:00')).toBe(true);
+  });
+
+  it('excludes existing appointments from free intervals', async () => {
+    const salon = {
+      id: 'salon-1',
+      timezone: 'Europe/Madrid',
+      slotGranularityMinutes: 5,
+    } as Parameters<typeof getAgendaWorkingPeriods>[0];
+    expect(await getAgendaWorkingPeriods(salon, '2026-08-24')).toEqual({
+      'stylist-1': [
+        { startMin: 540, endMin: 780 },
+        { startMin: 840, endMin: 1080 },
+      ],
+    });
+  });
+
+  it('does not expose past dates as free', async () => {
+    const salon = {
+      id: 'salon-1',
+      timezone: 'Europe/Madrid',
+      slotGranularityMinutes: 5,
+    } as Parameters<typeof getAgendaWorkingPeriods>[0];
+    expect(await getAgendaWorkingPeriods(salon, '2026-08-23')).toEqual({});
+  });
+
+  it('rounds current time up to the next bookable grid interval', async () => {
+    vi.setSystemTime(new Date('2026-08-24T12:02:00Z'));
+    const salon = {
+      id: 'salon-1',
+      timezone: 'Europe/Madrid',
+      slotGranularityMinutes: 5,
+    } as Parameters<typeof getAgendaWorkingPeriods>[0];
+    expect(await getAgendaWorkingPeriods(salon, '2026-08-24')).toEqual({
+      'stylist-1': [{ startMin: 845, endMin: 1080 }],
+    });
+  });
+
+  it('splits working periods at the lunch break with exact boundaries', async () => {
+    mocks.breakStartsAt = '13:30:00';
+    mocks.breakEndsAt = '15:00:00';
+    const salon = {
+      id: 'salon-1',
+      timezone: 'Europe/Madrid',
+      slotGranularityMinutes: 5,
+    } as Parameters<typeof getAgendaWorkingPeriods>[0];
+    expect(await getAgendaWorkingPeriods(salon, '2026-08-24')).toEqual({
+      'stylist-1': [
+        { startMin: 540, endMin: 780 },
+        { startMin: 900, endMin: 1080 },
+      ],
+    });
   });
 });

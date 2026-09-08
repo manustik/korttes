@@ -334,6 +334,46 @@ export async function getDayAvailability(
     .map(([min, stylistIds]) => ({ time: minutesToTimeString(min), stylistIds }));
 }
 
+/** Free grid intervals; service duration is validated separately before booking. */
+export async function getAgendaWorkingPeriods(salon: Salon, dateStr: string) {
+  const result: Record<string, Array<{ startMin: number; endMin: number }>> = {};
+  if (dateStr < utcToLocalDateString(new Date(), salon.timezone)) return result;
+  if (await isClosedDate(salon.id, dateStr)) return result;
+  const { hoursRow, candidates, dayBookings, dayBlocks, activeHolds } = await loadDayContext(
+    salon,
+    dateStr,
+  );
+  if (!hoursRow) return result;
+  const ownHours = await loadStylistHours(
+    candidates.map((s) => s.id),
+    localWeekday(dateStr),
+  );
+  for (const stylist of candidates) {
+    if (!isWithinStylistAdvanceWindow(stylist, dateStr, salon.timezone)) continue;
+    const hours = ownHours.custom.has(stylist.id) ? ownHours.byStylist.get(stylist.id) : hoursRow;
+    if (!hours) continue;
+    const starts = computeAvailableStartTimes({
+      hours,
+      durationMinutes: salon.slotGranularityMinutes,
+      granularityMinutes: salon.slotGranularityMinutes,
+      minStartMin: minStartForToday(salon, dateStr, 0),
+      busy: [
+        ...busyFor(stylist.id, dayBookings, salon.timezone),
+        ...blocksFor(stylist.id, dayBlocks, salon.timezone),
+        ...holdsFor(stylist.id, activeHolds, salon.timezone),
+      ],
+    });
+    const periods: Array<{ startMin: number; endMin: number }> = [];
+    for (const startMin of starts) {
+      const last = periods[periods.length - 1];
+      if (last?.endMin === startMin) last.endMin = startMin + salon.slotGranularityMinutes;
+      else periods.push({ startMin, endMin: startMin + salon.slotGranularityMinutes });
+    }
+    result[stylist.id] = periods;
+  }
+  return result;
+}
+
 export class SlotTakenError extends Error {
   constructor() {
     super('slot_taken');

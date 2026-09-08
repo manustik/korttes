@@ -16,6 +16,7 @@ const HOUR_PX = 56;
 // Breathing room above the first hour line and below the last so the
 // vertically-centred hour labels aren't clipped at the grid edges.
 const GRID_PAD = 12;
+type WorkingPeriods = Record<string, Array<{ startMin: number; endMin: number }>>;
 
 export const Route = createFileRoute('/panel/')({
   validateSearch: (search: Record<string, unknown>): { date?: string } => ({
@@ -23,6 +24,52 @@ export const Route = createFileRoute('/panel/')({
   }),
   component: AgendaPage,
 });
+
+function bookingErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError))
+    return tx(
+      'No se pudo conectar con el servidor. Comprueba tu conexión y actualiza la agenda antes de reintentar.',
+    );
+  const messages: Record<string, string> = {
+    slot_taken:
+      'La franja ya no admite la cita completa. Puede coincidir con otra reserva, un bloqueo, un descanso o el cierre. Actualiza la agenda y elige otro hueco.',
+    no_walk_in_slot:
+      'Hoy no queda un hueco continuo suficiente para este servicio y sus extras con ese profesional. Prueba otro profesional, un servicio más corto u otro día.',
+    no_combo_stylist:
+      'Ningún profesional puede realizar todos los servicios del combo. Revisa la asignación de profesionales en Servicios.',
+    stylist_not_allowed:
+      'Este profesional no tiene asignado el servicio o alguno de los componentes del combo. Elige otro profesional o revisa Servicios.',
+    date_in_past: 'La fecha seleccionada ya ha pasado. Elige hoy o una fecha futura.',
+    invalid_service_option:
+      'Una variante o extra ya no está disponible. Vuelve a seleccionar el servicio y sus opciones.',
+    multiple_variants:
+      'Solo puedes elegir una variante del servicio. Revisa las opciones seleccionadas.',
+    combo_needs_components:
+      'El combo está incompleto: necesita al menos dos servicios. Corrígelo en Servicios.',
+    invalid_combo_component:
+      'Uno de los servicios del combo ya no está disponible. Revisa el combo en Servicios.',
+    invalid_total_duration:
+      'La duración total del servicio no es válida. Revisa la duración, variantes y extras en Servicios.',
+    'Service not found': 'El servicio ya no está disponible. Actualiza la lista y selecciona otro.',
+    'Stylist not found':
+      'El profesional ya no está disponible. Actualiza la agenda y selecciona otro.',
+  };
+  const message = messages[error.message];
+  if (message) return tx(message);
+  if (error.status === 401)
+    return tx('Tu sesión ha caducado. Vuelve a iniciar sesión antes de continuar.');
+  if (error.status === 403)
+    return tx(
+      'No tienes permiso para esta operación. Comprueba el acceso y la suscripción del negocio.',
+    );
+  if (error.status === 429)
+    return tx('Se han realizado demasiados intentos. Espera un momento antes de volver a probar.');
+  if (error.status === 400)
+    return tx('Revisa los campos del formulario: alguno falta o tiene un formato incorrecto.');
+  return tx(
+    'No se pudo confirmar la operación. Actualiza la agenda para comprobar si se guardó antes de volver a intentarlo.',
+  );
+}
 
 function AgendaPage() {
   const { t } = useI18n();
@@ -45,7 +92,11 @@ function AgendaPage() {
   });
   const bookingsQuery = useQuery({
     queryKey: ['bookings', date],
-    queryFn: () => adminApi<{ bookings: AgendaBooking[] }>(`/bookings?date=${date}`),
+    refetchInterval: 30_000,
+    queryFn: () =>
+      adminApi<{ bookings: AgendaBooking[]; workingPeriods: WorkingPeriods }>(
+        `/bookings?date=${date}`,
+      ),
   });
   const blocksQuery = useQuery({
     queryKey: ['time-blocks', date],
@@ -107,25 +158,9 @@ function AgendaPage() {
       toast.success(tx('Cita creada'));
     },
     onError: (err) => {
-      if (err instanceof ApiError) {
-        if (err.message === 'slot_taken') {
-          toast.error(tx('Ese hueco no está disponible'));
-          return;
-        }
-        if (err.message === 'no_walk_in_slot') {
-          toast.error(tx('No quedan huecos disponibles hoy para ese servicio y profesional'));
-          return;
-        }
-        if (err.message === 'no_combo_stylist') {
-          toast.error(tx('Ningún profesional disponible puede realizar todos los servicios'));
-          return;
-        }
-        if (err.message === 'stylist_not_allowed') {
-          toast.error(tx('El profesional seleccionado no realiza este servicio'));
-          return;
-        }
-      }
-      toast.error(tx('Ha habido un error'));
+      toast.error(bookingErrorMessage(err), { duration: 9000 });
+      qc.invalidateQueries({ queryKey: ['bookings'] });
+      qc.invalidateQueries({ queryKey: ['booking-availability'] });
     },
   });
   const moveMutation = useMutation({
@@ -139,12 +174,10 @@ function AgendaPage() {
       setMoving(null);
       toast.success(tx('Cita movida'));
     },
-    onError: (err) =>
-      toast.error(
-        err instanceof ApiError && err.message === 'slot_taken'
-          ? tx('Ese hueco no está disponible')
-          : tx('Ha habido un error'),
-      ),
+    onError: (err) => {
+      toast.error(bookingErrorMessage(err), { duration: 9000 });
+      qc.invalidateQueries({ queryKey: ['bookings'] });
+    },
   });
 
   const blockCreateMutation = useMutation({
@@ -277,6 +310,7 @@ function AgendaPage() {
               stylists={stylists}
               bookings={bookingsQuery.data?.bookings ?? []}
               blocks={blocksQuery.data?.blocks ?? []}
+              workingPeriods={bookingsQuery.data?.workingPeriods}
               onSelect={setSheet}
               onEmptyTap={onEmptyTap}
               onBlockTap={(b) => {
@@ -380,6 +414,7 @@ function DayGrid({
   stylists,
   bookings,
   blocks,
+  workingPeriods,
   onSelect,
   onEmptyTap,
   onBlockTap,
@@ -388,6 +423,7 @@ function DayGrid({
   stylists: Stylist[];
   bookings: AgendaBooking[];
   blocks: TimeBlockDto[];
+  workingPeriods?: WorkingPeriods;
   onSelect: (b: AgendaBooking) => void;
   onEmptyTap: (stylistId: string, time: string) => void;
   onBlockTap: (b: TimeBlockDto) => void;
@@ -429,6 +465,9 @@ function DayGrid({
 
   return (
     <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <p className="px-3 py-2 text-xs text-red-700">
+        {t('Rojo: no disponible. Blanco: hueco libre; el servicio debe caber completo.')}
+      </p>
       <div className="flex" style={{ minWidth: 48 + stylists.length * 110 }}>
         <div className="sticky left-0 z-20 w-12 shrink-0 bg-paper">
           <div className="sticky top-0 z-20 h-9 bg-paper" />
@@ -454,10 +493,44 @@ function DayGrid({
             <div
               className={cn('relative cursor-pointer', moving && 'bg-lime/5')}
               style={{ height: bodyH }}
-              onClick={(e) =>
-                onEmptyTap(st.id, tapTime(e.clientY, e.currentTarget.getBoundingClientRect().top))
-              }
+              onClick={(e) => {
+                const time = tapTime(e.clientY, e.currentTarget.getBoundingClientRect().top);
+                const [hour, minute] = time.split(':').map(Number);
+                const min = hour! * 60 + minute!;
+                if (!workingPeriods) return;
+                if (
+                  !(workingPeriods[st.id] ?? []).some((p) => min >= p.startMin && min < p.endMin)
+                ) {
+                  toast.info(t('Esta franja no está disponible para este profesional'));
+                  return;
+                }
+                onEmptyTap(st.id, time);
+              }}
             >
+              {(() => {
+                const closed: Array<{ startMin: number; endMin: number }> = [];
+                let cursor = startHour * 60;
+                for (const period of workingPeriods?.[st.id] ?? []) {
+                  const start = Math.max(startHour * 60, Math.min(endHour * 60, period.startMin));
+                  const end = Math.max(startHour * 60, Math.min(endHour * 60, period.endMin));
+                  if (start > cursor) closed.push({ startMin: cursor, endMin: start });
+                  cursor = Math.max(cursor, end);
+                }
+                if (cursor < endHour * 60) closed.push({ startMin: cursor, endMin: endHour * 60 });
+                return closed.map((period) => (
+                  <div
+                    key={period.startMin}
+                    title={t('Esta franja no está disponible para este profesional')}
+                    className="pointer-events-none absolute inset-x-0 bg-red-100/80 border-y border-red-200/70"
+                    style={{
+                      top: GRID_PAD + ((period.startMin - startHour * 60) / 60) * HOUR_PX,
+                      height: ((period.endMin - period.startMin) / 60) * HOUR_PX,
+                      backgroundImage:
+                        'repeating-linear-gradient(135deg, transparent 0 7px, rgba(220,38,38,0.06) 7px 9px)',
+                    }}
+                  />
+                ));
+              })()}
               {hours.map((h) => (
                 <div
                   key={h}
@@ -951,8 +1024,24 @@ function NewBookingSheet({
   const selectedClient = (clientsQuery.data?.clients ?? []).find(
     (client) => client.id === salonClientId,
   );
+  const availabilityWorkerId = slot?.stylistId ?? stylistId;
+  const availabilityQuery = useQuery({
+    queryKey: ['booking-availability', date, serviceId, availabilityWorkerId, optionIds],
+    enabled: Boolean(serviceId && availabilityWorkerId),
+    refetchInterval: 30_000,
+    queryFn: () =>
+      adminApi<{ slots: Array<{ time: string }> }>(
+        `/booking-availability?${new URLSearchParams({ date, serviceId, stylistId: availabilityWorkerId, optionIds: optionIds.join(',') })}`,
+      ),
+  });
+  const serviceFits =
+    availabilityQuery.isSuccess &&
+    (slot
+      ? availabilityQuery.data.slots.some((item) => item.time === slot.time)
+      : availabilityQuery.data.slots.length > 0);
   const valid = Boolean(
-    serviceId &&
+    serviceFits &&
+      serviceId &&
       (salonClientId || name.trim().length >= 2) &&
       (slot || availableStylists.some((stylist) => stylist.id === stylistId)),
   );
@@ -1155,6 +1244,15 @@ function NewBookingSheet({
               <span>{estimatedDuration} min</span>
               <span className="font-display font-bold">{(estimatedPrice / 100).toFixed(2)} €</span>
             </div>
+          ) : null}
+          {serviceId && availabilityWorkerId && !serviceFits ? (
+            <p role="status" className="text-sm text-coral">
+              {availabilityQuery.isPending
+                ? t('Comprobando disponibilidad…')
+                : availabilityQuery.isError
+                  ? bookingErrorMessage(availabilityQuery.error)
+                  : bookingErrorMessage(new ApiError(409, slot ? 'slot_taken' : 'no_walk_in_slot'))}
+            </p>
           ) : null}
           <Button
             size="lg"

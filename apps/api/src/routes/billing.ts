@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { getDb, payments, salons } from '@korttes/db';
-import { applyDiscount } from '@korttes/shared';
+import { applyDiscount, isBillingMockEnabled, salonPlan } from '@korttes/shared';
 import { env } from '@korttes/shared/env';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -35,9 +35,11 @@ app.use('*', requireAuth, requireSalon);
 app.get('/', (c) => {
   const salon = c.get('salon');
   return c.json({
-    enabled: isStripeEnabled() || env.BILLING_MOCK === 'true',
+    enabled: isStripeEnabled() || isBillingMockEnabled(env),
     provider: isStripeEnabled() ? 'stripe' : 'mock',
     priceCents: env.SUBSCRIPTION_PRICE_CENTS,
+    plan: salonPlan(salon),
+    suspended: salon.accessSuspended,
     status: salon.subscriptionStatus,
     currentPeriodEnd: salon.currentPeriodEnd,
     cancelAtPeriodEnd: salon.stripeCancelAtPeriodEnd,
@@ -74,6 +76,7 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
   const db = getDb();
   const salon = c.get('salon');
   const { code, referralCode } = c.req.valid('json');
+  if (salon.accessSuspended) throw new HTTPException(403, { message: 'salon_suspended' });
 
   // Store the referral code if it's valid (a different real salon's code); the
   // reward is granted to the referrer only once this salon actually pays.
@@ -98,13 +101,14 @@ app.post('/checkout', zValidator('json', codeBody), async (c) => {
     };
   }
 
-  if (env.BILLING_MOCK === 'true') {
+  if (isBillingMockEnabled(env)) {
     await db
       .update(salons)
       .set({
         subscriptionStatus: 'active',
         currentPeriodEnd: addMonth(new Date()),
         canceledAt: null,
+        stripeCancelAtPeriodEnd: false,
         ...(discountUpdate ?? {}),
         ...(referredByCode ? { referredByCode } : {}),
       })
@@ -149,7 +153,7 @@ app.post('/cancel', async (c) => {
   const db = getDb();
   const [updated] = await db
     .update(salons)
-    .set({ subscriptionStatus: 'canceled', canceledAt: new Date() })
+    .set({ stripeCancelAtPeriodEnd: true, canceledAt: new Date() })
     .where(eq(salons.id, c.get('salon').id))
     .returning();
   return c.json({ status: updated?.subscriptionStatus });

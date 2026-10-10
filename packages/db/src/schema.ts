@@ -132,6 +132,10 @@ export const salons = pgTable('salons', {
   slotGranularityMinutes: integer('slot_granularity_minutes').notNull().default(5),
   // ── Billing ─────────────────────────────────────────────────────────────────
   subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
+  /** Explicit moderation suspension, independent of billing or the Free plan. */
+  accessSuspended: boolean('access_suspended').notNull().default(false),
+  /** Professional selected for Free; tenant ownership is validated by the API. */
+  freeStylistId: uuid('free_stylist_id'),
   /** Stripe objects are the source of truth while Stripe Billing is enabled. */
   stripeCustomerId: text('stripe_customer_id').unique(),
   stripeSubscriptionId: text('stripe_subscription_id').unique(),

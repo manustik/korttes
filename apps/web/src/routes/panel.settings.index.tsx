@@ -18,6 +18,7 @@ import {
   Store,
   Users,
 } from 'lucide-react';
+import { PlanUsage, usePlan } from '@/components/panel/plan';
 import { EnablePush } from '@/components/ui/enable-push';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { useI18n } from '@/lib/i18n';
@@ -50,6 +51,7 @@ const SUPPORT_MAILTO =
 function SettingsIndexPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const plan = usePlan();
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -64,6 +66,9 @@ function SettingsIndexPage() {
       </header>
 
       <EnablePush className="mb-4" description={t('Avísame de nuevas reservas y cancelaciones')} />
+      <div className="mb-4">
+        <PlanUsage />
+      </div>
 
       <nav className="flex flex-col divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface">
         {ITEMS.map(({ to, label, icon: Icon }) => (
@@ -76,6 +81,17 @@ function SettingsIndexPage() {
               <Icon className="size-4.5" />
             </span>
             <span className="flex-1 text-[15px] font-medium">{t(label)}</span>
+            {plan.data?.plan === 'free' &&
+              [
+                'CRM y fidelización',
+                'Caja e inventario',
+                'Reseñas',
+                'Recordar a clientes',
+              ].includes(label) && (
+                <span className="rounded-full bg-ink px-2 py-1 text-[10px] font-bold text-lime">
+                  PRO
+                </span>
+              )}
             <ChevronRight className="size-4 text-muted" />
           </Link>
         ))}

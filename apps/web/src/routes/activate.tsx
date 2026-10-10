@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import { Check, LogOut, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -22,6 +22,10 @@ interface BillingStatus {
   enabled: boolean;
   priceCents: number;
   status: 'none' | 'active' | 'past_due' | 'canceled';
+  suspended: boolean;
+  plan: 'free' | 'pro';
+  hasStripeSubscription: boolean;
+  provider: 'stripe' | 'mock';
 }
 
 interface CheckoutResponse {
@@ -44,9 +48,12 @@ export const Route = createFileRoute('/activate')({
   }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!data.session) throw redirect({ to: '/login', search: { next: '/activate', plan: 'pro' } });
     const { salon } = await getMe();
-    if (!salon) throw redirect({ to: await destinationAfterAuth() });
+    if (!salon) {
+      const to = await destinationAfterAuth('pro');
+      throw redirect({ to, ...(to === '/onboarding' ? { search: { plan: 'pro' } } : {}) });
+    }
     if (hasActiveSubscription(salon)) throw redirect({ to: '/panel' });
   },
   component: ActivatePage,
@@ -57,10 +64,12 @@ const FEATURES = [
   'Peluqueros y servicios ilimitados',
   'Agenda y recordatorios automáticos',
   'Tu enlace público para reservar',
+  'CRM, fidelización y estadísticas avanzadas',
 ];
 
 function ActivatePage() {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { checkout } = Route.useSearch();
 
@@ -85,11 +94,12 @@ function ActivatePage() {
   }, [checkout]);
 
   useEffect(() => {
-    if (checkout !== 'success' || billingQuery.data?.status !== 'active') return;
+    if (checkout !== 'success' || billingQuery.data?.plan !== 'pro') return;
     clearMeCache();
+    queryClient.invalidateQueries({ queryKey: ['salon-plan'] });
     toast.success(tx('¡Suscripción activada!'));
     navigate({ to: '/panel', replace: true });
-  }, [checkout, billingQuery.data?.status, navigate]);
+  }, [checkout, billingQuery.data?.plan, navigate, queryClient]);
 
   const applyCode = useMutation({
     mutationFn: () =>
@@ -122,26 +132,41 @@ function ActivatePage() {
         window.location.assign(res.url);
         return;
       }
-      // Mockup: activated directly.
+      if (res.mock !== true) {
+        toast.error(tx('No se ha podido iniciar el pago'));
+        return;
+      }
+      // Only the explicit development response activates immediately.
       clearMeCache();
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
+      queryClient.invalidateQueries({ queryKey: ['salon-plan'] });
       toast.success(tx('¡Suscripción activada!'));
       navigate({ to: '/panel' });
     },
     onError: () => toast.error(tx('No se ha podido iniciar el pago')),
   });
 
+  const portalMutation = useMutation({
+    mutationFn: () => billingApi<{ url: string }>('/portal', { method: 'POST' }),
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: () => toast.error(tx('No se ha podido abrir la gestión del pago')),
+  });
+
   async function signOut() {
     await supabase.auth.signOut();
     clearMeCache();
-    navigate({ to: '/' });
+    navigate({ to: '/acceso' });
   }
 
   if (billingQuery.isLoading) return <PageLoader />;
   const price = billingQuery.data?.priceCents ?? 1699;
   const pastDue = billingQuery.data?.status === 'past_due';
+  const manageExisting =
+    billingQuery.data?.hasStripeSubscription && (pastDue || billingQuery.data.status === 'active');
+  const waitingForPayment = checkout === 'success' && billingQuery.data?.plan !== 'pro';
 
   return (
-    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col px-6">
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
       <header className="flex items-center justify-between py-5">
         <span className="font-display text-2xl font-bold tracking-tight">korttes</span>
         <div className="flex items-center gap-2">
@@ -159,11 +184,33 @@ function ActivatePage() {
 
       <section className="flex flex-1 flex-col justify-center pb-10">
         <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
-          {pastDue ? t('Reactiva la suscripción') : t('Activa tu cuenta')}
+          {pastDue ? t('Reactiva la suscripción') : t('Pasa a Korttes Pro')}
         </h1>
         <p className="mt-3 text-[15px] text-muted">
-          {t('Un último paso: activa la suscripción para empezar a recibir reservas.')}
+          {t('Más citas, gestión de equipo y todas las herramientas para tu negocio.')}
         </p>
+        {billingQuery.isError && (
+          <div role="alert" className="mt-4 rounded-card border border-coral p-4 text-sm">
+            <p>
+              {t('No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.')}
+            </p>
+            <Button variant="outline" className="mt-3" onClick={() => billingQuery.refetch()}>
+              {t('Reintentar')}
+            </Button>
+          </div>
+        )}
+        {waitingForPayment && (
+          <p role="status" className="mt-4 rounded-card bg-lime/15 p-4 text-sm">
+            {t(
+              'Estamos confirmando tu suscripción. Pro se activará cuando Stripe confirme el pago. Puedes seguir usando Gratis mientras tanto.',
+            )}
+          </p>
+        )}
+        {billingQuery.data && !billingQuery.data.enabled && (
+          <p role="alert" className="mt-4 text-sm text-coral">
+            {t('Los pagos aún no están configurados')}
+          </p>
+        )}
 
         {/* Price + description card */}
         <div className="mt-8 rounded-card border border-hairline bg-surface p-6 shadow-card">
@@ -183,6 +230,13 @@ function ActivatePage() {
             <span className="text-muted">{t('/mes')}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{t('Sin permanencia. Cancela cuando quieras.')}</p>
+          <p className="mt-3 text-sm text-muted">
+            {discount?.valid && discount.durationMonths
+              ? `${t('Precio promocional durante')} ${discount.durationMonths} ${t('meses')}. ${t('Después')}: ${formatPrice(price)}${t('/mes')}. ${t('Renovación automática. Se solicitará una tarjeta, incluso si el primer mes es gratis.')}`
+              : t(
+                  'Renovación mensual automática. Confirma el precio y las condiciones en Stripe antes de suscribirte.',
+                )}
+          </p>
 
           {/* Discount code */}
           {discount?.valid ? (
@@ -249,11 +303,31 @@ function ActivatePage() {
         <Button
           size="lg"
           className="w-full"
-          disabled={payMutation.isPending}
-          onClick={() => payMutation.mutate()}
+          disabled={
+            payMutation.isPending ||
+            portalMutation.isPending ||
+            billingQuery.isError ||
+            !billingQuery.data?.enabled ||
+            billingQuery.data.suspended ||
+            waitingForPayment
+          }
+          onClick={() => (manageExisting ? portalMutation.mutate() : payMutation.mutate())}
         >
-          {payMutation.isPending ? t('Redirigiendo…') : t('Pagar')}
+          {payMutation.isPending || portalMutation.isPending
+            ? t('Redirigiendo…')
+            : manageExisting
+              ? t('Gestionar pago y facturas')
+              : t('Continuar con Stripe')}
         </Button>
+        {!billingQuery.data?.suspended ? (
+          <Link to="/panel" className="mt-3 block py-2 text-center text-sm font-semibold underline">
+            {t('Continuar con Gratis')}
+          </Link>
+        ) : (
+          <p className="mt-3 text-sm text-coral">
+            {t('Tu cuenta está suspendida. Contacta con soporte.')}
+          </p>
+        )}
       </footer>
     </main>
   );

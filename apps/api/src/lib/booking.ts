@@ -21,6 +21,7 @@ import {
   BOOKING_LEAD_TIME_MINUTES,
   type BusyInterval,
   computeAvailableStartTimes,
+  hasProPlan,
   localToUtcIso,
   localWeekday,
   MINUTES_IN_DAY,
@@ -30,6 +31,8 @@ import {
   utcToLocalMinutes,
 } from '@korttes/shared';
 import { and, count, eq, gt, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
+import { freeProfessional, planSummary } from './plans.js';
 import type { ResolvedServiceSelection } from './service-selection.js';
 
 export interface Slot {
@@ -70,6 +73,10 @@ async function loadDayContext(
   let candidates = allowedStylistIds
     ? allCandidates.filter((s) => allowedStylistIds.has(s.id))
     : allCandidates;
+  if (!hasProPlan(salon) && !excludeBookingId) {
+    const selected = await freeProfessional(salon);
+    candidates = candidates.filter((stylist) => stylist.id === selected);
+  }
 
   if (candidates.length > 0) {
     const leave = await db
@@ -473,6 +480,13 @@ export function orderCandidateIds(
 export async function createBooking(args: CreateBookingArgs): Promise<Booking> {
   const db = getDb();
   const { salon, service, dateStr, time, stylistId } = args;
+  if (salon.accessSuspended) throw new HTTPException(403, { message: 'salon_suspended' });
+  if (!hasProPlan(salon)) {
+    const usage = await planSummary(salon, dateStr.slice(0, 7));
+    if (usage.remaining === 0) throw new HTTPException(409, { message: 'free_booking_limit' });
+    if (stylistId && stylistId !== usage.freeStylistId)
+      throw new HTTPException(402, { message: 'free_professional_limit' });
+  }
 
   const durationMinutes = args.selection?.durationMinutes ?? service.durationMinutes;
 

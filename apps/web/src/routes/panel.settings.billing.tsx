@@ -3,15 +3,18 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronRight, CreditCard, Receipt } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { PlanUsage, usePlan } from '@/components/panel/plan';
 import { SettingsHeader } from '@/components/panel/settings-header';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/ui/spinner';
-import { billingApi } from '@/lib/api';
+import { billingApi, clearMeCache } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale, tx } from '@/lib/i18n-core';
 import { cn, formatPrice } from '@/lib/utils';
 
 interface BillingStatus {
+  plan: 'free' | 'pro';
+  suspended: boolean;
   enabled: boolean;
   provider: 'stripe' | 'mock';
   priceCents: number;
@@ -20,11 +23,6 @@ interface BillingStatus {
   cancelAtPeriodEnd: boolean;
   hasStripeSubscription: boolean;
   card: { brand: string | null; last4: string | null } | null;
-}
-
-interface StripeCheckout {
-  url: string;
-  provider: 'stripe';
 }
 
 export const Route = createFileRoute('/panel/settings/billing')({
@@ -40,6 +38,7 @@ function BillingPage() {
   const { paid, checkout } = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
+  const planQuery = usePlan();
 
   const billingQuery = useQuery({
     queryKey: ['billing'],
@@ -47,6 +46,12 @@ function BillingPage() {
     // Stripe activates asynchronously via its signed webhook; poll briefly after return.
     refetchInterval: paid === '1' || checkout === 'success' ? 2000 : false,
   });
+
+  useEffect(() => {
+    if (!billingQuery.data?.plan) return;
+    clearMeCache();
+    queryClient.invalidateQueries({ queryKey: ['salon-plan'] });
+  }, [billingQuery.data?.plan, queryClient]);
 
   // Feedback on return from the hosted checkout.
   useEffect(() => {
@@ -60,17 +65,13 @@ function BillingPage() {
     }
   }, [paid, checkout, navigate]);
 
-  const checkoutMutation = useMutation({
-    mutationFn: () => billingApi<StripeCheckout>('/checkout', { method: 'POST' }),
-    onSuccess: ({ url }) => window.location.assign(url),
-    onError: () => toast.error(tx('No se ha podido iniciar el pago')),
-  });
-
   const cancelMutation = useMutation({
     mutationFn: () => billingApi('/cancel', { method: 'POST' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['billing'] });
-      toast.success(tx('Suscripción cancelada'));
+      queryClient.invalidateQueries({ queryKey: ['salon-plan'] });
+      clearMeCache();
+      toast.success(tx('Renovación cancelada. Después volverás a Gratis.'));
     },
     onError: () => toast.error(tx('Ha habido un error')),
   });
@@ -91,6 +92,7 @@ function BillingPage() {
   }
 
   const b = billingQuery.data;
+  const pro = b?.plan === 'pro';
   const periodEnd = b?.currentPeriodEnd
     ? new Intl.DateTimeFormat(currentLocale(), {
         day: 'numeric',
@@ -109,6 +111,12 @@ function BillingPage() {
   return (
     <main className="safe-top px-5 pb-8">
       <SettingsHeader title={t('Suscripción')} />
+      <PlanUsage />
+      {billingQuery.isError && (
+        <p role="alert" className="my-4 text-coral">
+          {t('No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.')}
+        </p>
+      )}
 
       {b && !b.enabled ? (
         <p className="rounded-card border border-dashed border-hairline py-10 text-center text-[15px] text-muted">
@@ -119,12 +127,16 @@ function BillingPage() {
           <div className="rounded-card border border-hairline bg-surface p-5 shadow-card">
             <div className="flex items-baseline justify-between">
               <span className="font-display text-3xl font-bold tracking-tight">
-                {formatPrice(b.priceCents)}
+                {pro ? formatPrice(b.priceCents) : formatPrice(0)}
               </span>
               <span className="text-sm text-muted">{t('/mes')}</span>
             </div>
             <p className="mt-1 text-sm text-muted">
-              {t('Peluqueros y reservas ilimitados, recordatorios incluidos')}
+              {t(
+                pro
+                  ? 'Korttes Pro: equipo y citas ilimitadas, herramientas avanzadas incluidas.'
+                  : 'Gratis: 1 profesional, 30 citas al mes y sin tarjeta.',
+              )}
             </p>
             <div className="mt-4 flex items-center gap-2">
               <span
@@ -133,7 +145,7 @@ function BillingPage() {
                   STATUS_BADGE[b.status].cls,
                 )}
               >
-                {STATUS_BADGE[b.status].label}
+                {pro ? STATUS_BADGE[b.status].label : t('Gratis')}
               </span>
               {b.card?.last4 ? (
                 <span className="flex items-center gap-1 text-xs text-muted">
@@ -142,16 +154,23 @@ function BillingPage() {
                 </span>
               ) : null}
             </div>
-            {periodEnd ? (
+            {pro && periodEnd ? (
               <p className="mt-3 text-sm text-muted">
                 {b.status === 'canceled' || b.cancelAtPeriodEnd
                   ? `${t('Acceso hasta el')} ${periodEnd}`
                   : `${t('Próximo cobro')}: ${periodEnd}`}
               </p>
             ) : null}
+            {pro && b.cancelAtPeriodEnd && (
+              <p className="mt-3 text-sm text-muted">
+                {t(
+                  'Al terminar el periodo volverás a Gratis: 1 profesional y 30 citas al mes. Conservaremos tus datos y citas existentes.',
+                )}
+              </p>
+            )}
           </div>
 
-          {b.status === 'active' || (b.status === 'past_due' && b.hasStripeSubscription) ? (
+          {pro || (b.status === 'past_due' && b.hasStripeSubscription) ? (
             <div className="flex flex-col gap-3">
               {b.provider === 'stripe' ? (
                 <Button
@@ -183,20 +202,23 @@ function BillingPage() {
               ) : null}
             </div>
           ) : (
-            <Button
-              size="lg"
-              disabled={checkoutMutation.isPending}
-              onClick={() => checkoutMutation.mutate()}
+            <Link
+              to="/activate"
+              className="flex min-h-12 items-center justify-center rounded-full bg-lime px-4 font-semibold"
             >
-              {checkoutMutation.isPending
-                ? t('Redirigiendo…')
-                : b.status === 'past_due'
-                  ? t('Actualizar el pago')
-                  : t('Suscríbete')}
-            </Button>
+              {t('Pasar a Pro')}
+            </Link>
           )}
         </div>
       ) : null}
+
+      {pro && (planQuery.data?.professionals.length ?? 0) > 1 && (
+        <p className="mt-4 text-sm text-muted">
+          {t(
+            'Si vuelves a Gratis, podrás elegir el profesional disponible para nuevas reservas en Ajustes → Equipo.',
+          )}
+        </p>
+      )}
 
       <Link
         to="/panel/settings/billing-info"

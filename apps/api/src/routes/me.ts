@@ -19,6 +19,7 @@ import {
 import {
   BOOKING_MAX_DAYS_AHEAD,
   dateSchema,
+  hasProPlan,
   localToUtcIso,
   MINUTES_IN_DAY,
   minutesToTimeString,
@@ -45,12 +46,7 @@ const cancellationSchema = z.object({
 });
 
 function isActiveSalon(salon: typeof salons.$inferSelect): boolean {
-  return (
-    salon.subscriptionStatus === 'active' &&
-    salon.currentPeriodEnd !== null &&
-    salon.currentPeriodEnd > new Date() &&
-    salon.isPublic
-  );
+  return !salon.accessSuspended && salon.isPublic;
 }
 
 function assertRescheduleDate(
@@ -634,7 +630,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
     const rebook = [];
     for (const v of lastVisits) {
       const salon = byId.get(v.salonId);
-      if (!salon?.rebookIntervalWeeks || futureSet.has(v.salonId)) continue;
+      if (!salon?.rebookIntervalWeeks || !hasProPlan(salon) || futureSet.has(v.salonId)) continue;
       const cutoff = new Date(Date.now() - salon.rebookIntervalWeeks * 7 * 86400000);
       if (new Date(v.lastVisit) >= cutoff) continue;
       const weeksAgo = Math.floor((Date.now() - new Date(v.lastVisit).getTime()) / (7 * 86400000));
@@ -653,6 +649,9 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
         referralEnabled: salons.clientReferralEnabled,
         referralReward: salons.clientReferralReward,
         referralWelcomeReward: salons.clientReferralWelcomeReward,
+        subscriptionStatus: salons.subscriptionStatus,
+        currentPeriodEnd: salons.currentPeriodEnd,
+        accessSuspended: salons.accessSuspended,
       })
       .from(salonClients)
       .innerJoin(salons, eq(salons.id, salonClients.salonId))
@@ -695,7 +694,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
     const profileBySalon = new Map(profiles.map((profile) => [profile.client.salonId, profile]));
     const programs = programRows.flatMap((program) => {
       const profile = profileBySalon.get(program.salonId);
-      if (!profile) return [];
+      if (!profile || !hasProPlan(profile)) return [];
       const lastRedemption = redemptionRows.find(
         (redemption) =>
           redemption.programId === program.id && redemption.salonClientId === profile.client.id,
@@ -738,7 +737,7 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       };
     });
     const referrals = profiles
-      .filter((profile) => profile.referralEnabled)
+      .filter((profile) => profile.referralEnabled && hasProPlan(profile))
       .map((profile) => ({
         salonName: profile.salonName,
         salonSlug: profile.salonSlug,
@@ -762,7 +761,15 @@ export const meRoutes = new Hono<{ Variables: AuthVariables }>()
       })
       .from(bookings)
       .innerJoin(salons, eq(bookings.salonId, salons.id))
-      .where(and(eq(bookings.customerId, customer.id), eq(salons.loyaltyEnabled, true)));
+      .where(
+        and(
+          eq(bookings.customerId, customer.id),
+          eq(salons.loyaltyEnabled, true),
+          eq(salons.subscriptionStatus, 'active'),
+          gt(salons.currentPeriodEnd, new Date()),
+          eq(salons.accessSuspended, false),
+        ),
+      );
 
     const loyalty = [];
     for (const s of salonRows) {

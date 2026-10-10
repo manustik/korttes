@@ -1,33 +1,37 @@
-import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
+import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tanstack/react-router';
 import { BarChart3, CalendarDays, Settings, Users } from 'lucide-react';
 import { motion } from 'motion/react';
-import { destinationAfterAuth, getMe, hasActiveSubscription } from '@/lib/api';
+import { PlanContent } from '@/components/panel/plan';
+import { destinationAfterAuth, getMe } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/panel')({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!data.session)
+      throw redirect({ to: '/login', search: { next: location.href, plan: 'free' } });
     // getMe() is cached/deduped so preloads don't flood /admin/me.
     const { salon } = await getMe();
     if (!salon) throw redirect({ to: await destinationAfterAuth() });
-    // Panel is locked until the subscription is active.
-    if (!hasActiveSubscription(salon)) throw redirect({ to: '/activate' });
+    if (salon.accessSuspended) throw redirect({ to: '/activate' });
   },
   component: PanelLayout,
 });
 
 function PanelLayout() {
   const { t } = useI18n();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <div className="relative mx-auto h-dvh w-full overflow-hidden md:max-w-md">
       {/* Content scrolls full-height so it passes behind the floating glass bar
           (the iOS 26 Liquid Glass look); the bottom inset keeps the last items
           clear of the bar. */}
       <div className="h-full min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
-        <Outlet />
+        <PlanContent pathname={pathname}>
+          <Outlet />
+        </PlanContent>
       </div>
       {/* Wrapper is click-through; only the capsule itself is interactive. */}
       <nav className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">

@@ -64,7 +64,8 @@ function AccessChooser() {
         className="relative flex flex-col gap-2.5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
       >
         <Link
-          to="/panel"
+          to="/login"
+          search={{ next: '/panel', plan: 'free' }}
           className="flex h-[52px] items-center justify-center rounded-full bg-lime font-display text-base font-bold text-on-lime"
         >
           {t('Gestionar mi negocio')}

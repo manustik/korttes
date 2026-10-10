@@ -15,6 +15,7 @@ import { motion } from 'motion/react';
 type Translate = (key: string) => string;
 
 interface JourneyStep {
+  plan?: 'pro';
   title: string;
   body: string;
   points: string[];
@@ -43,11 +44,11 @@ interface RoleChapterProps {
 const BUSINESS_STEPS: JourneyStep[] = [
   {
     title: 'Crea y activa el negocio',
-    body: 'El propietario entra con Google o correo, completa el onboarding y activa el plan mensual para abrir su panel.',
+    body: 'Elige Gratis o Pro al registrarte con Google o correo y configura el negocio. Gratis abre el panel sin tarjeta; si eliges Pro, confirma después la suscripción en Stripe o continúa con Gratis.',
     points: [
       'Nombre, enlace público, dirección, teléfono y zona horaria.',
       'Primer horario, profesional y servicio durante el alta.',
-      'Un único plan de 16,99 € al mes, sin permanencia ni comisión por cita.',
+      'Empieza Gratis: 1 profesional y 30 citas al mes, sin tarjeta. Pro por 16,99 €/mes, con equipo y herramientas avanzadas, sin comisión por cita.',
     ],
   },
   {
@@ -69,6 +70,7 @@ const BUSINESS_STEPS: JourneyStep[] = [
     ],
   },
   {
+    plan: 'pro',
     title: 'Organiza el equipo',
     body: 'El negocio puede trabajar con profesionales internos o con trabajadores que tengan su propia cuenta.',
     points: [
@@ -88,6 +90,7 @@ const BUSINESS_STEPS: JourneyStep[] = [
     ],
   },
   {
+    plan: 'pro',
     title: 'Conoce y protege a tus clientes',
     body: 'Cada reserva alimenta automáticamente un CRM práctico para el trabajo diario.',
     points: [
@@ -98,6 +101,7 @@ const BUSINESS_STEPS: JourneyStep[] = [
     ],
   },
   {
+    plan: 'pro',
     title: 'Mide y recupera negocio',
     body: 'El resumen convierte las citas en decisiones concretas para llenar mejor la agenda.',
     points: [
@@ -159,7 +163,7 @@ const CUSTOMER_STEPS: JourneyStep[] = [
   },
   {
     title: 'Vuelve sin empezar de cero',
-    body: 'Las herramientas de relación solo aparecen cuando el negocio decide activarlas.',
+    body: 'La lista de espera y la fidelización aparecen cuando el negocio tiene Pro y decide activarlas. La cuenta del cliente sigue siendo gratuita.',
     points: [
       'Lista de espera y aviso Push cuando se libera un hueco compatible.',
       'Tarjeta de fidelidad digital con la recompensa definida por el establecimiento.',
@@ -264,7 +268,7 @@ const WORKER_SCREENS: ProductScreen[] = [
 
 export function CompleteProductTour({ t }: { t: Translate }) {
   return (
-    <section id="como-funciona" className="scroll-mt-24 border-t border-hairline py-24 sm:py-32">
+    <section id="guia-perfiles" className="scroll-mt-24 border-t border-hairline py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -276,12 +280,17 @@ export function CompleteProductTour({ t }: { t: Translate }) {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
             {t('El recorrido completo')}
           </p>
-          <h2 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.9] tracking-[-0.05em] sm:text-6xl lg:text-7xl">
+          <h2 className="mt-4 font-display text-4xl font-bold leading-tight tracking-[-0.05em] sm:text-6xl">
             {t('Tres perfiles. Un negocio siempre sincronizado.')}
           </h2>
           <p className="mt-6 max-w-3xl text-lg leading-relaxed text-muted">
             {t(
               'El negocio configura las reglas, el cliente reserva y el trabajador recibe su cita. Cada persona ve exactamente lo que necesita.',
+            )}
+          </p>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted">
+            {t(
+              'La agenda, las reservas y la ficha básica de clientes están en Gratis. Equipo, CRM completo, estadísticas avanzadas, lista de espera y fidelización requieren Pro. Las capturas muestran también funciones Pro.',
             )}
           </p>
         </motion.div>
@@ -349,7 +358,7 @@ export function CompleteProductTour({ t }: { t: Translate }) {
             </h3>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-paper/60">
               {t(
-                'Tus clientes y trabajadores acceden gratis. La suscripción de 16,99 € al mes corresponde únicamente al negocio.',
+                'Tus clientes y trabajadores acceden gratis. El negocio puede empezar con Gratis o activar Pro por 16,99 € al mes.',
               )}
             </p>
           </div>
@@ -485,7 +494,7 @@ function RoleChapter({
           <p className="mt-5 font-display text-xl font-bold">{t(profileName)}</p>
         </div>
         <div>
-          <h3 className="max-w-4xl font-display text-4xl font-bold uppercase leading-[0.9] tracking-[-0.05em] sm:text-6xl">
+          <h3 className="max-w-4xl font-display text-4xl font-bold leading-tight tracking-[-0.05em] sm:text-6xl">
             {t(title)}
           </h3>
           <p className={`mt-5 max-w-3xl text-lg leading-relaxed ${mutedClass}`}>{t(intro)}</p>
@@ -515,6 +524,11 @@ function RoleChapter({
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span className={`h-px flex-1 ${dark ? 'bg-white/10' : 'bg-ink/10'}`} />
+              {step.plan === 'pro' ? (
+                <span className="rounded-full bg-ink px-2 py-1 text-[10px] font-bold text-lime">
+                  Korttes Pro
+                </span>
+              ) : null}
             </div>
             <h4 className="mt-7 font-display text-2xl font-bold leading-tight tracking-tight">
               {t(step.title)}

@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { parseAuthSearch } from '@korttes/shared';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,12 +9,14 @@ import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 
 export const Route = createFileRoute('/nueva-contrasena')({
+  validateSearch: parseAuthSearch,
   component: NewPasswordPage,
 });
 
 function NewPasswordPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [ready, setReady] = useState(false);
@@ -41,18 +44,27 @@ function NewPasswordPage() {
       return;
     }
     toast.success(tx('Contraseña actualizada'));
-    navigate({ to: '/login', replace: true });
+    navigate({ to: '/login', search, replace: true });
   }
 
   return (
-    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col justify-center px-6">
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col justify-center pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
       <h1 className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
         {t('Nueva contraseña')}
       </h1>
       {!ready ? (
-        <p className="mt-5 text-sm text-muted">
-          {t('Abre esta pantalla desde el enlace recibido por correo.')}
-        </p>
+        <div>
+          <p className="mt-5 text-sm text-muted">
+            {t('Abre esta pantalla desde el enlace recibido por correo.')}
+          </p>
+          <Link
+            to="/recuperar-contrasena"
+            search={search}
+            className="mt-4 block text-sm font-semibold underline"
+          >
+            {t('Solicitar un nuevo enlace')}
+          </Link>
+        </div>
       ) : (
         <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
           <Field

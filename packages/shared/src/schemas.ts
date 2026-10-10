@@ -11,6 +11,17 @@ export const RESERVED_SLUGS = [
   'admin',
   'assets',
   'auth',
+  'activate',
+  'acceso',
+  'app',
+  'cliente',
+  'cuenta',
+  'mis-reservas',
+  'trabajador',
+  'recuperar-contrasena',
+  'nueva-contrasena',
+  'legal',
+  'negocio',
   'my',
   'superadmin',
 ] as const;
@@ -190,6 +201,16 @@ export const weeklyHoursSchema = z
   .array(dayHoursSchema)
   .max(7)
   .refine((days) => new Set(days.map((d) => d.weekday)).size === days.length, 'Duplicate weekday');
+
+/** Initial provisioning is always Free. Upgrade happens only through billing. */
+export const onboardingSchema = z
+  .object({
+    salon: salonSchema.pick({ name: true, slug: true, address: true, phone: true }).strict(),
+    openingHours: weeklyHoursSchema.refine((days) => days.length > 0, 'Opening hours required'),
+    stylist: stylistSchema.pick({ name: true }).strict(),
+    service: serviceSchema.pick({ name: true, durationMinutes: true, priceCents: true }).strict(),
+  })
+  .strict();
 
 export const availabilityQuerySchema = z.object({
   serviceId: z.string().uuid(),

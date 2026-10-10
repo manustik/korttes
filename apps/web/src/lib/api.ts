@@ -1,3 +1,4 @@
+import { hasProPlan } from '@korttes/shared';
 import { supabase } from './supabase';
 
 const API_BASE = `${import.meta.env.VITE_API_URL ?? 'http://localhost:4000'}/api/v1`;
@@ -130,6 +131,7 @@ export interface MeResponse {
     id: string;
     subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled';
     currentPeriodEnd: string | null;
+    accessSuspended?: boolean;
   } | null;
 }
 
@@ -144,11 +146,7 @@ export interface AccountSummaryResponse {
 }
 
 export function hasActiveSubscription(salon: NonNullable<MeResponse['salon']>): boolean {
-  return (
-    salon.subscriptionStatus === 'active' &&
-    Boolean(salon.currentPeriodEnd) &&
-    new Date(salon.currentPeriodEnd!).getTime() > Date.now()
-  );
+  return hasProPlan(salon);
 }
 
 // Route guards run on every navigation AND on every link preload
@@ -156,19 +154,23 @@ export function hasActiveSubscription(salon: NonNullable<MeResponse['salon']>): 
 // /admin/me. Memoize the result briefly and dedupe in-flight calls.
 let meCache: { at: number; data: MeResponse } | null = null;
 let meInflight: Promise<MeResponse> | null = null;
+let meGeneration = 0;
 const ME_TTL_MS = 5000;
 
 export async function getMe(): Promise<MeResponse> {
   if (meCache && Date.now() - meCache.at < ME_TTL_MS) return meCache.data;
   if (meInflight) return meInflight;
+  const generation = meGeneration;
   meInflight = adminApi<MeResponse>('/me')
     .then((data) => {
-      meCache = { at: Date.now(), data };
-      meInflight = null;
+      if (generation === meGeneration) {
+        meCache = { at: Date.now(), data };
+        meInflight = null;
+      }
       return data;
     })
     .catch((err) => {
-      meInflight = null;
+      if (generation === meGeneration) meInflight = null;
       throw err;
     });
   return meInflight;
@@ -176,22 +178,31 @@ export async function getMe(): Promise<MeResponse> {
 
 /** Clear the cached /me (call on sign-in / sign-out). */
 export function clearMeCache(): void {
+  meGeneration++;
   meCache = null;
   meInflight = null;
 }
 
 /** Where a user should land right after authenticating. */
-export async function destinationAfterAuth(): Promise<
+export async function destinationAfterAuth(
+  preferredPlan?: 'free' | 'pro',
+): Promise<
   '/superadmin' | '/panel' | '/activate' | '/trabajador' | '/mis-reservas' | '/onboarding'
 > {
   // Resolve existing roles before treating an authenticated account as a new
   // salon. The account endpoint only reads profiles and never provisions one.
   if (await isSuperadmin()) return '/superadmin';
+  if (preferredPlan) {
+    const { salon } = await getMe();
+    if (!salon) return '/onboarding';
+    if (salon.accessSuspended || (preferredPlan === 'pro' && !hasActiveSubscription(salon)))
+      return '/activate';
+    return '/panel';
+  }
   const account = await accountApi<AccountSummaryResponse>('');
   if (account.roles.salon) {
     const { salon } = await getMe();
     if (!salon) return '/onboarding';
-    if (!hasActiveSubscription(salon)) return '/activate';
     return '/panel';
   }
   if (account.roles.worker) return '/trabajador';

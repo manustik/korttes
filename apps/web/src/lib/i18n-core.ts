@@ -3,12 +3,142 @@
  * translates them. A key without a translation falls back to Spanish.
  */
 
+import { LANDING_CA } from './landing-translations';
+
 export type Lang = 'ca' | 'es';
 
 const ES: Record<string, string> = {};
 
 /** Catalan translations, keyed by the Spanish source string. */
 const CA: Record<string, string> = {
+  ...LANDING_CA,
+  'Elige cómo empezar': 'Tria com començar',
+  'Solicitar un nuevo enlace': 'Demanar un nou enllaç',
+  'Elige Gratis o Pro al registrarte con Google o correo y configura el negocio. Gratis abre el panel sin tarjeta; si eliges Pro, confirma después la suscripción en Stripe o continúa con Gratis.':
+    'Tria Gratis o Pro en registrar-te amb Google o correu i configura el negoci. Gratis obre el panell sense targeta; si tries Pro, confirma després la subscripció a Stripe o continua amb Gratis.',
+  'Este enlace no está disponible. Elige otro nombre para el enlace.':
+    'Aquest enllaç no està disponible. Tria un altre nom per a l’enllaç.',
+  'Activa al menos un día y revisa que las horas de apertura, cierre y descanso estén en orden.':
+    'Activa almenys un dia i comprova que les hores d’obertura, tancament i descans estiguin en ordre.',
+  'Revisa tu correo para confirmar la cuenta y continuar.':
+    'Revisa el correu per confirmar el compte i continuar.',
+  '1 profesional': '1 professional',
+  'citas al mes': 'cites al mes',
+  'Sin tarjeta': 'Sense targeta',
+  'Citas ilimitadas, equipo y herramientas avanzadas.':
+    'Cites il·limitades, equip i eines avançades.',
+  'Sin límite de tiempo. Puedes pasar a Pro cuando quieras.':
+    'Sense límit de temps. Pots passar a Pro quan vulguis.',
+  'Primero configura tu negocio. Después podrás aplicar un código y confirmar la suscripción en Stripe. No se cobrará nada al registrarte.':
+    'Primer configura el negoci. Després podràs aplicar un codi i confirmar la subscripció a Stripe. No es cobrarà res en registrar-te.',
+  'Revisa tu correo para confirmar la cuenta. Al volver conservaremos el plan que has elegido.':
+    'Revisa el correu per confirmar el compte. En tornar conservarem el pla que has triat.',
+  'No se ha podido continuar. Comprueba tu conexión y vuelve a intentarlo.':
+    'No s’ha pogut continuar. Comprova la connexió i torna-ho a provar.',
+  'Continúa para configurar tu negocio y descubrir Pro.':
+    'Continua per configurar el negoci i descobrir Pro.',
+  'Continúa para empezar con Gratis, sin tarjeta.':
+    'Continua per començar amb Gratis, sense targeta.',
+  'No se ha podido completar la configuración. Comprueba tu conexión y vuelve a intentarlo.':
+    'No s’ha pogut completar la configuració. Comprova la connexió i torna-ho a provar.',
+  'CRM, fidelización y estadísticas avanzadas': 'CRM, fidelització i estadístiques avançades',
+  'Estamos confirmando tu suscripción. Pro se activará cuando Stripe confirme el pago. Puedes seguir usando Gratis mientras tanto.':
+    'Estem confirmant la subscripció. Pro s’activarà quan Stripe confirmi el pagament. Mentrestant pots continuar utilitzant Gratis.',
+  'Precio promocional durante': 'Preu promocional durant',
+  Después: 'Després',
+  'Renovación automática. Se solicitará una tarjeta, incluso si el primer mes es gratis.':
+    'Renovació automàtica. Es demanarà una targeta, encara que el primer mes sigui gratis.',
+  'Renovación mensual automática. Confirma el precio y las condiciones en Stripe antes de suscribirte.':
+    'Renovació mensual automàtica. Confirma el preu i les condicions a Stripe abans de subscriure’t.',
+  'Continuar con Stripe': 'Continuar amb Stripe',
+  'Editar cliente': 'Editar client',
+  Gratis: 'Gratis',
+  citas: 'cites',
+  'Uso del plan Gratis': 'Ús del pla Gratis',
+  'Citas del mes': 'Cites del mes',
+  'Pasar a Pro': 'Passar a Pro',
+  'Descubrir Korttes Pro': 'Descobrir Korttes Pro',
+  'Pasa a Korttes Pro': 'Passa a Korttes Pro',
+  'Continuar con Gratis': 'Continuar amb Gratis',
+  'Tu cuenta está suspendida. Contacta con soporte.':
+    'El teu compte està suspès. Contacta amb suport.',
+  'Has alcanzado el límite de este mes. Puedes gestionar tus citas existentes o pasar a Pro para crear más.':
+    'Has arribat al límit d’aquest mes. Pots gestionar les cites existents o passar a Pro per crear-ne més.',
+  'Te estás acercando a las 30 citas de este mes. Pro no tiene límite de citas.':
+    'T’acostes a les 30 cites d’aquest mes. Pro no té límit de cites.',
+  'Una herramienta de Korttes Pro': 'Una eina de Korttes Pro',
+  'Haz crecer tu negocio con Pro': 'Fes créixer el teu negoci amb Pro',
+  'Equipo, citas ilimitadas, CRM completo, estadísticas avanzadas y fidelización por 16,99 €/mes.':
+    'Equip, cites il·limitades, CRM complet, estadístiques avançades i fidelització per 16,99 €/mes.',
+  'Tu plan Gratis sigue disponible. No perderás tus datos al cambiar de plan.':
+    'El teu pla Gratis continua disponible. No perdràs les dades en canviar de pla.',
+  'No se han podido cargar los datos. Comprueba tu conexión y vuelve a intentarlo.':
+    'No s’han pogut carregar les dades. Comprova la connexió i torna-ho a provar.',
+  'Resultados del mes actual. Los informes de ingresos, equipo y evolución están disponibles en Pro.':
+    'Resultats del mes actual. Els informes d’ingressos, equip i evolució estan disponibles a Pro.',
+  'Sin datos de contacto': 'Sense dades de contacte',
+  'Todavía no hay clientes. Se añadirán al crear reservas o puedes añadirlos aquí.':
+    'Encara no hi ha clients. S’afegiran en crear reserves o els pots afegir aquí.',
+  'Sin citas todavía': 'Encara sense cites',
+  'Mensaje para clientes bloqueados': 'Missatge per als clients bloquejats',
+  'Las reglas de confirmación, restricciones personalizadas y controles avanzados están disponibles en Pro.':
+    'Les regles de confirmació, restriccions personalitzades i controls avançats estan disponibles a Pro.',
+  'Gratis incluye un profesional para nuevas reservas. Tu equipo y sus citas anteriores se conservan al cambiar de plan.':
+    'Gratis inclou un professional per a noves reserves. L’equip i les cites anteriors es conserven en canviar de pla.',
+  'Profesional disponible para reservar': 'Professional disponible per reservar',
+  'Nombre del profesional': 'Nom del professional',
+  'Horario del profesional': 'Horari del professional',
+  'Has alcanzado las 30 citas de ese mes en Gratis. Cancela una cita que no vaya a realizarse o pasa a Pro para crear más.':
+    'Has arribat a les 30 cites d’aquest mes a Gratis. Cancel·la una cita que no es farà o passa a Pro per crear-ne més.',
+  'Gratis permite reservar con un profesional. Elige el profesional de tu plan en Ajustes o pasa a Pro para usar todo el equipo.':
+    'Gratis permet reservar amb un professional. Tria el professional del pla a Ajustos o passa a Pro per utilitzar tot l’equip.',
+  'Esta función está incluida en Korttes Pro. Tu plan Gratis y tus citas existentes siguen disponibles.':
+    'Aquesta funció està inclosa a Korttes Pro. El pla Gratis i les cites existents continuen disponibles.',
+  'Este negocio ha alcanzado su límite de reservas para este mes. Prueba otra fecha o contacta con el establecimiento.':
+    'Aquest negoci ha arribat al límit de reserves d’aquest mes. Prova una altra data o contacta amb l’establiment.',
+  'Prueba otra fecha o contacta con el establecimiento.':
+    'Prova una altra data o contacta amb l’establiment.',
+  'Este profesional no está disponible para nuevas reservas. Actualiza y elige otro.':
+    'Aquest professional no està disponible per a noves reserves. Actualitza i tria’n un altre.',
+  'Renovación cancelada. Después volverás a Gratis.':
+    'Renovació cancel·lada. Després tornaràs a Gratis.',
+  'Korttes Pro: equipo y citas ilimitadas, herramientas avanzadas incluidas.':
+    'Korttes Pro: equip i cites il·limitades, eines avançades incloses.',
+  'Gratis: 1 profesional, 30 citas al mes y sin tarjeta.':
+    'Gratis: 1 professional, 30 cites al mes i sense targeta.',
+  'Al terminar el periodo volverás a Gratis: 1 profesional y 30 citas al mes. Conservaremos tus datos y citas existentes.':
+    'En acabar el període tornaràs a Gratis: 1 professional i 30 cites al mes. Conservarem les dades i les cites existents.',
+  'Si vuelves a Gratis, podrás elegir el profesional disponible para nuevas reservas en Ajustes → Equipo.':
+    'Si tornes a Gratis, podràs triar el professional disponible per a noves reserves a Ajustos → Equip.',
+  'Gratis para empezar. Pro para crecer.': 'Gratis per començar. Pro per créixer.',
+  'Tu agenda, a tu ritmo.': 'La teva agenda, al teu ritme.',
+  'Empieza sin tarjeta. Cuando necesites más citas o un equipo, pasa a Pro. Sin comisiones ni permanencia.':
+    'Comença sense targeta. Quan necessitis més cites o un equip, passa a Pro. Sense comissions ni permanència.',
+  '1 profesional y 30 citas al mes': '1 professional i 30 cites al mes',
+  'Agenda, reservas online y manuales': 'Agenda, reserves en línia i manuals',
+  'Servicios personalizados, enlace y QR': 'Serveis personalitzats, enllaç i QR',
+  'Clientes e historial básico': 'Clients i historial bàsic',
+  'Avisos Push y protección básica': 'Avisos Push i protecció bàsica',
+  'Sin tarjeta y sin caducidad': 'Sense targeta i sense caducitat',
+  'Empezar gratis': 'Començar gratis',
+  'CRM completo y estadísticas avanzadas': 'CRM complet i estadístiques avançades',
+  'Fidelización y lista de espera': 'Fidelització i llista d’espera',
+  '¿Qué incluye el plan Gratis?': 'Què inclou el pla Gratis?',
+  '¿Qué pasa al llegar a las 30 citas?': 'Què passa en arribar a les 30 cites?',
+  'Sí, con Korttes Pro. Gratis incluye un profesional; Pro permite añadir tu equipo, configurar sus horarios y asignar servicios. Cada trabajador puede acceder con su propia cuenta gratuita.':
+    'Sí, amb Korttes Pro. Gratis inclou un professional; Pro permet afegir l’equip, configurar horaris i assignar serveis. Cada treballador pot accedir amb el seu compte gratuït.',
+  'No. Gratis incluye 30 citas al mes y Pro cuesta 16,99 € al mes con citas ilimitadas. Ningún plan cobra comisiones por reserva.':
+    'No. Gratis inclou 30 cites al mes i Pro costa 16,99 € al mes amb cites il·limitades. Cap pla cobra comissions per reserva.',
+  'Sí. No hay permanencia. Al cancelar Pro conservas el acceso hasta el final del periodo pagado y después vuelves a Gratis, sin perder tus datos ni tus citas existentes.':
+    'Sí. No hi ha permanència. En cancel·lar Pro conserves l’accés fins al final del període pagat i després tornes a Gratis, sense perdre les dades ni les cites existents.',
+  'Un profesional, 30 citas por mes natural, agenda, reservas online y manuales, servicios personalizados, enlace y QR, ficha básica de clientes y avisos Push. No necesitas tarjeta. Las citas canceladas no consumen el límite.':
+    'Un professional, 30 cites per mes natural, agenda, reserves en línia i manuals, serveis personalitzats, enllaç i QR, fitxa bàsica de clients i avisos Push. No necessites targeta. Les cites cancel·lades no consumeixen el límit.',
+  'Puedes seguir gestionando tus citas y clientes. Para crear más citas en ese mes puedes pasar a Pro; el cupo de Gratis se renueva cada mes. Las citas se cuentan en el mes en que se realizan, no en el que se crean.':
+    'Pots continuar gestionant cites i clients. Per crear més cites aquest mes pots passar a Pro; la quota de Gratis es renova cada mes. Les cites es compten en el mes en què es fan, no en el que es creen.',
+  'Agenda y reservas online para peluquerías y barberías. Empieza gratis con 1 profesional y 30 citas al mes. Pro por 16,99 €/mes, sin comisiones.':
+    'Agenda i reserves en línia per a perruqueries i barberies. Comença gratis amb 1 professional i 30 cites al mes. Pro per 16,99 €/mes, sense comissions.',
+  'Empieza Gratis: 1 profesional y 30 citas al mes, sin tarjeta. Pro por 16,99 €/mes, con equipo y herramientas avanzadas, sin comisión por cita.':
+    'Comença Gratis: 1 professional i 30 cites al mes, sense targeta. Pro per 16,99 €/mes, amb equip i eines avançades, sense comissió per cita.',
   'La franja ya no admite la cita completa. Puede coincidir con otra reserva, un bloqueo, un descanso o el cierre. Actualiza la agenda y elige otro hueco.':
     'La franja ja no admet la cita completa. Pot coincidir amb una altra reserva, un bloqueig, un descans o el tancament. Actualitza l’agenda i tria un altre espai.',
   'Hoy no queda un hueco continuo suficiente para este servicio y sus extras con ese profesional. Prueba otro profesional, un servicio más corto u otro día.':

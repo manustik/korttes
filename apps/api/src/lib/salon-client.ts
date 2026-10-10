@@ -213,6 +213,13 @@ export async function clientRiskProfile(input: {
 }
 
 export function bookingNeedsConfirmation(salon: Salon, risk: ClientRiskProfile): boolean {
+  if (
+    salon.subscriptionStatus !== 'active' ||
+    !salon.currentPeriodEnd ||
+    salon.currentPeriodEnd <= new Date() ||
+    salon.accessSuspended
+  )
+    return false;
   if (risk.class === 'new') return salon.newClientRequiresConfirmation;
   if (risk.class === 'risk') return salon.riskClientRequiresConfirmation;
   return salon.regularClientRequiresConfirmation;

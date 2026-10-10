@@ -34,6 +34,7 @@ import { cn, formatPrice, formatTime, todayDateString } from '@/lib/utils';
 type Tab = 'agenda' | 'management' | 'performance' | 'leave' | 'profile';
 
 interface WorkerMembership {
+  pro: boolean;
   stylistId: string;
   salonName: string;
   salonSlug: string;
@@ -178,11 +179,20 @@ function WorkerPage() {
   const stats = useQuery({
     queryKey: ['worker-stats', selectedStylistId],
     queryFn: () => workerApi<WorkerStats>(`/salons/${selectedStylistId}/stats`),
-    enabled: Boolean(selectedStylistId),
+    enabled: Boolean(me.data?.salons.find((salon) => salon.stylistId === selectedStylistId)?.pro),
   });
   const selectedMembership = me.data?.salons.find((salon) => salon.stylistId === selectedStylistId);
+  useEffect(() => {
+    if (
+      selectedMembership &&
+      !selectedMembership.pro &&
+      ['performance', 'management', 'leave'].includes(tab)
+    )
+      setTab('agenda');
+  }, [selectedMembership, tab]);
   const canManage = Boolean(
     selectedMembership?.isActive &&
+      selectedMembership.pro &&
       Object.values(selectedMembership.resolvedPermissions).some(Boolean),
   );
 
@@ -231,8 +241,12 @@ function WorkerPage() {
   const tabs = [
     ['agenda', CalendarDays, 'Agenda'],
     ...(canManage ? ([['management', BriefcaseBusiness, 'Gestión']] as const) : []),
-    ['performance', BarChart3, 'Rendimiento'],
-    ['leave', Palmtree, 'Ausencias'],
+    ...(selectedMembership?.pro
+      ? ([
+          ['performance', BarChart3, 'Rendimiento'],
+          ['leave', Palmtree, 'Ausencias'],
+        ] as const)
+      : []),
     ['profile', UserRound, 'Perfil'],
   ] as const;
 

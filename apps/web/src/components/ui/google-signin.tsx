@@ -1,8 +1,10 @@
+import type { SalonPlan } from '@korttes/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import { clearMeCache, destinationAfterAuth } from '@/lib/api';
-import { currentLocale } from '@/lib/i18n-core';
+import { clearMeCache } from '@/lib/api';
+import { authTarget } from '@/lib/auth-navigation';
+import { currentLocale, tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -42,9 +44,11 @@ function loadGsi(): Promise<void> {
  */
 export function GoogleSignInButton({
   next,
+  plan,
   onSignedIn,
 }: {
   next?: string;
+  plan?: SalonPlan;
   onSignedIn?: () => void;
 } = {}) {
   const ref = useRef<HTMLDivElement>(null);
@@ -73,14 +77,12 @@ export function GoogleSignInButton({
               onSignedIn();
               return;
             }
-            if (next) {
-              navigate({ to: next });
-              return;
-            }
             try {
-              navigate({ to: await destinationAfterAuth() });
+              await navigate(await authTarget({ next, plan }));
             } catch {
-              navigate({ to: '/acceso' });
+              toast.error(
+                tx('No se ha podido continuar. Comprueba tu conexión y vuelve a intentarlo.'),
+              );
             }
           },
         });
@@ -101,7 +103,7 @@ export function GoogleSignInButton({
     return () => {
       cancelled = true;
     };
-  }, [navigate, next, onSignedIn]);
+  }, [navigate, next, plan, onSignedIn]);
 
   if (!CLIENT_ID) return null;
   return <div ref={ref} className="flex justify-center" />;

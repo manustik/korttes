@@ -19,6 +19,7 @@ import {
   availabilityQuerySchema,
   BOOKING_MAX_DAYS_AHEAD,
   createBookingSchema,
+  hasProPlan,
   minutesToTimeString,
   utcToLocalDateString,
   utcToLocalMinutes,
@@ -36,6 +37,7 @@ import {
 } from '../lib/booking.js';
 import { customerModificationPolicy } from '../lib/booking-policy.js';
 import { authUserFromHeader, ensureCustomer } from '../lib/customer.js';
+import { freeProfessional, planSummary } from '../lib/plans.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import {
   bookingNeedsConfirmation,
@@ -57,13 +59,8 @@ async function getSalonBySlug(slug: string) {
   const db = getDb();
   const salon = await db.query.salons.findFirst({ where: eq(salons.slug, slug) });
   if (!salon) throw new HTTPException(404, { message: 'Salon not found' });
-  // Public booking link only works while subscribed AND not manually hidden.
-  if (
-    salon.subscriptionStatus !== 'active' ||
-    !salon.currentPeriodEnd ||
-    salon.currentPeriodEnd <= new Date() ||
-    !salon.isPublic
-  ) {
+  // Both plans can accept bookings unless the salon is suspended or hidden.
+  if (salon.accessSuspended || !salon.isPublic) {
     throw new HTTPException(404, { message: 'Salon not available' });
   }
   return salon;
@@ -110,6 +107,7 @@ export const publicRoutes = new Hono()
       }),
     ]);
     const today = utcToLocalDateString(new Date(), salon.timezone);
+    const freeStylistId = hasProPlan(salon) ? null : await freeProfessional(salon);
     const serviceIds = salonServices.map((service) => service.id);
     const [closures, optionRows, comboRows, assignmentRows] = await Promise.all([
       db.query.salonClosures.findMany({
@@ -155,6 +153,7 @@ export const publicRoutes = new Hono()
         logoUrl: salon.logoUrl,
         publicNotice: salon.publicNotice,
         instagram: salon.instagram,
+        waitlistEnabled: hasProPlan(salon),
       },
       closedDates: closures.map((cl) => cl.date),
       services: salonServices.map((s) => ({
@@ -185,7 +184,9 @@ export const publicRoutes = new Hono()
           .filter((item) => item.serviceId === s.id)
           .map((item) => item.stylistId),
       })),
-      stylists: salonStylists.map((s) => ({ id: s.id, name: s.name })),
+      stylists: salonStylists
+        .filter((s) => hasProPlan(salon) || s.id === freeStylistId)
+        .map((s) => ({ id: s.id, name: s.name })),
       openingHours: hours.map((h) => ({
         weekday: h.weekday,
         opensAt: h.opensAt,
@@ -229,11 +230,15 @@ export const publicRoutes = new Hono()
         optionIds,
       });
       const allowedStylistIds = await allowedStylistsForSelection(selection.assignmentServiceIds);
-      const slots = await getDayAvailability(salon, service, date, stylistId, {
-        durationMinutes: selection.durationMinutes,
-        allowedStylistIds,
-        holdToken,
-      });
+      const bookingLimitReached =
+        !hasProPlan(salon) && (await planSummary(salon, date.slice(0, 7))).remaining === 0;
+      const slots = bookingLimitReached
+        ? []
+        : await getDayAvailability(salon, service, date, stylistId, {
+            durationMinutes: selection.durationMinutes,
+            allowedStylistIds,
+            holdToken,
+          });
       const quotes = await quoteServiceSelectionTimes({
         salonId: salon.id,
         selection,
@@ -244,6 +249,7 @@ export const publicRoutes = new Hono()
       const quotesByTime = new Map(quotes.map((quote) => [quote.time, quote]));
       return c.json({
         date,
+        bookingLimitReached,
         slots: slots.map((slot) => ({ ...slot, quote: quotesByTime.get(slot.time) })),
         selection: {
           durationMinutes: selection.durationMinutes,
@@ -398,7 +404,7 @@ export const publicRoutes = new Hono()
         holdToken: body.holdToken,
       });
       await completeWaitlistForBooking(booking);
-      if (salon.clientReferralEnabled) {
+      if (hasProPlan(salon) && salon.clientReferralEnabled) {
         await registerClientReferral({
           salonId: salon.id,
           referredSalonClientId: salonClient.id,
@@ -480,6 +486,7 @@ export const publicRoutes = new Hono()
     const db = getDb();
     const body = c.req.valid('json');
     const salon = await getSalonBySlug(body.slug);
+    if (!hasProPlan(salon)) throw new HTTPException(402, { message: 'pro_required' });
     assertBookableDate(body.date, salon.timezone);
     const dateTo = body.dateTo ?? body.date;
     assertBookableDate(dateTo, salon.timezone);

@@ -1,3 +1,4 @@
+import { onboardingSchema, parseAuthSearch, slugSchema } from '@korttes/shared';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
@@ -9,18 +10,29 @@ import {
 } from '@/components/panel/week-hours-editor';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { ApiError, adminApi, clearMeCache, getMe } from '@/lib/api';
+import { PlanSelector } from '@/components/ui/plan-selector';
+import { ApiError, adminApi, clearMeCache, getMe, hasActiveSubscription } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { currentLocale } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/onboarding')({
-  beforeLoad: async () => {
+  validateSearch: (search: Record<string, unknown>) => ({
+    plan: parseAuthSearch({ plan: search.plan }).plan ?? 'free',
+  }),
+  beforeLoad: async ({ search }) => {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!data.session)
+      throw redirect({ to: '/login', search: { next: '/onboarding', plan: search.plan } });
     const { salon } = await getMe();
-    if (salon) throw redirect({ to: '/panel' });
+    if (salon)
+      throw redirect({
+        to:
+          salon.accessSuspended || (search.plan === 'pro' && !hasActiveSubscription(salon))
+            ? '/activate'
+            : '/panel',
+      });
   },
   component: OnboardingPage,
 });
@@ -40,6 +52,7 @@ const STEPS = 3;
 function OnboardingPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { plan } = Route.useSearch();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
 
@@ -53,50 +66,56 @@ function OnboardingPage() {
   const [serviceName, setServiceName] = useState('');
   const [serviceDuration, setServiceDuration] = useState(30);
   const [servicePrice, setServicePrice] = useState('18');
+  const priceCents = Math.round(Number(servicePrice.replace(',', '.')) * 100);
+  const days = weekDraftToDays(week);
+  const validHours = onboardingSchema.shape.openingHours.safeParse(days).success;
 
   const canNext =
     step === 0
-      ? name.trim().length >= 2 && slug.length >= 3
+      ? onboardingSchema.shape.salon.safeParse({ name, slug, address, phone }).success
       : step === 1
-        ? weekDraftToDays(week).length > 0
-        : stylistName.trim().length >= 1 && serviceName.trim().length >= 2;
+        ? validHours
+        : onboardingSchema.shape.stylist.safeParse({ name: stylistName }).success &&
+          servicePrice.trim().length > 0 &&
+          onboardingSchema.shape.service.safeParse({
+            name: serviceName,
+            durationMinutes: serviceDuration,
+            priceCents,
+          }).success;
 
   async function finish() {
     setBusy(true);
     try {
-      await adminApi('/salon', {
+      await adminApi('/onboarding', {
         method: 'POST',
         body: JSON.stringify({
-          name: name.trim(),
-          slug,
-          address: address.trim() || null,
-          phone: phone.trim() || null,
-        }),
-      });
-      await adminApi('/opening-hours', {
-        method: 'PUT',
-        body: JSON.stringify(weekDraftToDays(week)),
-      });
-      await adminApi('/stylists', {
-        method: 'POST',
-        body: JSON.stringify({ name: stylistName.trim() }),
-      });
-      await adminApi('/services', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: serviceName.trim(),
-          durationMinutes: serviceDuration,
-          priceCents: Math.round(Number(servicePrice.replace(',', '.')) * 100),
+          salon: {
+            name: name.trim(),
+            slug,
+            address: address.trim() || null,
+            phone: phone.trim() || null,
+          },
+          openingHours: days,
+          stylist: { name: stylistName.trim() },
+          service: { name: serviceName.trim(), durationMinutes: serviceDuration, priceCents },
         }),
       });
       clearMeCache(); // salon now exists — invalidate the cached /me
-      navigate({ to: '/activate' }); // pay to activate before the panel unlocks
+      navigate({ to: plan === 'pro' ? '/activate' : '/panel' });
     } catch (err) {
       if (err instanceof ApiError && err.message === 'slug_taken') {
         toast.error(t('Este enlace ya está cogido'));
         setStep(0);
+      } else if (err instanceof ApiError && err.message === 'salon_already_exists') {
+        // A connection drop may have hidden a successful atomic commit.
+        clearMeCache();
+        navigate({ to: plan === 'pro' ? '/activate' : '/panel' });
       } else {
-        toast.error(t('Ha habido un error'));
+        toast.error(
+          t(
+            'No se ha podido completar la configuración. Comprueba tu conexión y vuelve a intentarlo.',
+          ),
+        );
       }
     } finally {
       setBusy(false);
@@ -104,7 +123,7 @@ function OnboardingPage() {
   }
 
   return (
-    <main className="safe-top mx-auto flex min-h-svh w-full md:max-w-md flex-col px-6">
+    <main className="safe-top mx-auto flex min-h-svh w-full md:max-w-md flex-col pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
       <header className="flex items-center justify-between py-5">
         <span className="font-display text-2xl font-bold tracking-tight">korttes</span>
         <div className="flex items-center gap-1.5">
@@ -140,6 +159,7 @@ function OnboardingPage() {
               <Field
                 label={t('Nombre de la peluquería')}
                 required
+                maxLength={80}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -158,14 +178,21 @@ function OnboardingPage() {
                   }}
                 />
               </Field>
+              {slug.length >= 3 && !slugSchema.safeParse(slug).success && (
+                <p role="alert" className="text-sm text-coral">
+                  {t('Este enlace no está disponible. Elige otro nombre para el enlace.')}
+                </p>
+              )}
               <Field
                 label={t('Dirección')}
+                maxLength={160}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
               <Field
                 label={t('Teléfono')}
                 type="tel"
+                maxLength={32}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
@@ -176,6 +203,13 @@ function OnboardingPage() {
                 {t('Horario semanal')}
               </h1>
               <WeekHoursEditor value={week} onChange={setWeek} locale={currentLocale()} />
+              {!validHours && (
+                <p role="alert" className="text-sm text-coral">
+                  {t(
+                    'Activa al menos un día y revisa que las horas de apertura, cierre y descanso estén en orden.',
+                  )}
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -185,6 +219,7 @@ function OnboardingPage() {
               <Field
                 label={t('Primer peluquero/a')}
                 required
+                maxLength={60}
                 value={stylistName}
                 onChange={(e) => setStylistName(e.target.value)}
               />
@@ -192,6 +227,7 @@ function OnboardingPage() {
                 <Field
                   label={t('Primer servicio')}
                   required
+                  maxLength={80}
                   placeholder={t('Corte de pelo')}
                   value={serviceName}
                   onChange={(e) => setServiceName(e.target.value)}
@@ -203,7 +239,7 @@ function OnboardingPage() {
                       onChange={(e) => setServiceDuration(Number(e.target.value))}
                       className="h-12 w-full rounded-chip border border-hairline bg-surface px-3 text-[15px] outline-none focus:border-ink"
                     >
-                      {[15, 30, 45, 60, 75, 90, 120].map((m) => (
+                      {Array.from({ length: 96 }, (_, i) => (i + 1) * 5).map((m) => (
                         <option key={m} value={m}>
                           {m} {t('min')}
                         </option>
@@ -218,6 +254,13 @@ function OnboardingPage() {
                   />
                 </div>
               </div>
+              <PlanSelector
+                value={plan}
+                disabled={busy}
+                onChange={(plan) =>
+                  navigate({ to: '/onboarding', search: { plan }, replace: true })
+                }
+              />
             </>
           )}
         </motion.section>
@@ -225,7 +268,13 @@ function OnboardingPage() {
 
       <footer className="sticky bottom-0 flex gap-2.5 bg-paper pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         {step > 0 ? (
-          <Button variant="outline" size="lg" onClick={() => setStep(step - 1)} className="flex-1">
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            onClick={() => setStep(step - 1)}
+            className="flex-1"
+          >
             {t('Atrás')}
           </Button>
         ) : null}

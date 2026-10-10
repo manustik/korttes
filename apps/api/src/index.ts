@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
+import { planDatabaseError } from './lib/plans.js';
 import { startReminderLoop } from './lib/reminders.js';
 import { rateLimit } from './middleware/rate-limit.js';
 import { accountRoutes } from './routes/account.js';
@@ -69,6 +70,8 @@ app.use(
 );
 
 app.onError((err, c) => {
+  const planError = planDatabaseError(err);
+  if (planError) return planError.getResponse();
   if (err instanceof HTTPException) {
     return err.getResponse();
   }

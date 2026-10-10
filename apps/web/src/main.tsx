@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { clearMeCache } from './lib/api';
 import { I18nProvider } from './lib/i18n';
+import { supabase } from './lib/supabase';
 import { routeTree } from './routeTree.gen';
 import './styles/app.css';
 
@@ -47,6 +49,18 @@ const queryClient = new QueryClient({
     queries: { retry: 1, staleTime: 30_000 },
   },
 });
+
+// Never reuse another account's cached profile, bookings or plan after switching.
+let previousAuthUserId: string | null | undefined;
+const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+  const userId = session?.user.id ?? null;
+  if (previousAuthUserId !== undefined && previousAuthUserId !== userId) {
+    clearMeCache();
+    queryClient.clear();
+  }
+  previousAuthUserId = userId;
+});
+if (import.meta.hot) import.meta.hot.dispose(() => authListener.subscription.unsubscribe());
 
 const router = createRouter({
   routeTree,

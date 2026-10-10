@@ -9,6 +9,7 @@ export interface PublicSalon {
   logoUrl?: string | null;
   publicNotice?: string | null;
   instagram?: string | null;
+  waitlistEnabled?: boolean;
 }
 
 export interface PublicService {
@@ -62,6 +63,7 @@ export interface PublicSalonResponse {
 
 export interface AvailabilityResponse {
   date: string;
+  bookingLimitReached?: boolean;
   slots: {
     time: string;
     stylistIds: string[];

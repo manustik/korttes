@@ -11,8 +11,8 @@ import {
   teamTimeEntries,
   workers,
 } from '@korttes/db';
-import { dateSchema, localToUtcIso, utcToLocalDateString } from '@korttes/shared';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { dateSchema, hasProPlan, localToUtcIso, utcToLocalDateString } from '@korttes/shared';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -21,9 +21,9 @@ import { hasImageSignature, logoExtension } from '../lib/images.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { resolvedTeamPermissions } from '../lib/team-permissions.js';
 import { ensureWorker } from '../lib/worker.js';
-import { type AuthVariables, hasActiveSalonSubscription, requireAuth } from '../middleware/auth.js';
+import { type AuthVariables, requireAuth } from '../middleware/auth.js';
 
-async function membership(authUserId: string, stylistId: string) {
+async function membership(authUserId: string, stylistId: string, pro = false) {
   const db = getDb();
   const worker = await ensureWorker(authUserId);
   const [row] = await db
@@ -36,9 +36,10 @@ async function membership(authUserId: string, stylistId: string) {
   if (!row.stylist.isActive) {
     throw new HTTPException(403, { message: 'team_membership_inactive' });
   }
-  if (!hasActiveSalonSubscription(row.salon)) {
-    throw new HTTPException(402, { message: 'subscription_required' });
+  if (row.salon.accessSuspended) {
+    throw new HTTPException(403, { message: 'salon_suspended' });
   }
+  if (pro && !hasProPlan(row.salon)) throw new HTTPException(402, { message: 'pro_required' });
   return { worker, ...row };
 }
 
@@ -59,6 +60,9 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
         stylist: stylists,
         salonName: salons.name,
         salonSlug: salons.slug,
+        subscriptionStatus: salons.subscriptionStatus,
+        currentPeriodEnd: salons.currentPeriodEnd,
+        accessSuspended: salons.accessSuspended,
       })
       .from(stylists)
       .innerJoin(salons, eq(stylists.salonId, salons.id))
@@ -70,6 +74,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
         salonName: team.salonName,
         salonSlug: team.salonSlug,
         isActive: team.stylist.isActive,
+        pro: hasProPlan(team),
         role: team.stylist.role,
         resolvedPermissions: resolvedTeamPermissions(team.stylist),
       })),
@@ -137,8 +142,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
         and(
           eq(stylists.workerId, worker.id),
           eq(stylists.isActive, true),
-          eq(salons.subscriptionStatus, 'active'),
-          gt(salons.currentPeriodEnd, new Date()),
+          eq(salons.accessSuspended, false),
         ),
       );
     const ids = myStylists.map((s) => s.id);
@@ -181,6 +185,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
     zValidator('query', z.object({ date: dateSchema.optional() })),
     async (c) => {
       const row = await membership(c.get('authUserId'), c.req.param('stylistId'));
+      if (!hasProPlan(row.salon)) throw new HTTPException(402, { message: 'pro_required' });
       const permissions = resolvedTeamPermissions(row.stylist);
       if (!Object.values(permissions).some(Boolean)) {
         throw new HTTPException(403, { message: 'team_permission_required' });
@@ -323,7 +328,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
     '/salons/:stylistId/stats',
     zValidator('query', z.object({ from: dateSchema.optional(), to: dateSchema.optional() })),
     async (c) => {
-      const row = await membership(c.get('authUserId'), c.req.param('stylistId'));
+      const row = await membership(c.get('authUserId'), c.req.param('stylistId'), true);
       const query = c.req.valid('query');
       const today = utcToLocalDateString(new Date(), row.salon.timezone);
       const to = query.to ?? today;
@@ -400,7 +405,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
         }),
     ),
     async (c) => {
-      const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId);
+      const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId, true);
       const body = c.req.valid('json');
       const [leave] = await getDb()
         .insert(teamLeaveRequests)
@@ -457,7 +462,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
       }),
     ),
     async (c) => {
-      const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId);
+      const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId, true);
       const db = getDb();
       const open = await db.query.teamTimeEntries.findFirst({
         where: and(
@@ -485,7 +490,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
     },
   )
   .post('/clock-out', zValidator('json', z.object({ stylistId: z.string().uuid() })), async (c) => {
-    const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId);
+    const row = await membership(c.get('authUserId'), c.req.valid('json').stylistId, true);
     const db = getDb();
     const open = await db.query.teamTimeEntries.findFirst({
       where: and(
@@ -510,6 +515,7 @@ export const workerRoutes = new Hono<{ Variables: AuthVariables }>()
       where: eq(salons.workerInviteCode, c.req.valid('json').code),
     });
     if (!salon) throw new HTTPException(404, { message: 'invite_not_found' });
+    if (!hasProPlan(salon)) throw new HTTPException(402, { message: 'pro_required' });
 
     const already = await db.query.stylists.findFirst({
       where: and(eq(stylists.salonId, salon.id), eq(stylists.workerId, worker.id)),

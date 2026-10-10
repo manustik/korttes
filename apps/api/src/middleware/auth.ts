@@ -1,4 +1,5 @@
 import { getDb, type Salon, salons } from '@korttes/db';
+import { hasProPlan } from '@korttes/shared';
 import { env } from '@korttes/shared/env';
 import { eq } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
@@ -58,12 +59,16 @@ export const requireSalon = createMiddleware<{ Variables: SalonVariables }>(asyn
 
 /** The database paid-through date is authoritative alongside the provider status. */
 export function hasActiveSalonSubscription(salon: Salon, now = new Date()): boolean {
-  return (
-    salon.subscriptionStatus === 'active' &&
-    salon.currentPeriodEnd !== null &&
-    salon.currentPeriodEnd > now
-  );
+  return hasProPlan(salon, now);
 }
+
+export const requireSalonAccess = createMiddleware<{ Variables: SalonVariables }>(
+  async (c, next) => {
+    if (c.get('salon').accessSuspended)
+      throw new HTTPException(403, { message: 'salon_suspended' });
+    await next();
+  },
+);
 
 /**
  * Server-side payment guard. The web route guard is only UX; every paid API
@@ -72,7 +77,7 @@ export function hasActiveSalonSubscription(salon: Salon, now = new Date()): bool
 export const requireActiveSubscription = createMiddleware<{ Variables: SalonVariables }>(
   async (c, next) => {
     if (!hasActiveSalonSubscription(c.get('salon'))) {
-      throw new HTTPException(402, { message: 'subscription_required' });
+      throw new HTTPException(402, { message: 'pro_required' });
     }
     await next();
   },

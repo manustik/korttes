@@ -3,12 +3,13 @@ import {
   type Promotion,
   promotions,
   type Service,
+  salons,
   serviceComboItems,
   serviceOptions,
   serviceStylists,
   services,
 } from '@korttes/db';
-import { localToUtcIso, localWeekday, timeStringToMinutes } from '@korttes/shared';
+import { hasProPlan, localToUtcIso, localWeekday, timeStringToMinutes } from '@korttes/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 export type SelectionItemKind = 'base' | 'variant' | 'extra' | 'combo_component';
@@ -37,6 +38,14 @@ export interface ResolvedServiceSelection {
 }
 
 export class ServiceSelectionError extends Error {}
+
+async function activePromotions(salonId: string): Promise<Promotion[]> {
+  const salon = await getDb().query.salons.findFirst({ where: eq(salons.id, salonId) });
+  if (!salon || !hasProPlan(salon)) return [];
+  return getDb().query.promotions.findMany({
+    where: and(eq(promotions.salonId, salonId), eq(promotions.isActive, true)),
+  });
+}
 
 interface AppointmentContext {
   date: string;
@@ -67,9 +76,7 @@ export async function quoteServiceSelectionTimes(args: {
   timezone: string;
   promotionId?: string | null;
 }): Promise<ServiceSelectionQuote[]> {
-  const candidates = await getDb().query.promotions.findMany({
-    where: and(eq(promotions.salonId, args.salonId), eq(promotions.isActive, true)),
-  });
+  const candidates = await activePromotions(args.salonId);
   return args.times.map((time) => {
     const appointment = { date: args.date, time, timezone: args.timezone };
     const applicable = candidates.filter((candidate) =>
@@ -263,9 +270,7 @@ export async function resolveServiceSelection(args: {
 
   let promotion: Promotion | null = null;
   if (args.appointment) {
-    const candidates = await db.query.promotions.findMany({
-      where: and(eq(promotions.salonId, args.salonId), eq(promotions.isActive, true)),
-    });
+    const candidates = await activePromotions(args.salonId);
     const applicable = candidates.filter((candidate) =>
       isPromotionApplicable(candidate, args.service.id, args.appointment as AppointmentContext),
     );

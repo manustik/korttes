@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Phone, UserRoundPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { PlanUsage } from '@/components/panel/plan';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { PageLoader } from '@/components/ui/spinner';
@@ -31,6 +32,13 @@ function bookingErrorMessage(error: unknown): string {
       'No se pudo conectar con el servidor. Comprueba tu conexión y actualiza la agenda antes de reintentar.',
     );
   const messages: Record<string, string> = {
+    free_booking_limit:
+      'Has alcanzado las 30 citas de ese mes en Gratis. Cancela una cita que no vaya a realizarse o pasa a Pro para crear más.',
+    free_professional_limit:
+      'Gratis permite reservar con un profesional. Elige el profesional de tu plan en Ajustes o pasa a Pro para usar todo el equipo.',
+    pro_required:
+      'Esta función está incluida en Korttes Pro. Tu plan Gratis y tus citas existentes siguen disponibles.',
+    salon_suspended: 'Tu cuenta está suspendida. Contacta con soporte.',
     slot_taken:
       'La franja ya no admite la cita completa. Puede coincidir con otra reserva, un bloqueo, un descanso o el cierre. Actualiza la agenda y elige otro hueco.',
     no_walk_in_slot:
@@ -85,6 +93,8 @@ function AgendaPage() {
   const [moving, setMoving] = useState<AgendaBooking | null>(null);
   const [completing, setCompleting] = useState<AgendaBooking | null>(null);
   const qc = useQueryClient();
+  // All booking mutations refresh the quota, including moves across months.
+  const refreshPlan = () => qc.invalidateQueries({ queryKey: ['salon-plan'] });
 
   const stylistsQuery = useQuery({
     queryKey: ['stylists'],
@@ -106,6 +116,7 @@ function AgendaPage() {
   const cancelMutation = useMutation({
     mutationFn: (id: string) => adminApi(`/bookings/${id}/cancel`, { method: 'POST' }),
     onSuccess: () => {
+      refreshPlan();
       qc.invalidateQueries({ queryKey: ['bookings', date] });
       setSheet(null);
     },
@@ -151,6 +162,7 @@ function AgendaPage() {
     mutationFn: (body: NewBookingInput) =>
       adminApi('/bookings', { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: () => {
+      refreshPlan();
       qc.invalidateQueries({ queryKey: ['bookings'] });
       qc.invalidateQueries({ queryKey: ['crm-clients'] });
       setNewSlot(null);
@@ -170,6 +182,7 @@ function AgendaPage() {
         body: JSON.stringify({ date, time, stylistId }),
       }),
     onSuccess: () => {
+      refreshPlan();
       qc.invalidateQueries({ queryKey: ['bookings', date] });
       setMoving(null);
       toast.success(tx('Cita movida'));
@@ -255,6 +268,10 @@ function AgendaPage() {
           <UserRoundPlus className="size-4.5" />
         </button>
       </header>
+
+      <div className="mx-5 mb-2 shrink-0">
+        <PlanUsage month={date.slice(0, 7)} compact />
+      </div>
 
       {view === 'month' ? (
         <MonthView

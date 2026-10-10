@@ -90,6 +90,7 @@ vi.mock('@korttes/db', () => {
 
 vi.mock('drizzle-orm', () => ({
   and: (...conditions: unknown[]) => conditions,
+  asc: (value: unknown) => value,
   eq: (column: unknown, value: unknown) => ({ column, value, op: 'eq' }),
   gt: (column: unknown, value: unknown) => ({ column, value, op: 'gt' }),
   gte: (column: unknown, value: unknown) => ({ column, value, op: 'gte' }),

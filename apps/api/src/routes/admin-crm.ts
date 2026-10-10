@@ -15,7 +15,7 @@ import {
   services,
   stylists,
 } from '@korttes/db';
-import { dateSchema, promotionFieldsSchema, promotionSchema } from '@korttes/shared';
+import { dateSchema, hasProPlan, promotionFieldsSchema, promotionSchema } from '@korttes/shared';
 import { and, asc, count, desc, eq, inArray, lt, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -24,16 +24,27 @@ import { pgErrorCode } from '../lib/booking.js';
 import { availableRewards } from '../lib/loyalty.js';
 import { clientRiskProfile, ensureSalonClient } from '../lib/salon-client.js';
 import {
-  requireActiveSubscription,
   requireAuth,
   requireSalon,
+  requireSalonAccess,
   type SalonVariables,
 } from '../middleware/auth.js';
+import { requirePlanFeature } from '../middleware/plans.js';
 
 const app = new Hono<{ Variables: SalonVariables }>();
 app.use('*', requireAuth);
 app.use('*', requireSalon);
-app.use('*', requireActiveSubscription);
+app.use('*', requireSalonAccess);
+app.use('*', requirePlanFeature);
+
+function assertClientFields(salon: typeof salons.$inferSelect, body: Record<string, unknown>) {
+  if (
+    !hasProPlan(salon) &&
+    Object.keys(body).some((key) => !['name', 'email', 'phone'].includes(key))
+  ) {
+    throw new HTTPException(402, { message: 'pro_required' });
+  }
+}
 
 const clientInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -152,6 +163,8 @@ app.get(
     const db = getDb();
     const salon = c.get('salon');
     const { q, segment = 'all' } = c.req.valid('query');
+    if (segment !== 'all' && !hasProPlan(salon))
+      throw new HTTPException(402, { message: 'pro_required' });
     const [clients, bookingRows, sanctions] = await Promise.all([
       db.query.salonClients.findMany({
         where: eq(salonClients.salonId, salon.id),
@@ -223,12 +236,26 @@ app.get(
           .filter(Boolean)
           .some((value) => value?.toLocaleLowerCase('es').includes(normalizedQuery));
       });
-    return c.json({ clients: result });
+    return c.json({
+      clients: hasProPlan(salon)
+        ? result
+        : result.map((client) => ({
+            id: client.id,
+            name: client.name,
+            email: client.email,
+            phone: client.phone,
+            visits: client.visits,
+            noShows: client.noShows,
+            lastVisit: client.lastVisit,
+            nextBooking: client.nextBooking,
+          })),
+    });
   },
 );
 
 app.post('/crm/clients', zValidator('json', clientInputSchema), async (c) => {
   const body = c.req.valid('json');
+  assertClientFields(c.get('salon'), body);
   const client = await ensureSalonClient({
     salonId: c.get('salon').id,
     name: body.name,
@@ -260,6 +287,25 @@ app.get('/crm/clients/:id', async (c) => {
     where: and(eq(salonClients.id, c.req.param('id')), eq(salonClients.salonId, salon.id)),
   });
   if (!client) throw new HTTPException(404, { message: 'Client not found' });
+  if (!hasProPlan(salon)) {
+    const history = await db
+      .select({
+        id: bookings.id,
+        startsAt: bookings.startsAt,
+        endsAt: bookings.endsAt,
+        status: bookings.status,
+        serviceName: bookings.serviceNameSnapshot,
+        stylistName: stylists.name,
+      })
+      .from(bookings)
+      .innerJoin(stylists, eq(stylists.id, bookings.stylistId))
+      .where(and(eq(bookings.salonId, salon.id), eq(bookings.salonClientId, client.id)))
+      .orderBy(desc(bookings.startsAt));
+    return c.json({
+      client: { id: client.id, name: client.name, email: client.email, phone: client.phone },
+      history,
+    });
+  }
   const [history, sanctions, entitlements, risk] = await Promise.all([
     db
       .select({
@@ -306,6 +352,7 @@ app.get('/crm/clients/:id', async (c) => {
 });
 
 app.patch('/crm/clients/:id', zValidator('json', clientInputSchema.partial()), async (c) => {
+  assertClientFields(c.get('salon'), c.req.valid('json'));
   const db = getDb();
   const [client] = await db
     .update(salonClients)

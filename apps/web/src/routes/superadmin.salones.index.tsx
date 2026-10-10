@@ -39,7 +39,7 @@ const STATUSES = [
   ['active', 'Activas'],
   ['past_due', 'Impagadas'],
   ['canceled', 'Canceladas'],
-  ['none', 'Sin suscr.'],
+  ['none', 'Gratis'],
 ] as const;
 
 function SalonesPage() {

@@ -1,3 +1,4 @@
+import { hasProPlan } from '@korttes/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -25,6 +26,7 @@ interface Detail {
     address: string | null;
     phone: string | null;
     subscriptionStatus: string;
+    accessSuspended: boolean;
     currentPeriodEnd: string | null;
     canceledAt: string | null;
     cardBrand: string | null;
@@ -118,7 +120,13 @@ function SalonDetailPage() {
       <Card>
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-ink">Suscripción</p>
+            <p className="text-sm font-semibold text-ink">
+              {salon.accessSuspended
+                ? 'Cuenta suspendida'
+                : hasProPlan(salon)
+                  ? 'Korttes Pro'
+                  : 'Plan Gratis'}
+            </p>
             <p className="text-sm text-muted">
               Renueva {fmtDate(salon.currentPeriodEnd)}
               {salon.cardLast4 ? ` · ${salon.cardBrand ?? 'tarjeta'} ···· ${salon.cardLast4}` : ''}
@@ -145,7 +153,7 @@ function SalonDetailPage() {
             <Button
               size="sm"
               variant="danger"
-              disabled={mutate.isPending || salon.subscriptionStatus === 'canceled'}
+              disabled={mutate.isPending || salon.accessSuspended}
               className="col-span-2 min-h-11 sm:col-span-1"
               onClick={() => {
                 if (
@@ -158,6 +166,16 @@ function SalonDetailPage() {
             >
               Suspender
             </Button>
+            {salon.accessSuspended && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={mutate.isPending}
+                onClick={() => mutate.mutate({ status: 'none' })}
+              >
+                Restaurar acceso Gratis
+              </Button>
+            )}
           </div>
         </div>
       </Card>

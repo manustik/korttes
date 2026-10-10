@@ -28,10 +28,13 @@ import {
 } from '@korttes/db';
 import {
   billingInfoSchema,
+  bookingMonthRange,
   dateSchema,
+  hasProPlan,
   localToUtcIso,
   MINUTES_IN_DAY,
   minutesToTimeString,
+  onboardingSchema,
   type ServiceConfigurationInput,
   salonSchema,
   salonUpdateSchema,
@@ -69,6 +72,7 @@ import {
 } from '../lib/booking.js';
 import { hasImageSignature, logoExtension } from '../lib/images.js';
 import { loyaltyStatus } from '../lib/loyalty.js';
+import { planSummary } from '../lib/plans.js';
 import { formatWhen, sendPush } from '../lib/push.js';
 import { ensureReferralCode, referralCount } from '../lib/referrals.js';
 import { ensureSalonClient } from '../lib/salon-client.js';
@@ -81,11 +85,12 @@ import { getSupabaseAdmin } from '../lib/supabase.js';
 import { completeWaitlistForBooking, notifyWaitlistForFreedBooking } from '../lib/waitlist.js';
 import { generateUid } from '../lib/worker.js';
 import {
-  requireActiveSubscription,
   requireAuth,
   requireSalon,
+  requireSalonAccess,
   type SalonVariables,
 } from '../middleware/auth.js';
+import { requirePlanFeature } from '../middleware/plans.js';
 
 function isUniqueViolation(err: unknown): boolean {
   return pgErrorCode(err) === '23505';
@@ -249,6 +254,9 @@ app.get('/me', (c) => {
 
 app.post('/salon', zValidator('json', salonSchema), async (c) => {
   if (c.get('salon')) throw new HTTPException(409, { message: 'Salon already exists' });
+  const input = c.req.valid('json');
+  if (input.assignmentStrategy !== undefined || input.googleReviewUrl != null)
+    throw new HTTPException(402, { message: 'pro_required' });
   const db = getDb();
   try {
     const [salon] = await db
@@ -266,11 +274,137 @@ app.post('/salon', zValidator('json', salonSchema), async (c) => {
   }
 });
 
+app.post('/onboarding', zValidator('json', onboardingSchema), async (c) => {
+  if (c.get('salon')) throw new HTTPException(409, { message: 'salon_already_exists' });
+  const input = c.req.valid('json');
+  try {
+    const salon = await getDb().transaction(async (tx) => {
+      const [created] = await tx
+        .insert(salons)
+        .values({
+          ...input.salon,
+          authUserId: c.get('authUserId'),
+          acceptedTermsAt: new Date(),
+        })
+        .returning();
+      if (!created) throw new Error('onboarding_insert_failed');
+      await tx
+        .insert(openingHours)
+        .values(input.openingHours.map((day) => ({ ...day, salonId: created.id })));
+      await tx.insert(stylists).values({ ...input.stylist, salonId: created.id });
+      await tx.insert(services).values({ ...input.service, salonId: created.id });
+      return created;
+    });
+    return c.json({ salon }, 201);
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      const owned = await getDb().query.salons.findFirst({
+        where: eq(salons.authUserId, c.get('authUserId')),
+      });
+      throw new HTTPException(409, { message: owned ? 'salon_already_exists' : 'slug_taken' });
+    }
+    throw err;
+  }
+});
+
 // Everything below requires a provisioned salon.
 app.use('*', requireSalon);
+app.use('*', requireSalonAccess);
+app.use('*', requirePlanFeature);
+
+function assertStylistPlan(salon: typeof salons.$inferSelect, input: Record<string, unknown>) {
+  if (
+    !hasProPlan(salon) &&
+    Object.keys(input).some(
+      (key) =>
+        !['name', 'isActive', 'sortOrder', 'notifyNewBooking', 'notifyCancellation'].includes(key),
+    )
+  ) {
+    throw new HTTPException(402, { message: 'pro_required' });
+  }
+}
+
+app.get(
+  '/plan',
+  zValidator(
+    'query',
+    z.object({
+      month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional(),
+    }),
+  ),
+  async (c) => {
+    return c.json(await planSummary(c.get('salon'), c.req.valid('query').month));
+  },
+);
+
+app.put(
+  '/plan/professional',
+  zValidator('json', z.object({ stylistId: z.string().uuid() })),
+  async (c) => {
+    const salon = c.get('salon');
+    const { stylistId } = c.req.valid('json');
+    const stylist = await getDb().query.stylists.findFirst({
+      where: and(
+        eq(stylists.id, stylistId),
+        eq(stylists.salonId, salon.id),
+        eq(stylists.isActive, true),
+      ),
+    });
+    if (!stylist) throw new HTTPException(404, { message: 'Stylist not found' });
+    await getDb().update(salons).set({ freeStylistId: stylistId }).where(eq(salons.id, salon.id));
+    return c.json({ freeStylistId: stylistId });
+  },
+);
+
+app.get('/basic-stats', async (c) => {
+  const salon = c.get('salon');
+  const summary = await planSummary(salon);
+  const { from, to } = bookingMonthRange(summary.month, salon.timezone);
+  const rows = await getDb()
+    .select({ status: bookings.status, total: count() })
+    .from(bookings)
+    .where(
+      and(eq(bookings.salonId, salon.id), gte(bookings.startsAt, from), lt(bookings.startsAt, to)),
+    )
+    .groupBy(bookings.status);
+  return c.json({
+    ...summary,
+    counts: Object.fromEntries(rows.map((row) => [row.status, Number(row.total)])),
+  });
+});
+
+app.patch(
+  '/basic-protection',
+  zValidator(
+    'json',
+    z.object({
+      maxNoShows: z.number().int().min(1).max(10),
+      sanctionMessage: z.string().trim().max(500).nullable(),
+    }),
+  ),
+  async (c) => {
+    const [salon] = await getDb()
+      .update(salons)
+      .set(c.req.valid('json'))
+      .where(eq(salons.id, c.get('salon').id))
+      .returning();
+    return c.json({ salon });
+  },
+);
 
 app.patch('/salon', zValidator('json', salonUpdateSchema), async (c) => {
   const db = getDb();
+  const body = c.req.valid('json');
+  const salon = c.get('salon');
+  if (
+    !hasProPlan(salon) &&
+    (body.assignmentStrategy !== undefined ||
+      (body.googleReviewUrl !== undefined && body.googleReviewUrl !== salon.googleReviewUrl))
+  )
+    throw new HTTPException(402, { message: 'pro_required' });
   try {
     const [salon] = await db
       .update(salons)
@@ -285,7 +419,7 @@ app.patch('/salon', zValidator('json', salonUpdateSchema), async (c) => {
 });
 
 // Logo upload → Supabase Storage (public bucket), then save the URL on the salon.
-app.post('/logo', requireActiveSubscription, async (c) => {
+app.post('/logo', async (c) => {
   const body = await c.req.parseBody();
   const file = body.file;
   if (!(file instanceof File)) throw new HTTPException(400, { message: 'no_file' });
@@ -384,6 +518,7 @@ app.get('/stylists', async (c) => {
 
 app.post('/stylists', zValidator('json', stylistSchema), async (c) => {
   const db = getDb();
+  assertStylistPlan(c.get('salon'), c.req.valid('json'));
   const [row] = await db
     .insert(stylists)
     .values({ ...c.req.valid('json'), salonId: c.get('salon').id })
@@ -393,6 +528,7 @@ app.post('/stylists', zValidator('json', stylistSchema), async (c) => {
 
 app.patch('/stylists/:id', zValidator('json', stylistSchema.partial()), async (c) => {
   const db = getDb();
+  assertStylistPlan(c.get('salon'), c.req.valid('json'));
   const [row] = await db
     .update(stylists)
     .set(c.req.valid('json'))
@@ -524,7 +660,7 @@ app.put(
   },
 );
 
-app.post('/services/:id/image', requireActiveSubscription, async (c) => {
+app.post('/services/:id/image', async (c) => {
   const db = getDb();
   const salon = c.get('salon');
   const service = await db.query.services.findFirst({
@@ -654,9 +790,9 @@ app.delete('/services/:id', async (c) => {
   return c.json({ deleted: true, deactivated: false });
 });
 
-// Everything below is an operational paid capability. Keeping this guard in
-// the API prevents bypassing the web panel's subscription redirect.
-app.use('*', requireActiveSubscription);
+// Core agenda operations remain available on Free. Advanced routes are gated
+// centrally by requirePlanFeature, independently from the web panel.
+app.use('*', requireSalonAccess);
 
 app.get(
   '/booking-availability',
@@ -1289,13 +1425,15 @@ app.post(
     for (const item of itemRows) {
       if (item.kind === 'combo_component' && item.serviceId) serviceIds.push(item.serviceId);
     }
-    const productUsage = await db
-      .select({
-        productId: serviceProductUsage.productId,
-        quantity: serviceProductUsage.quantity,
-      })
-      .from(serviceProductUsage)
-      .where(inArray(serviceProductUsage.serviceId, [...new Set(serviceIds)]));
+    const productUsage = hasProPlan(salon)
+      ? await db
+          .select({
+            productId: serviceProductUsage.productId,
+            quantity: serviceProductUsage.quantity,
+          })
+          .from(serviceProductUsage)
+          .where(inArray(serviceProductUsage.serviceId, [...new Set(serviceIds)]))
+      : [];
 
     const completed = await db.transaction(async (tx) => {
       const [booking] = await tx
@@ -1334,7 +1472,7 @@ app.post(
             note: `Reserva ${existing.id}`,
           });
         }
-        if (existing.salonClientId) {
+        if (existing.salonClientId && hasProPlan(salon)) {
           await tx
             .update(clientReferrals)
             .set({ rewardedAt: new Date() })

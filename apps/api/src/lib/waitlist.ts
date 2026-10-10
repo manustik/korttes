@@ -9,6 +9,7 @@ import {
   waitlistEntries,
 } from '@korttes/db';
 import {
+  hasProPlan,
   localToUtcIso,
   minutesToTimeString,
   timeStringToMinutes,
@@ -111,7 +112,7 @@ export async function notifyWaitlistForFreedBooking(booking: WaitlistBooking): P
     db.query.salons.findFirst({ where: eq(salons.id, booking.salonId) }),
     db.query.services.findFirst({ where: eq(services.id, booking.serviceId) }),
   ]);
-  if (!salon || !service) return 0;
+  if (!salon || !service || !hasProPlan(salon)) return 0;
   const date = utcToLocalDateString(booking.startsAt, salon.timezone);
   const time = minutesToTimeString(utcToLocalMinutes(booking.startsAt, salon.timezone));
 

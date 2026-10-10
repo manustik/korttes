@@ -323,7 +323,10 @@ app.post(
     const db = getDb();
     const id = c.req.param('id');
     const { status, periodEndDays } = c.req.valid('json');
-    const set: Record<string, unknown> = { subscriptionStatus: status };
+    const set: Record<string, unknown> = {
+      subscriptionStatus: status,
+      accessSuspended: status === 'canceled',
+    };
     if (status === 'active') {
       const d = new Date();
       d.setUTCDate(d.getUTCDate() + (periodEndDays ?? 30));

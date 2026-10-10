@@ -86,6 +86,7 @@ export async function processCrmCampaigns(now = new Date()): Promise<CrmCampaign
   const configuredSalons = await db.query.salons.findMany({
     where: and(
       eq(salons.subscriptionStatus, 'active'),
+      eq(salons.accessSuspended, false),
       gt(salons.currentPeriodEnd, now),
       or(eq(salons.birthdayCampaignEnabled, true), isNotNull(salons.rebookIntervalWeeks)),
     ),

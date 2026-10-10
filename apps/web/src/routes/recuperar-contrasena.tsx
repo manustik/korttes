@@ -1,3 +1,4 @@
+import { parseAuthSearch, signupReturnUrl } from '@korttes/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
@@ -9,11 +10,13 @@ import { tx } from '@/lib/i18n-core';
 import { supabase } from '@/lib/supabase';
 
 export const Route = createFileRoute('/recuperar-contrasena')({
+  validateSearch: parseAuthSearch,
   component: RecoverPasswordPage,
 });
 
 function RecoverPasswordPage() {
   const { t } = useI18n();
+  const search = Route.useSearch();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,7 +25,7 @@ function RecoverPasswordPage() {
     event.preventDefault();
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/nueva-contrasena`,
+      redirectTo: signupReturnUrl(window.location.origin, search, '/nueva-contrasena'),
     });
     setBusy(false);
     if (error) {
@@ -33,9 +36,9 @@ function RecoverPasswordPage() {
   }
 
   return (
-    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col px-6">
+    <main className="safe-top safe-bottom mx-auto flex min-h-svh w-full md:max-w-md flex-col pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]">
       <header className="flex items-center justify-between py-5">
-        <Link to="/" className="font-display text-2xl font-bold tracking-tight">
+        <Link to="/acceso" className="font-display text-2xl font-bold tracking-tight">
           korttes
         </Link>
         <LangToggle />
@@ -70,6 +73,7 @@ function RecoverPasswordPage() {
         )}
         <Link
           to="/login"
+          search={search}
           className="mt-6 text-center text-sm font-semibold underline underline-offset-2"
         >
           {t('Volver a iniciar sesión')}

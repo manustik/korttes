@@ -4,6 +4,7 @@ import { Copy, ImagePlus } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { usePlan } from '@/components/panel/plan';
 import { SettingsHeader } from '@/components/panel/settings-header';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
@@ -20,6 +21,8 @@ export const Route = createFileRoute('/panel/settings/profile')({
 
 function ProfilePage() {
   const { t } = useI18n();
+  const plan = usePlan();
+  const isPro = plan.data?.plan === 'pro';
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const qrRef = useRef<HTMLDivElement>(null);
@@ -66,7 +69,7 @@ function ProfilePage() {
           phone: form.phone.trim() || null,
           instagram: form.instagram.trim() || null,
           publicNotice: form.publicNotice.trim() || null,
-          googleReviewUrl: form.googleReviewUrl.trim() || null,
+          ...(isPro ? { googleReviewUrl: form.googleReviewUrl.trim() || null } : {}),
           isPublic: form.isPublic,
         }),
       }),
@@ -231,13 +234,15 @@ function ProfilePage() {
           </div>
         </Field>
 
-        <Field
-          label={t('Enlace de reseñas de Google')}
-          type="url"
-          placeholder="https://g.page/..."
-          value={form.googleReviewUrl}
-          onChange={(e) => setForm({ ...form, googleReviewUrl: e.target.value })}
-        />
+        {isPro && (
+          <Field
+            label={t('Enlace de reseñas de Google')}
+            type="url"
+            placeholder="https://g.page/..."
+            value={form.googleReviewUrl}
+            onChange={(e) => setForm({ ...form, googleReviewUrl: e.target.value })}
+          />
+        )}
 
         {/* Public notice */}
         <Field label={t('Aviso para clientes')}>

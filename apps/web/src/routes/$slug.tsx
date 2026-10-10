@@ -193,7 +193,22 @@ function BookingWizardPage() {
         toast.error(tx('Ha habido un error'));
         return;
       }
-      if (err.status === 409 && err.message !== 'too_many_active') {
+      if (err.message === 'free_booking_limit') {
+        toast.error(
+          tx(
+            'Este negocio ha alcanzado su límite de reservas para este mes. Prueba otra fecha o contacta con el establecimiento.',
+          ),
+        );
+        setTime(null);
+        setStep(3);
+        availabilityQuery.refetch();
+      } else if (err.message === 'free_professional_limit') {
+        toast.error(
+          tx('Este profesional no está disponible para nuevas reservas. Actualiza y elige otro.'),
+        );
+        salonQuery.refetch();
+        setStep(2);
+      } else if (err.status === 409 && err.message !== 'too_many_active') {
         if (err.message === 'stylist_daily_limit') {
           toast.error(tx('Has alcanzado el límite diario con este profesional'));
           setTime(null);
@@ -597,82 +612,94 @@ function BookingWizardPage() {
                 <div className="rounded-card border border-dashed border-hairline bg-surface px-4 py-6 text-center">
                   <BellRing className="mx-auto size-6 text-ink" />
                   <p className="mt-2 text-[15px] font-semibold">{t('No hay horas disponibles')}</p>
-                  <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
-                    {t('Apúntate y te avisaremos por Push si alguien cancela.')}
-                  </p>
-                  {authed === null ? (
-                    <div className="mt-4 flex min-h-11 items-center justify-center">
-                      <Spinner />
-                    </div>
-                  ) : authed ? (
-                    <div className="mt-4 space-y-3 text-left">
-                      <div className="grid grid-cols-2 gap-2">
-                        <Field label={t('Hasta el día')}>
-                          <input
-                            type="date"
-                            min={date}
-                            max={addDays(date, 30)}
-                            value={waitlistDateTo < date ? date : waitlistDateTo}
-                            onChange={(event) => setWaitlistDateTo(event.target.value)}
-                            className="h-11 w-full rounded-xl border border-hairline bg-surface px-2 text-[16px]"
-                          />
-                        </Field>
-                        <div className="grid grid-cols-2 gap-1">
-                          <Field label={t('Desde')}>
-                            <input
-                              type="time"
-                              value={waitlistTimeFrom}
-                              onChange={(event) => setWaitlistTimeFrom(event.target.value)}
-                              className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
-                            />
-                          </Field>
-                          <Field label={t('Hasta')}>
-                            <input
-                              type="time"
-                              value={waitlistTimeTo}
-                              onChange={(event) => setWaitlistTimeTo(event.target.value)}
-                              className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
-                            />
-                          </Field>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={
-                          waitlistMutation.isPending ||
-                          Boolean(waitlistTimeFrom) !== Boolean(waitlistTimeTo)
-                        }
-                        onClick={() => waitlistMutation.mutate()}
-                        className="min-h-11 w-full rounded-full bg-ink px-5 font-display text-sm font-bold text-paper disabled:opacity-50"
-                      >
-                        {waitlistMutation.isPending
-                          ? t('Guardando…')
-                          : t('Avisarme si se libera un hueco')}
-                      </button>
-                    </div>
+                  {!salon.waitlistEnabled || availabilityQuery.data?.bookingLimitReached ? (
+                    <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
+                      {t(
+                        availabilityQuery.data?.bookingLimitReached
+                          ? 'Este negocio ha alcanzado su límite de reservas para este mes. Prueba otra fecha o contacta con el establecimiento.'
+                          : 'Prueba otra fecha o contacta con el establecimiento.',
+                      )}
+                    </p>
                   ) : (
-                    <Link
-                      to="/login"
-                      search={{ next: `/${slug}?service=${serviceId}&date=${date}` }}
-                      className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-display text-sm font-bold text-paper"
-                    >
-                      {t('Inicia sesión para apuntarte')}
-                    </Link>
-                  )}
-                  {waitlistMutation.isSuccess ? (
                     <>
-                      <EnablePush
-                        className="mt-3 text-left"
-                        description={t('Activa los avisos para que podamos notificártelo')}
-                      />
-                      <Link
-                        to="/mis-reservas"
-                        className="mt-3 block text-sm font-bold underline underline-offset-2"
-                      >
-                        {t('Ver mi lista de espera')}
-                      </Link>
+                      <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
+                        {t('Apúntate y te avisaremos por Push si alguien cancela.')}
+                      </p>
+                      {authed === null ? (
+                        <div className="mt-4 flex min-h-11 items-center justify-center">
+                          <Spinner />
+                        </div>
+                      ) : authed ? (
+                        <div className="mt-4 space-y-3 text-left">
+                          <div className="grid grid-cols-2 gap-2">
+                            <Field label={t('Hasta el día')}>
+                              <input
+                                type="date"
+                                min={date}
+                                max={addDays(date, 30)}
+                                value={waitlistDateTo < date ? date : waitlistDateTo}
+                                onChange={(event) => setWaitlistDateTo(event.target.value)}
+                                className="h-11 w-full rounded-xl border border-hairline bg-surface px-2 text-[16px]"
+                              />
+                            </Field>
+                            <div className="grid grid-cols-2 gap-1">
+                              <Field label={t('Desde')}>
+                                <input
+                                  type="time"
+                                  value={waitlistTimeFrom}
+                                  onChange={(event) => setWaitlistTimeFrom(event.target.value)}
+                                  className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
+                                />
+                              </Field>
+                              <Field label={t('Hasta')}>
+                                <input
+                                  type="time"
+                                  value={waitlistTimeTo}
+                                  onChange={(event) => setWaitlistTimeTo(event.target.value)}
+                                  className="h-11 w-full rounded-xl border border-hairline bg-surface px-1 text-[16px]"
+                                />
+                              </Field>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={
+                              waitlistMutation.isPending ||
+                              Boolean(waitlistTimeFrom) !== Boolean(waitlistTimeTo)
+                            }
+                            onClick={() => waitlistMutation.mutate()}
+                            className="min-h-11 w-full rounded-full bg-ink px-5 font-display text-sm font-bold text-paper disabled:opacity-50"
+                          >
+                            {waitlistMutation.isPending
+                              ? t('Guardando…')
+                              : t('Avisarme si se libera un hueco')}
+                          </button>
+                        </div>
+                      ) : (
+                        <Link
+                          to="/login"
+                          search={{ next: `/${slug}?service=${serviceId}&date=${date}` }}
+                          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-display text-sm font-bold text-paper"
+                        >
+                          {t('Inicia sesión para apuntarte')}
+                        </Link>
+                      )}
+                      {waitlistMutation.isSuccess ? (
+                        <>
+                          <EnablePush
+                            className="mt-3 text-left"
+                            description={t('Activa los avisos para que podamos notificártelo')}
+                          />
+                          <Link
+                            to="/mis-reservas"
+                            className="mt-3 block text-sm font-bold underline underline-offset-2"
+                          >
+                            {t('Ver mi lista de espera')}
+                          </Link>
+                        </>
+                      ) : null}
                     </>
-                  ) : null}
+                  )}
                   <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-muted">
                     {t('El hueco no se reserva automáticamente; será para quien confirme primero.')}
                   </p>

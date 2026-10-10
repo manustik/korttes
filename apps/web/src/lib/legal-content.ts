@@ -175,8 +175,10 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '3. Suscripción y pagos',
           p: [
-            'El acceso al panel del salón requiere una suscripción de pago. El precio vigente se muestra en la app, impuestos incluidos.',
+            'El plan Gratis permite usar el panel sin tarjeta con un profesional y hasta 30 citas por mes natural, según la zona horaria del salón. Se cuentan las citas confirmadas, realizadas y las ausencias; las canceladas no consumen cupo. Se cuentan en el mes de la cita, independientemente de cuándo se cree.',
+            'Korttes Pro ofrece equipo, citas ilimitadas y funciones avanzadas por 16,99 € al mes, impuestos incluidos. Los perfiles de cliente y trabajador no requieren una suscripción propia.',
             'La suscripción se renueva automáticamente por periodos mensuales hasta que la canceles. Puedes cancelar en cualquier momento; el acceso se mantiene hasta el final del periodo ya pagado.',
+            'Al finalizar Pro vuelves a Gratis y se conservan tus datos, historial y citas existentes. Podrás elegir un profesional para las nuevas reservas. Si ya superas el cupo de un mes, podrás gestionar las citas existentes, pero no añadir más hasta liberar cupo o reactivar Pro.',
             'Salvo obligación legal, los importes ya cobrados no son reembolsables de forma proporcional.',
           ],
         },
@@ -235,8 +237,10 @@ export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
         {
           h: '3. Subscripció i pagaments',
           p: [
-            'L’accés al panell del saló requereix una subscripció de pagament. El preu vigent es mostra a l’app, impostos inclosos.',
+            'El pla Gratis permet utilitzar el panell sense targeta amb un professional i fins a 30 cites per mes natural, segons la zona horària del saló. Es compten les cites confirmades, realitzades i les absències; les cancel·lades no consumeixen quota. Es compten en el mes de la cita, independentment de quan es creï.',
+            'Korttes Pro ofereix equip, cites il·limitades i funcions avançades per 16,99 € al mes, impostos inclosos. Els perfils de client i treballador no necessiten una subscripció pròpia.',
             'La subscripció es renova automàticament per períodes mensuals fins que la cancel·lis. Pots cancel·lar en qualsevol moment; l’accés es manté fins al final del període ja pagat.',
+            'En finalitzar Pro tornes a Gratis i es conserven les dades, l’historial i les cites existents. Podràs triar un professional per a les noves reserves. Si superes la quota d’un mes, podràs gestionar les cites existents, però no afegir-ne més fins a alliberar quota o reactivar Pro.',
             'Llevat d’obligació legal, els imports ja cobrats no són reemborsables de manera proporcional.',
           ],
         },

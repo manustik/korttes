@@ -76,12 +76,30 @@ describe('admin subscription boundary', () => {
     expect((await adminRoutes.request('/opening-hours', { headers })).status).toBe(200);
   });
 
-  it('rejects operational salon endpoints before payment', async () => {
-    const response = await adminRoutes.request('/bookings?date=2026-08-24', { headers });
+  it('requires Pro for advanced endpoints, not for basic booking access', async () => {
+    const response = await adminRoutes.request('/stats', { headers });
     expect(response.status).toBe(402);
-    expect(await response.text()).toBe('subscription_required');
-
+    expect(await response.text()).toBe('pro_required');
+    const invalidBooking = await adminRoutes.request('/bookings?date=bad', { headers });
+    expect(invalidBooking.status).toBe(400);
     const upload = await adminRoutes.request('/logo', { method: 'POST', headers });
-    expect(upload.status).toBe(402);
+    expect(upload.status).toBe(400);
+  });
+
+  it('keeps administrative suspension separate from billing cancellation', async () => {
+    mocks.findSalon.mockResolvedValue({
+      id: 'salon-1',
+      subscriptionStatus: 'canceled',
+      currentPeriodEnd: null,
+      accessSuspended: false,
+    });
+    expect((await adminRoutes.request('/opening-hours', { headers })).status).toBe(200);
+    mocks.findSalon.mockResolvedValue({
+      id: 'salon-1',
+      subscriptionStatus: 'active',
+      currentPeriodEnd: new Date('2099-01-01'),
+      accessSuspended: true,
+    });
+    expect((await adminRoutes.request('/opening-hours', { headers })).status).toBe(403);
   });
 });

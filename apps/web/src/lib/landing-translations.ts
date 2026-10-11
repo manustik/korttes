@@ -1,5 +1,7 @@
 /** Marketing copy uses Spanish keys, matching the rest of the application. */
 export const LANDING_CA: Record<string, string> = {
+  'Pausar animaciones': 'Pausar animacions',
+  'Activar animaciones': 'Activar animacions',
   'Korttes, inicio': 'Korttes, inici',
   'Saltar al contenido': 'Salta al contingut',
   'Abrir menú': 'Obre el menú',

@@ -10,6 +10,8 @@ import {
   CircleUserRound,
   Gift,
   Menu,
+  Pause,
+  Play,
   Plus,
   ShieldCheck,
   Store,
@@ -17,9 +19,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { MotionConfig, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { CompleteProductTour } from '@/components/marketing/complete-product-tour';
+import { useLandingMotion } from '@/components/marketing/use-landing-motion';
 import { LangToggle } from '@/components/ui/lang-toggle';
 import { SeoMeta } from '@/components/ui/seo-meta';
 import { useI18n } from '@/lib/i18n';
@@ -198,6 +201,9 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
   const { t, lang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [roleIndex, setRoleIndex] = useState(0);
+  const [motionEnabled, setMotionEnabled] = useState(true);
+  const landingRef = useRef<HTMLDivElement>(null);
+  useLandingMotion(landingRef, motionEnabled);
   const money = (cents: number) =>
     new Intl.NumberFormat(lang === 'ca' ? 'ca-ES' : 'es-ES', {
       style: 'currency',
@@ -220,7 +226,8 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="landing-page">
+      <div className="landing-page" ref={landingRef}>
+        <div className="landing-scroll-progress" aria-hidden="true" />
         <SeoMeta
           title={t('Software de reservas para peluquerías y barberías | Korttes')}
           description={t(
@@ -321,10 +328,20 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
               </a>
             </div>
             <figure className="landing-hero-visual">
+              <div className="landing-hero-orbit" aria-hidden="true" />
               <div className="landing-visual-header">
                 <span className="landing-live-dot" />
                 {t('Tu día, en orden.')}
                 <CalendarDays size={18} />
+                <button
+                  type="button"
+                  className="landing-motion-toggle"
+                  onClick={() => setMotionEnabled(!motionEnabled)}
+                  aria-label={t(motionEnabled ? 'Pausar animaciones' : 'Activar animaciones')}
+                  title={t(motionEnabled ? 'Pausar animaciones' : 'Activar animaciones')}
+                >
+                  {motionEnabled ? <Pause size={15} /> : <Play size={15} />}
+                </button>
               </div>
               <div className="landing-hero-phones">
                 <div className="landing-hero-client">
@@ -429,7 +446,15 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
                 aria-labelledby={`tab-${role.id}`}
                 hidden={roleIndex !== index}
               >
-                <div className="landing-role-copy">
+                <motion.div
+                  className="landing-role-copy"
+                  initial={false}
+                  animate={{
+                    opacity: roleIndex === index ? 1 : 0,
+                    y: roleIndex === index ? 0 : 12,
+                  }}
+                  transition={{ duration: 0.3 }}
+                >
                   <h3>{t(role.title)}</h3>
                   <p>{t(role.description)}</p>
                   <ul>
@@ -444,11 +469,19 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
                     {t(role.action)}
                     <ArrowRight size={17} />
                   </Link>
-                </div>
-                <figure className="landing-role-screen">
+                </motion.div>
+                <motion.figure
+                  className="landing-role-screen"
+                  initial={false}
+                  animate={{
+                    opacity: roleIndex === index ? 1 : 0,
+                    y: roleIndex === index ? 0 : 22,
+                  }}
+                  transition={{ duration: 0.45 }}
+                >
                   <PhoneScreen image={role.image} alt={t(role.alt)} />
                   <figcaption>{t(role.caption)}</figcaption>
-                </figure>
+                </motion.figure>
               </div>
             ))}
           </section>
@@ -466,6 +499,9 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
                     'Empieza con lo esencial. No necesitas una tarjeta ni decidir hoy cómo será tu negocio mañana.',
                   )}
                 </p>
+              </div>
+              <div className="landing-step-track" aria-hidden="true">
+                <span />
               </div>
               <ol className="landing-steps">
                 {[

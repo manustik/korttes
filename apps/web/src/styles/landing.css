@@ -1,4 +1,108 @@
 /* Marketing-only styles: mobile app panels retain their own visual system. */
+.landing-scroll-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 60;
+  background: var(--color-lime);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.landing-step-track {
+  height: 3px;
+  margin-top: 42px;
+  background: rgb(17 17 16 / 0.12);
+  overflow: hidden;
+}
+.landing-step-track span {
+  display: block;
+  height: 100%;
+  background: #778f00;
+}
+.landing-hero-visual {
+  position: relative;
+  isolation: isolate;
+}
+.landing-hero-orbit {
+  position: absolute;
+  width: 480px;
+  height: 480px;
+  right: -160px;
+  top: 75px;
+  border: 1px dashed rgb(17 17 16 / 0.2);
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+}
+.landing-hero-orbit::after {
+  content: "";
+  position: absolute;
+  left: 40px;
+  top: 84px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.landing-motion-toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(17 17 16 / 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+  background: rgb(255 255 255 / 0.7);
+}
+.landing-hero-visual::before {
+  content: "";
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  right: -130px;
+  top: 100px;
+  background: var(--color-lime);
+  border-radius: 50%;
+  z-index: -1;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-button {
+    transition:
+      transform 0.22s,
+      background-color 0.22s,
+      box-shadow 0.22s;
+  }
+  .landing-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgb(17 17 16 / 0.12);
+  }
+  .landing-button:active {
+    transform: translateY(0);
+  }
+  .landing-button svg,
+  .landing-text-link svg {
+    transition: transform 0.22s;
+  }
+  .landing-button:hover svg,
+  .landing-text-link:hover svg {
+    transform: translateX(4px);
+  }
+  .landing-plan {
+    transition:
+      transform 0.3s,
+      box-shadow 0.3s;
+  }
+  .landing-plan:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgb(17 17 16 / 0.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-scroll-progress {
+    display: none;
+  }
+}
 .landing-page {
   --landing-tint: #eef1e9;
   background: var(--color-surface);
@@ -124,6 +228,7 @@
   font-size: 14px;
   font-weight: 600;
   transition:
+    transform 0.22s,
     background-color 0.18s,
     box-shadow 0.18s;
   line-height: 1.4;
@@ -186,7 +291,7 @@
   padding-bottom: 65px;
 }
 .landing-hero-copy {
-  animation: landing-arrive 0.65s ease-out both;
+  animation: none;
 }
 .landing-audience {
   display: flex;
@@ -300,6 +405,7 @@
   margin: 25px 18px 0;
 }
 .landing-phone {
+  transition: box-shadow 0.3s;
   width: 100%;
   padding: 6px;
   border-radius: 29px;
@@ -1185,5 +1291,10 @@
   .landing-page *::after {
     scroll-behavior: auto;
     transition-duration: 0s;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-role-screen:hover .landing-phone {
+    box-shadow: 0 30px 60px -18px rgb(17 17 16 / 0.4);
   }
 }

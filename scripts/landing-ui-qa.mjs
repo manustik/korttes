@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const base = process.env.LANDING_UI_URL ?? 'http://127.0.0.1:5182';
+const canonicalOrigin = process.env.LANDING_CANONICAL_ORIGIN ?? 'https://korttes.com';
 if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) {
   throw new Error('Use a local preview for marketing QA');
 }
@@ -60,7 +61,8 @@ try {
       'Freemium SEO description',
     );
     verify(
-      (await page.locator('link[rel="canonical"]').getAttribute('href')) === 'https://korttes.com',
+      (await page.locator('link[rel="canonical"]').getAttribute('href'))?.replace(/\/$/, '') ===
+        canonicalOrigin.replace(/\/$/, ''),
       'Canonical URL',
     );
     verify(

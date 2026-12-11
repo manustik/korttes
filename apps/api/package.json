@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && tsup",
     "start": "node --env-file=../../.env dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run"
+    "test": "cross-env NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.15",
@@ -24,9 +24,21 @@
   },
   "devDependencies": {
     "@types/web-push": "^3.6.4",
+    "cross-env": "^10.1.0",
     "tsup": "^8.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
+  },
+  "license": "Apache-2.0",
+  "author": "The Korttes Authors",
+  "homepage": "https://korttes.com",
+  "bugs": {
+    "url": "https://github.com/manustik/korttes/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/korttes.git",
+    "directory": "apps/api"
   }
 }

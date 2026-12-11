@@ -21,5 +21,16 @@
   "devDependencies": {
     "drizzle-kit": "^0.31.10",
     "typescript": "^5.7.0"
+  },
+  "license": "Apache-2.0",
+  "author": "The Korttes Authors",
+  "homepage": "https://korttes.com",
+  "bugs": {
+    "url": "https://github.com/manustik/korttes/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/korttes.git",
+    "directory": "packages/db"
   }
 }

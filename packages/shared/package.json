@@ -19,5 +19,16 @@
   "devDependencies": {
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
+  },
+  "license": "Apache-2.0",
+  "author": "The Korttes Authors",
+  "homepage": "https://korttes.com",
+  "bugs": {
+    "url": "https://github.com/manustik/korttes/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/korttes.git",
+    "directory": "packages/shared"
   }
 }

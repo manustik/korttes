@@ -22,5 +22,16 @@
     "tsx": "^4.19.0",
     "turbo": "^2.9.14",
     "typescript": "^5.7.0"
+  },
+  "license": "Apache-2.0",
+  "author": "The Korttes Authors",
+  "homepage": "https://korttes.com",
+  "bugs": {
+    "url": "https://github.com/manustik/korttes/issues"
+  },
+  "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manustik/korttes.git"
   }
 }

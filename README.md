@@ -1,100 +1,206 @@
-# korttes
+<div align="center">
+  <img src="apps/web/public/icon-192.png" width="96" height="96" alt="Korttes icon" />
+  <h1>Korttes</h1>
+  <p><strong>Open-source booking SaaS for hair salons and barbershops.</strong></p>
+  <p>Give your salon a public booking page, a client portal, a team calendar, CRM, payments and a PWA — without per-booking commissions.</p>
 
-Mobile-first booking SaaS for hair salons. Salons register, set up opening
-hours, stylists and services, and share a public link where clients book
-without an account. Clients get a unique link to view or cancel their booking.
+  <p>
+    <a href="https://korttes.com"><img alt="Live demo" src="https://img.shields.io/badge/demo-korttes.com-111?style=for-the-badge" /></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" /></a>
+    <a href="https://github.com/manustik/korttes/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/manustik/korttes/ci.yml?branch=main&style=for-the-badge" /></a>
+    <a href="https://github.com/manustik/korttes/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/manustik/korttes?style=for-the-badge" /></a>
+  </p>
 
-## Stack
+  <p>
+    <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" />
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+    <img alt="Hono" src="https://img.shields.io/badge/Hono-API-E36002?logo=hono&logoColor=white" />
+    <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ECF8E?logo=supabase&logoColor=white" />
+    <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white" />
+    <img alt="Stripe" src="https://img.shields.io/badge/Stripe-Billing-635BFF?logo=stripe&logoColor=white" />
+  </p>
+</div>
 
-- **Web**: Vite + React 19 + TanStack Router (pure SPA, Capacitor-ready) + TanStack Query + Tailwind v4
-- **API**: Hono + @hono/node-server (`/api/v1`)
-- **DB**: Supabase Postgres via Drizzle ORM (auth via Supabase Auth)
-- **Monorepo**: pnpm workspaces + Turborepo, Biome for lint/format
+![Korttes](apps/web/public/og.png)
+
+## Why Korttes?
+
+Salon software is often expensive, closed and full of per-booking fees. Korttes is a focused, open-source alternative:
+
+- **Clients book in seconds.** A public page per salon with services, stylists, real availability and instant confirmation.
+- **No account required.** Guests book with a unique manage link; optional Google sign-in for clients.
+- **The salon runs the day.** Agenda, walk-ins, team, services, CRM, cash, inventory and statistics.
+- **Grow revenue.** Promotions, discount codes, referrals, loyalty and a Pro subscription.
+- **Install it like an app.** PWA with web push for clients and staff.
+
+## Features
+
+### Booking and client experience
+- Public salon page with services, stylists, availability and prices
+- Guest booking without an account
+- Unique manage link to view, cancel or reschedule
+- Optional client accounts with Google sign-in
+- Calendar `.ics` download
+- Waitlist and 10-minute slot holds
+- Email confirmation and 24h reminders
+- PWA and web push notifications
+
+### Salon operations
+- Day/month agenda with one column per stylist
+- Walk-ins, manual bookings, blocks and time off
+- Services, variants, extras, combos and pre-booking questions
+- Team, permissions, stylist hours and closures
+- Clients, notes, history and sanctions
+- Cash sessions, sales, tips and invoice fields
+- Inventory and product usage
+- Loyalty programs and client offers
+- Reviews and attendance protection
+
+### Growth
+- Discount codes, promotions and referrals
+- CRM campaigns and delivery tracking
+- Statistics: revenue, occupancy, peak hours, retention and staff performance
+- Stripe subscriptions (Free + Pro) and customer portal
+- Superadmin panel
+
+### Platform
+- Multi-tenant Postgres with Row Level Security on every table
+- ES / CA
+- Installable PWA
+- Docker-ready, monorepo with Turborepo
+
+## Live demo
+
+**[korttes.com](https://korttes.com)**
+
+The demo is a real deployment. Please don't create fake bookings in production.
+
+## Tech stack
+
+| Layer | Tech |
+|---|---|
+| Web | React 19, TanStack Router + Query, Vite 8, Tailwind CSS v4, TypeScript |
+| API | Hono, Zod, TypeScript |
+| Data | Supabase Postgres, Drizzle ORM, Supabase Auth |
+| Payments | Stripe Billing |
+| Email | Resend |
+| Push | Web Push (VAPID) |
+| Monorepo | pnpm workspaces + Turborepo, Biome |
+| Tests | Vitest |
+
+## Quick start
+
+### 1. Prerequisites
+
+- Node.js 22+
+- pnpm 9+
+- A Supabase project (free tier is fine)
+- Optional: Stripe, Resend and VAPID keys for billing, email and push
+
+### 2. Install
+
+```bash
+git clone https://github.com/manustik/korttes.git
+cd korttes
+pnpm install
+```
+
+### 3. Configure environment
+
+```bash
+cp .env.example .env
+```
+
+Fill at least:
+
+```env
+DATABASE_URL=postgresql://...:6543/postgres
+DIRECT_DATABASE_URL=postgresql://...:5432/postgres
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
+```
+
+The canonical schema is validated in `packages/shared/src/env.ts`.
+
+### 4. Create the database
+
+```bash
+pnpm db:migrate
+```
+
+### 5. Seed demo data (optional)
+
+Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env` first, then:
+
+```bash
+pnpm db:seed
+```
+
+> The demo seed refuses to run when `NODE_ENV=production` unless `ALLOW_DEMO_SEED=true`. Never seed demo accounts in production.
+
+### 6. Run
+
+```bash
+pnpm dev
+```
+
+- Web: http://localhost:5173
+- API: http://localhost:4000/api/v1
+
+### 7. Checks
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm check
+```
+
+## Architecture
 
 ```
-apps/api        Hono API (port 4000)
-apps/web        SPA (port 5173)
-packages/db     Drizzle schema, migrations, seed
-packages/shared Zod schemas, env, availability algorithm
+apps/api        Hono API (/api/v1)
+apps/web        React SPA (TanStack Router, PWA)
+packages/db     Drizzle schema, migrations and seeds
+packages/shared Zod schemas, env validation, availability logic
 ```
 
-## Setup
+- The browser only talks to Supabase Auth; all business data goes through the API.
+- RLS is enabled on every table with no policies, so the publishable key cannot read data directly.
+- Double-booking is prevented by a Postgres exclusion constraint, not only by API checks.
+- Stripe webhooks are the source of truth for subscription state.
+- The API validates every payload with Zod.
 
-1. `pnpm install`
-2. Create a Supabase project and copy `.env.example` to `.env`:
-   - `DATABASE_URL` → **transaction pooler** url (port **6543**)
-   - `DIRECT_DATABASE_URL` → **session pooler** url (port **5432**, used by drizzle-kit)
-   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
-3. `pnpm db:migrate`
-4. `pnpm db:seed` → demo salon. Set `DEMO_EMAIL` and `DEMO_PASSWORD` in
-   `.env` first (local/dev only; never run this seed in production).
-5. `pnpm dev` → web on :5173, api on :4000
+## Documentation
 
-## Client accounts (optional)
+- [Docs index](docs/README.md)
+- [Notifications and push](docs/notifications.md)
+- [Advanced features](docs/advanced-features.md)
+- [Payments](docs/payments.md)
+- [Backups](docs/backups.md)
 
-Guests book without an account. After booking, the manage page offers
-"Continue with Google" (Supabase OAuth); a logged-in client auto-claims the
-booking via its cancelToken (possession = ownership) and sees everything at
-`/my`. Salon owners and clients are told apart by row existence (`salons` vs
-`customers` keyed by `auth_user_id`) — `GET /admin/me` returns `isCustomer`
-so the router sends each role to its home.
+## Contributing
 
-To enable Google sign-in: create an OAuth client in Google Cloud Console
-(redirect URI `https://<project>.supabase.co/auth/v1/callback`), then paste
-the client ID/secret in Supabase → Authentication → Providers → Google, and
-add the app origin under Authentication → URL Configuration → Redirect URLs
-(e.g. `http://localhost:5174/**`).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.
 
-## Subscriptions (Stripe Billing)
+Good first issues are labelled [`good first issue`](https://github.com/manustik/korttes/labels/good%20first%20issue).
 
-Salons pay a **€16.99 monthly subscription** through Stripe Checkout. Stripe
-handles cards and recurring charges; the signed webhook at
-`POST /api/v1/stripe/webhook` is the source of truth.
+## Security
 
-- A dedicated Stripe Product and Price isolate korttes from other apps using
-  the same personal Stripe account.
-- Stripe Customer Portal manages payment methods, invoices and cancellation.
-- Webhook event IDs provide idempotency; subscription state lives on `salons`
-  and invoice history in `payments`.
-- See [docs/payments.md](./docs/payments.md) for the full flow and go-live steps.
+Please do not open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
 
-## Database rules
+## License
 
-- **Never run `drizzle-kit push`** — the no-overlap exclusion constraint and
-  the RLS statements live in hand-written migrations and `push` would drop
-  them. Use `pnpm db:generate` + `pnpm db:migrate` only.
-- Double-booking protection is the Postgres exclusion constraint
-  `bookings_no_overlap` (`stylist_id`, `tstzrange(starts_at, ends_at)` on
-  `status = 'confirmed'`); the API pre-checks only for friendly 409s.
-- RLS is enabled with **no policies** on every table: the browser only talks
-  to Supabase Auth, all data goes through the API (Drizzle over
-  `DATABASE_URL`).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-## Notifications
+You can use Korttes commercially, modify it and distribute it, as long as you keep the copyright and attribution notices. If you build something with it, a link back is appreciated.
 
-Confirmation + 24h reminder are sent **by email via Resend** (customer email
-is required in the booking wizard). Without `RESEND_API_KEY` the messages are
-logged to the console instead of sent. Language follows the customer's CA/ES
-choice in the wizard (`bookings.customer_lang`).
+## Support the project
 
-- Reminder ~24h before the appointment, sent by an in-process loop in the API
-  (every 10 min; `bookings.reminder_sent_at` is claimed atomically so
-  concurrent instances never double-send). Last-minute bookings (<2h old)
-  skip the reminder.
-- An SMS channel (Twilio, alphanumeric sender ID) exists in
-  `apps/api/src/lib/sms.ts` as a future premium option — currently unused.
-  If enabled some day: Andorra needs no sender registration; **Spain requires
-  the alias to be registered with the CNMC** since 2026-06-07.
+If Korttes saves you time or money, give it a star ⭐ and share it with a salon owner. Stars and forks are what help more small businesses find it.
 
-## Scripts
-
-```
-pnpm dev          # api + web
-pnpm build        # build everything
-pnpm typecheck    # tsc across packages
-pnpm test         # vitest (shared availability/time)
-pnpm check        # biome lint + format
-pnpm db:generate  # generate migrations from schema
-pnpm db:migrate   # apply migrations
-pnpm db:seed      # idempotent demo data
-```
+<p align="center">
+  <a href="https://github.com/manustik/korttes/stargazers">⭐ Star Korttes</a> ·
+  <a href="https://github.com/manustik/korttes/fork">🍴 Fork it</a> ·
+  <a href="https://github.com/manustik/korttes/issues">🐛 Report a bug</a>
+</p>

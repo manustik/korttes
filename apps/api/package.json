@@ -16,7 +16,7 @@
     "@korttes/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.0",
     "drizzle-orm": "^0.45.2",
-    "hono": "^4.13.3",
+    "hono": "^4.13.16",
     "postgres": "^3.4.5",
     "stripe": "22.5.0",
     "web-push": "^3.6.7",

@@ -1,20 +1,13 @@
-# korttes — documentación de negocio
+# korttes — documentación técnica
 
-Estrategia, mercado y decisiones de producto de korttes (SaaS de reservas para
-peluquerías en Andorra/España).
+Documentación de soporte del código. La estrategia de negocio, los precios y
+los datos comerciales no forman parte de este repositorio público.
 
-> Para la documentación técnica (stack, setup, BD) ver el [README raíz](../README.md).
+> Para el stack, setup y base de datos, ver el [README raíz](../README.md).
 
 ## Índice
 
-- [market-analysis.md](./market-analysis.md) — competencia en ES/AD y sus precios
-- [pricing.md](./pricing.md) — modelo de precios y tier recomendado
-- [go-to-market.md](./go-to-market.md) — posicionamiento y plan de entrada
-- [notifications.md](./notifications.md) — Web Push, reintentos y recordatorios persistentes
-- [advanced-features.md](./advanced-features.md) — reservas, CRM, equipo, estadísticas y operaciones implementadas
-- [testing-checklist.md](./testing-checklist.md) — validación funcional completa por perfiles
-- [payments.md](./payments.md) — Stripe Billing, suscripciones y facturación personal pendiente de revisión
-- [backups.md](./backups.md) — copia diaria externa de Supabase en el servidor Hetzner
-
-_Última actualización: 2026-08-30. Los precios de la competencia son de
-investigación de junio 2026; verificar antes de decisiones definitivas._
+- [notifications.md](./notifications.md) — Web Push, reintentos y recordatorios
+- [advanced-features.md](./advanced-features.md) — reservas, CRM, equipo, estadísticas y operaciones
+- [payments.md](./payments.md) — Stripe Billing y facturación
+- [backups.md](./backups.md) — copia diaria de Supabase

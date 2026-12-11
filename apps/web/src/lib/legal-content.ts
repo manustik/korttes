@@ -13,10 +13,13 @@ export const LEGAL_SLUGS: Record<string, LegalKey> = {
 };
 
 const UPDATED = '2026-08-22';
-const OWNER = 'Titular del servicio, empresario individual';
-const OWNER_LONG =
-  'Titular del servicio, empresario individual con domicilio profesional en Dirección profesional';
-const CONTACT = 'contacto@korttes.com';
+
+// Legal owner details are deployment-specific and must not be committed to
+// the public repository. Provide them at build time:
+//   VITE_LEGAL_OWNER, VITE_LEGAL_OWNER_LONG, VITE_LEGAL_CONTACT
+const OWNER = import.meta.env.VITE_LEGAL_OWNER || 'Titular del servicio';
+const OWNER_LONG = import.meta.env.VITE_LEGAL_OWNER_LONG || OWNER;
+const CONTACT = import.meta.env.VITE_LEGAL_CONTACT || 'contacto@korttes.com';
 
 export const LEGAL: Record<LegalKey, Record<'es' | 'ca', LegalDoc>> = {
   privacy: {

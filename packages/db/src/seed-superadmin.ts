@@ -31,7 +31,7 @@ async function main() {
     await supabase.auth.admin.updateUserById(existing.id, { password });
     console.log(`Superadmin already existed: ${email} (password reset)`);
   }
-  console.log(`Login: ${email} / ${password}`);
+  console.log(`Login: ${email} (password from SUPERADMIN_PASSWORD)`);
   process.exit(0);
 }
 

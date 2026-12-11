@@ -43,8 +43,8 @@ import {
   workers,
 } from './schema';
 
-const DEMO_EMAIL = 'demo@korttes.local';
-const DEMO_PASSWORD = 'REDACTED_DEMO_PASSWORD';
+const DEMO_EMAIL = process.env.DEMO_EMAIL ?? 'demo@korttes.local';
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? '';
 const TIMEZONE = 'Europe/Madrid';
 
 function addDays(value: string, amount: number): string {
@@ -72,13 +72,17 @@ async function authUserId() {
   if (!supabaseUrl || !secretKey) {
     throw new Error('VITE_SUPABASE_URL and SUPABASE_SECRET_KEY are required');
   }
+  const password = DEMO_PASSWORD;
+  if (!password) {
+    throw new Error('DEMO_PASSWORD is required to run the demo seed (dev only)');
+  }
 
   const supabase = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const created = await supabase.auth.admin.createUser({
     email: DEMO_EMAIL,
-    password: DEMO_PASSWORD,
+    password,
     email_confirm: true,
   });
   if (created.data.user) return created.data.user.id;
@@ -87,12 +91,18 @@ async function authUserId() {
   if (error) throw error;
   const user = data.users.find((row) => row.email?.toLowerCase() === DEMO_EMAIL);
   if (!user) throw created.error ?? new Error('Could not create or find demo user');
-  const updated = await supabase.auth.admin.updateUserById(user.id, { password: DEMO_PASSWORD });
+  const updated = await supabase.auth.admin.updateUserById(user.id, { password });
   if (updated.error) throw updated.error;
   return user.id;
 }
 
 async function main() {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+    throw new Error(
+      'Refusing to run the demo seed in production. Set ALLOW_DEMO_SEED=true only if you really need demo data.',
+    );
+  }
+
   const db = getDb();
   const ownerId = await authUserId();
   const today = utcToLocalDateString(new Date(), TIMEZONE);
@@ -1053,7 +1063,7 @@ async function main() {
     });
   });
 
-  console.log(`Demo ready — ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
+  console.log(`Demo ready — ${DEMO_EMAIL} (password from DEMO_PASSWORD)`);
 }
 
 main()

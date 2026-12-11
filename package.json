@@ -15,13 +15,13 @@
     "db:seed:superadmin": "dotenv -o -e .env -- tsx packages/db/src/seed-superadmin.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.0",
-    "@types/node": "^22.0.0",
-    "dotenv-cli": "^7.4.0",
-    "drizzle-kit": "^0.31.10",
-    "tsx": "^4.19.0",
-    "turbo": "^2.9.14",
-    "typescript": "^5.7.0"
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.8",
+    "dotenv-cli": "^7.4.4",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.3"
   },
   "license": "Apache-2.0",
   "author": "The Korttes Authors",
@@ -33,5 +33,12 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/manustik/korttes.git"
+  },
+  "pnpm": {
+    "overrides": {
+      "seroval": "1.6.11",
+      "hono": "4.13.16",
+      "zod": "4.6.7"
+    }
   }
 }

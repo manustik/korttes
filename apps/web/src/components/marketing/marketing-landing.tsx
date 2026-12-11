@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { FaGithub } from 'react-icons/fa6';
 import { CompleteProductTour } from '@/components/marketing/complete-product-tour';
 import { useLandingMotion } from '@/components/marketing/use-landing-motion';
 import { LangToggle } from '@/components/ui/lang-toggle';
@@ -31,6 +32,10 @@ import { useScreenTheme } from '@/lib/use-screen-theme';
 import '@/styles/landing.css';
 
 type Translate = (key: string) => string;
+
+const GITHUB_URL = 'https://github.com/manustik/korttes';
+const SELF_HOST_URL = `${GITHUB_URL}#quick-start`;
+const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
 const ROLES = [
   {
@@ -161,6 +166,7 @@ const NAV_LINKS = [
   ['#producto', 'La app'],
   ['#como-funciona', 'Cómo funciona'],
   ['#precio', 'Planes'],
+  ['#open-source', 'Open source'],
   ['#preguntas', 'Preguntas'],
 ] as const;
 
@@ -249,6 +255,15 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
               ))}
             </nav>
             <div className="landing-nav-actions">
+              <a
+                className="landing-github"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+              >
+                <FaGithub size={19} />
+              </a>
               <Link to="/login" className="landing-login">
                 {t('Entrar')}
               </Link>
@@ -284,6 +299,14 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
             <Link to="/login" onClick={() => setMenuOpen(false)}>
               {t('Entrar en mi cuenta')}
             </Link>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMenuOpen(false)}
+            >
+              GitHub
+            </a>
             <LangToggle />
           </nav>
         </header>
@@ -291,6 +314,15 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
         <main id="contenido">
           <section className="landing-hero landing-shell">
             <div className="landing-hero-copy">
+              <a
+                className="landing-open-badge"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FaGithub size={14} />
+                {t('Open source · Apache-2.0')}
+              </a>
               <p className="landing-audience">
                 <span />
                 {t('Para peluquerías, barberías y quienes empiezan por su cuenta.')}
@@ -686,6 +718,55 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
               ))}
             </div>
           </section>
+          <section id="open-source" className="landing-section landing-shell">
+            <div className="landing-open-source">
+              <div>
+                <p className="landing-open-eyebrow">
+                  <FaGithub size={16} />
+                  {t('Open source')}
+                </p>
+                <h2>{t('El código también es tuyo.')}</h2>
+                <p>
+                  {t(
+                    'Korttes es Apache-2.0. Puedes usar la nube o autoalojarlo en tu propio servidor. Si te sirve, danos una estrella.',
+                  )}
+                </p>
+                <div className="landing-open-actions">
+                  <a
+                    className="landing-button landing-button-dark"
+                    href={GITHUB_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <FaGithub size={18} />
+                    {t('Ver en GitHub')}
+                  </a>
+                  <a
+                    className="landing-text-link"
+                    href={SELF_HOST_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('Cómo autoalojarlo')}
+                    <ArrowRight size={16} />
+                  </a>
+                </div>
+              </div>
+              <div className="landing-open-points">
+                {[
+                  'Licencia Apache-2.0',
+                  'Autoalojable con Docker',
+                  'Sin comisiones por reserva',
+                  'Hecho con React, Hono y Supabase',
+                ].map((point) => (
+                  <div key={point}>
+                    <Check size={16} />
+                    <span>{t(point)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
           <section className="landing-final-section">
             <div className="landing-shell">
               <img src="/favicon.svg" width="64" height="64" alt="" />
@@ -746,6 +827,18 @@ export function MarketingLanding({ referralCode }: { referralCode?: string }) {
                   {t(label ?? '')}
                 </Link>
               ))}
+            </nav>
+            <nav aria-label={t('Open source')}>
+              <h3>{t('Open source')}</h3>
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+              <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">
+                {t('Licencia Apache-2.0')}
+              </a>
+              <a href={SELF_HOST_URL} target="_blank" rel="noopener noreferrer">
+                {t('Autoalojar')}
+              </a>
             </nav>
           </div>
           <div className="landing-footer-bottom">

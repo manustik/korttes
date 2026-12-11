@@ -161,4 +161,16 @@ export const LANDING_CA: Record<string, string> = {
     'Els teus clients i treballadors accedeixen gratis. El negoci pot començar amb Gratis o activar Pro per 16,99 € al mes.',
   'La lista de espera y la fidelización aparecen cuando el negocio tiene Pro y decide activarlas. La cuenta del cliente sigue siendo gratuita.':
     'La llista d’espera i la fidelització apareixen quan el negoci té Pro i decideix activar-les. El compte del client continua sent gratuït.',
+  'Open source': 'Codi obert',
+  'Open source · Apache-2.0': 'Codi obert · Apache-2.0',
+  'El código también es tuyo.': 'El codi també és teu.',
+  'Korttes es Apache-2.0. Puedes usar la nube o autoalojarlo en tu propio servidor. Si te sirve, danos una estrella.':
+    "Korttes és Apache-2.0. Pots fer servir el núvol o autoallotjar-lo al teu propi servidor. Si et serveix, dona'ns una estrella.",
+  'Ver en GitHub': 'Veure a GitHub',
+  'Cómo autoalojarlo': 'Com autoallotjar-lo',
+  'Licencia Apache-2.0': 'Llicència Apache-2.0',
+  'Autoalojable con Docker': 'Autoallotjable amb Docker',
+  'Sin comisiones por reserva': 'Sense comissions per reserva',
+  'Hecho con React, Hono y Supabase': 'Fet amb React, Hono i Supabase',
+  Autoalojar: 'Autoallotjar',
 };

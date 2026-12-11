@@ -10,7 +10,7 @@
     "test": "cross-env NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.15",
+    "@hono/node-server": "^2.1.6",
     "@hono/zod-validator": "^0.4.0",
     "@korttes/db": "workspace:*",
     "@korttes/shared": "workspace:*",

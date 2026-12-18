@@ -13,13 +13,13 @@
   },
   "dependencies": {
     "@korttes/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.49.0",
-    "drizzle-orm": "^0.45.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.5",
     "zod": "^3.24.0"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.7.0"
   },
   "license": "Apache-2.0",

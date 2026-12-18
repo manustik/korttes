@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.10",
-    "typescript": "^5.7.0"
+    "typescript": "^7.0.2"
   },
   "license": "Apache-2.0",
   "author": "The Korttes Authors",

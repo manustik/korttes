@@ -17,7 +17,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@types/node": "^22.20.8",
-    "dotenv-cli": "^7.4.4",
+    "dotenv-cli": "^11.1.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
     "turbo": "^2.11.14",

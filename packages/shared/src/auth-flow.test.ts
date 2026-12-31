@@ -47,18 +47,14 @@ describe('onboarding boundary', () => {
   it('accepts a complete initial configuration in five-minute intervals', () => {
     expect(onboardingSchema.safeParse(input).success).toBe(true);
   });
-  it.each([
-    'activate',
-    'acceso',
-    'trabajador',
-    'mis-reservas',
-    'legal',
-    'negocio',
-  ])('rejects public links conflicting with %s', (slug) => {
-    expect(onboardingSchema.safeParse({ ...input, salon: { ...input.salon, slug } }).success).toBe(
-      false,
-    );
-  });
+  it.each(['activate', 'acceso', 'trabajador', 'mis-reservas', 'legal', 'negocio'])(
+    'rejects public links conflicting with %s',
+    (slug) => {
+      expect(
+        onboardingSchema.safeParse({ ...input, salon: { ...input.salon, slug } }).success,
+      ).toBe(false);
+    },
+  );
   it('rejects privilege injection, empty hours and invalid prices', () => {
     expect(onboardingSchema.safeParse({ ...input, plan: 'pro' }).success).toBe(false);
     expect(

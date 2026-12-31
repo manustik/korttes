@@ -10,13 +10,39 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Typecheck and tests
+  lint:
+    name: Lint and format
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Biome check
+        run: pnpm lint
+
+  quality:
+    name: Typecheck, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -40,3 +66,78 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Build
+        run: pnpm build
+        env:
+          VITE_SUPABASE_URL: https://ci.korttes.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          VITE_API_URL: https://api.korttes.invalid
+          VITE_APP_URL: https://korttes.invalid
+
+  integration:
+    name: Integration tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: korttes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d korttes_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations
+        run: pnpm exec drizzle-kit migrate --config packages/db/drizzle.config.ts
+        env:
+          DIRECT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/korttes_test
+
+      - name: Run integration tests
+        run: pnpm test:integration
+        env:
+          NODE_ENV: test
+          FREEMIUM_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/korttes_test
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build API image
+        run: docker build --file apps/api/Dockerfile --tag korttes-api:ci .
+
+      - name: Build web image
+        run: >-
+          docker build --file apps/web/Dockerfile --tag korttes-web:ci
+          --build-arg VITE_SUPABASE_URL=https://ci.korttes.invalid
+          --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=ci-placeholder
+          --build-arg VITE_API_URL=https://api.korttes.invalid
+          --build-arg VITE_APP_URL=https://korttes.invalid
+          .

@@ -9,6 +9,13 @@ updates:
       minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # Major upgrades need dedicated migrations (Hono 5 override/lockfile,
+      # TypeScript 7 drops baseUrl). Track them as issues instead of PR noise.
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

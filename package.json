@@ -17,12 +17,12 @@
     "db:seed:superadmin": "dotenv -o -e .env -- tsx packages/db/src/seed-superadmin.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^22.20.8",
     "dotenv-cli": "^11.1.0",
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.15",
-    "turbo": "^2.11.14",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3"
   },
   "license": "Apache-2.0",

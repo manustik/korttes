@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   codeql:
-    name: CodeQL
+    name: CodeQL analysis
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

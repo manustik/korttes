@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && tsup",
     "start": "node --env-file=../../.env dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "cross-env NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run"
+    "test": "cross-env NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run",
+    "test:integration": "cross-env NODE_ENV=test SKIP_ENV_VALIDATION=true vitest run src/freemium.integration.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

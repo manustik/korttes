@@ -36,6 +36,7 @@ Salon software is often expensive, closed and full of per-booking fees. Korttes 
 ## Features
 
 ### Booking and client experience
+
 - Public salon page with services, stylists, availability and prices
 - Guest booking without an account
 - Unique manage link to view, cancel or reschedule
@@ -46,6 +47,7 @@ Salon software is often expensive, closed and full of per-booking fees. Korttes 
 - PWA and web push notifications
 
 ### Salon operations
+
 - Day/month agenda with one column per stylist
 - Walk-ins, manual bookings, blocks and time off
 - Services, variants, extras, combos and pre-booking questions
@@ -57,6 +59,7 @@ Salon software is often expensive, closed and full of per-booking fees. Korttes 
 - Reviews and attendance protection
 
 ### Growth
+
 - Discount codes, promotions and referrals
 - CRM campaigns and delivery tracking
 - Statistics: revenue, occupancy, peak hours, retention and staff performance
@@ -64,6 +67,7 @@ Salon software is often expensive, closed and full of per-booking fees. Korttes 
 - Superadmin panel
 
 ### Platform
+
 - Multi-tenant Postgres with Row Level Security on every table
 - ES / CA
 - Installable PWA
@@ -77,16 +81,16 @@ The demo is a real deployment. Please don't create fake bookings in production.
 
 ## Tech stack
 
-| Layer | Tech |
-|---|---|
-| Web | React 19, TanStack Router + Query, Vite 8, Tailwind CSS v4, TypeScript |
-| API | Hono, Zod, TypeScript |
-| Data | Supabase Postgres, Drizzle ORM, Supabase Auth |
-| Payments | Stripe Billing |
-| Email | Resend |
-| Push | Web Push (VAPID) |
-| Monorepo | pnpm workspaces + Turborepo, Biome |
-| Tests | Vitest |
+| Layer    | Tech                                                                   |
+| -------- | ---------------------------------------------------------------------- |
+| Web      | React 19, TanStack Router + Query, Vite 8, Tailwind CSS v4, TypeScript |
+| API      | Hono, Zod, TypeScript                                                  |
+| Data     | Supabase Postgres, Drizzle ORM, Supabase Auth                          |
+| Payments | Stripe Billing                                                         |
+| Email    | Resend                                                                 |
+| Push     | Web Push (VAPID)                                                       |
+| Monorepo | pnpm workspaces + Turborepo, Biome                                     |
+| Tests    | Vitest                                                                 |
 
 ## Quick start
 
@@ -151,10 +155,13 @@ pnpm dev
 ### 7. Checks
 
 ```bash
+pnpm lint      # Biome lint + format check (read-only)
 pnpm typecheck
 pnpm test
-pnpm check
+pnpm build
 ```
+
+`pnpm check` auto-fixes lint and formatting issues. `pnpm test:integration` runs the API integration suite against a local PostgreSQL test database (see [CONTRIBUTING.md](CONTRIBUTING.md#integration-tests)); CI runs all of these on every pull request.
 
 ## Architecture
 
